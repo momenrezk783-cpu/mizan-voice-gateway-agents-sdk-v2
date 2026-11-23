@@ -29,6 +29,14 @@ try {
  let sends=0;
  globalThis.fetch=async (url,init)=>{assert.ok(init.headers.Authorization);if(String(url).includes('/me?'))return Response.json({id:'123',name:'Test Page',category:'Business'});sends++;return Response.json({id:'123_42'});};
  const token='fake-page-token-only-for-tests';
+ const graphFetch=globalThis.fetch;
+ globalThis.fetch=async()=>{throw new Error('test network failure')};
+ assert.equal((await post('business-a','connect',{page_id:'123',token})).status,502);
+ globalThis.fetch=graphFetch;
+ const savedKey=env.CONTACT_ENC_KEY;
+ env.CONTACT_ENC_KEY='invalid';
+ assert.equal((await post('business-a','connect',{page_id:'123',token})).status,503);
+ env.CONTACT_ENC_KEY=savedKey;
  assert.equal((await post('business-a','connect',{page_id:'123',token})).status,200);
  assert.equal((await post('business-b','connect',{page_id:'123',token})).status,409);
  assert.ok(!(await db.prepare('SELECT token_enc FROM company_settings WHERE tenant_slug=?').bind('business-a').first()).token_enc.includes(token));
