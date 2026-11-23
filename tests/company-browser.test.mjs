@@ -10,7 +10,9 @@ try{
  await page.getByLabel('الدور').selectOption('content');
  await page.getByLabel('المطلوب').fill('اكتب بوست عن خدمات المنشأة');
  await page.getByRole('button',{name:'إضافة لقائمة التنفيذ'}).click();
- await expect(async()=>{await page.getByRole('button',{name:'تحديث الحالة'}).click();await expect(page.getByText('مسودة تجريبية للمراجعة')).toBeVisible({timeout:500});}).toPass({timeout:12000});
+ await page.getByLabel('المطلوب').fill('مسودة تانية');
+ await expect(page.getByText('مسودة تجريبية للمراجعة')).toBeVisible({timeout:12000});
+ await expect(page.getByLabel('المطلوب')).toHaveValue('مسودة تانية');
  await page.getByText('ربط صفحة فيسبوك',{exact:true}).click();
  await page.getByLabel('رقم الصفحة').fill('12345');
  await page.getByLabel('Page Access Token').fill('preview-token-only');

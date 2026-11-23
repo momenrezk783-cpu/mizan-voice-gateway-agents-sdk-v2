@@ -315,7 +315,7 @@ async function handleApi(
 
     // Admin API (requires super_admin)
     if (path.startsWith("/api/admin/"))
-      return await adminApi(request, env, url);
+      return await adminApi(request, env, url, ctx);
 
     return json({ error: "Not found" }, 404);
   } catch (err) {
@@ -630,7 +630,7 @@ async function portalApi(request: Request, env: Env, url: URL): Promise<Response
 // Admin API (super_admin only — cross-tenant)
 // ---------------------------------------------------------------------------
 
-async function adminApi(request: Request, env: Env, url: URL): Promise<Response> {
+async function adminApi(request: Request, env: Env, url: URL, ctx: ExecutionContext): Promise<Response> {
   const user = await getSessionUser(request, env);
   if (!user) return json({ error: "Not authenticated" }, 401);
   if (user.role !== "super_admin") return json({ error: "Forbidden" }, 403);
@@ -639,7 +639,7 @@ async function adminApi(request: Request, env: Env, url: URL): Promise<Response>
   const company = path.match(/^\/api\/admin\/tenants\/([a-z0-9][a-z0-9-]{1,62})\/company(?:\/([a-z]+))?$/u);
   if (company) {
     if(env.COMPANY_OPERATIONS !== 'enabled') return json({error:'تشغيل الفريق غير مفعّل في البيئة دي'},503);
-    return companyApi(request,env,company[1],company[2] || '',user.id);
+    return companyApi(request,env,company[1],company[2] || '',user.id,ctx);
   }
   const opsMatch=path.match(/^\/api\/admin\/tenants\/([a-z0-9][a-z0-9-]{1,62})\/(billing|usage|metrics|reports\/weekly)$/u);
   const zohoMatch=path.match(/^\/api\/admin\/tenants\/([a-z0-9][a-z0-9-]{1,62})\/(integrations\/zoho\/(?:crm|desk|bookings)(?:\/(?:verify|availability))?|integrations\/zoho\/exports|sessions\/[\w-]{1,128}\/zoho\/(?:crm|desk)(?:\/reconcile)?)$/u);

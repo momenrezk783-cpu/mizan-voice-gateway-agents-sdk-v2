@@ -35,7 +35,7 @@ function graph(env:CompanyEnv) {
  if (!version || !/^v\d{1,2}\.\d$/.test(version)) return null;
  return 'https://graph.facebook.com/'+version;
 }
-export async function companyApi(req:Request,env:CompanyEnv,slug:string,action:string,actor:string) {
+export async function companyApi(req:Request,env:CompanyEnv,slug:string,action:string,actor:string,ctx?:ExecutionContext) {
  const db=env.DB;
  if (!await db.prepare('SELECT 1 FROM tenants WHERE slug=?').bind(slug).first()) return reply({error:'المنشأة غير موجودة'},404);
  if(req.method==='GET' && action===''){
@@ -66,6 +66,7 @@ export async function companyApi(req:Request,env:CompanyEnv,slug:string,action:s
   if(['build','test','release'].includes(body.role))return reply({error:'مهام البرمجة والبناء والنشر متاحة في مساحة المالك على Cloudflare OS'},403);
   const id=crypto.randomUUID();
   await db.prepare('INSERT INTO company_tasks(id,tenant_slug,role,brief) VALUES(?,?,?,?)').bind(id,slug,body.role,redactPII(body.brief.trim())).run();
+  if(env.ENVIRONMENT==='preview' && ctx)ctx.waitUntil(runCompany(env,new Date(),slug,id));
   return reply({id},201);
  }
  if(action==='disconnect'){
@@ -76,14 +77,28 @@ export async function companyApi(req:Request,env:CompanyEnv,slug:string,action:s
   const base=graph(env);
   if(!base)return reply({error:'اضبط إصدار Graph API في إعدادات الخادم'},503);
   if(typeof body.token!=='string'||body.token.length<12||body.token.length>4096||typeof body.page_id!=='string'||!/^\d{1,30}$/.test(body.page_id))return reply({error:'راجع بيانات الصفحة'},400);
-  const res=await fetch(base+'/me?fields=id,name,category',{headers:{Authorization:'Bearer '+body.token},redirect:'error',signal:AbortSignal.timeout(10000)});
-  if(!res.ok)return reply({error:'تعذر التحقق من صلاحية مفتاح الصفحة'},400);
-  const page=await res.json<{id:string;name:string;category?:string}>();
-  if(page.id!==body.page_id||!page.name||!page.category)return reply({error:'المفتاح لا يطابق الصفحة'},409);
-  const saved=await db.prepare(`INSERT INTO company_settings(tenant_slug,page_id,page_name,token_enc)
-   SELECT ?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM company_settings WHERE page_id=? AND tenant_slug<>?)
-   ON CONFLICT(tenant_slug) DO UPDATE SET page_id=excluded.page_id,page_name=excluded.page_name,token_enc=excluded.token_enc`)
-   .bind(slug,page.id,page.name,await encryptPII(body.token,env),page.id,slug).run();
+  let page:{id?:string;name?:string;category?:string};
+  try {
+   const res=await fetch(base+'/me?fields=id,name,category',{headers:{Authorization:'Bearer '+body.token},redirect:'error',signal:AbortSignal.timeout(10000)});
+   if(res.status===429 || res.status>=500)return reply({error:'فيسبوك مش متاح دلوقتي. جرّب الربط تاني بعد شوية.'},503);
+   if(!res.ok)return reply({error:'فيسبوك رفض التحقق. راجع صلاحية Page Access Token للصفحة.'},400);
+   page=await res.json();
+  } catch {
+   return reply({error:'تعذر الاتصال بفيسبوك للتحقق من الصفحة. جرّب تاني.'},502);
+  }
+  if(page?.id!==body.page_id||!page.name||!page.category)return reply({error:'المفتاح لا يطابق الصفحة'},409);
+  let encrypted;
+  try { encrypted=await encryptPII(body.token,env); }
+  catch { return reply({error:'تعذر حفظ الربط. راجع إعداد مفتاح التشفير CONTACT_ENC_KEY للبيئة.'},503); }
+  let saved;
+  try {
+   saved=await db.prepare(`INSERT INTO company_settings(tenant_slug,page_id,page_name,token_enc)
+    SELECT ?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM company_settings WHERE page_id=? AND tenant_slug<>?)
+    ON CONFLICT(tenant_slug) DO UPDATE SET page_id=excluded.page_id,page_name=excluded.page_name,token_enc=excluded.token_enc`)
+    .bind(slug,page.id,page.name,encrypted,page.id,slug).run();
+  } catch {
+   return reply({error:'فيسبوك أكّد الصفحة، وتعذر حفظ الربط في قاعدة بيانات المنشأة.'},503);
+  }
   return saved.meta.changes?reply({ok:true}):reply({error:'الصفحة مرتبطة بمنشأة أخرى'},409);
  }
  if(typeof body.id!=='string')return reply({error:'طلب غير صالح'},400);
@@ -110,7 +125,7 @@ export async function companyApi(req:Request,env:CompanyEnv,slug:string,action:s
  return reply({error:'طلب غير صالح'},400);
 }
 
-export async function runCompany(env:CompanyEnv,now:Date,onlyTenant:string|null=null) {
+export async function runCompany(env:CompanyEnv,now:Date,onlyTenant:string|null=null,taskId:string|null=null) {
  const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',weekday:'short',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'}).formatToParts(now);
  const time=Object.fromEntries(parts.map(p=>[p.type,p.value]));
  const day=time.year+'-'+time.month+'-'+time.day;
@@ -119,14 +134,14 @@ export async function runCompany(env:CompanyEnv,now:Date,onlyTenant:string|null=
   [time.hour==='23','billing','لخّص نشاط آخر ٢٤ ساعة.'],
   [time.weekday==='Fri' && time.hour==='16','quality','اقترح تغييرات أسبوعية لدليل التشغيل للمراجعة.']
  ] as const){
-  if(due)await env.DB.prepare(`INSERT OR IGNORE INTO company_tasks(id,tenant_slug,role,brief)
+  if(due && !taskId)await env.DB.prepare(`INSERT OR IGNORE INTO company_tasks(id,tenant_slug,role,brief)
    SELECT ?||':'||?||':'||s.tenant_slug,s.tenant_slug,?,? FROM company_settings s JOIN tenants t ON t.slug=s.tenant_slug WHERE scheduled=1 AND t.status<>'suspended' AND (? IS NULL OR s.tenant_slug=?)`).bind(day,role,role,brief,onlyTenant,onlyTenant).run();
  }
- await env.DB.prepare("UPDATE company_tasks SET state='failed' WHERE state='running' AND touched<unixepoch()-600").run();
- await env.DB.prepare("UPDATE company_tasks SET state='check_delivery' WHERE state='publishing' AND touched<unixepoch()-600").run();
+ await env.DB.prepare("UPDATE company_tasks SET state='failed' WHERE state='running' AND touched<unixepoch()-600 AND (? IS NULL OR tenant_slug=?) AND (? IS NULL OR id=?)").bind(onlyTenant,onlyTenant,taskId,taskId).run();
+ await env.DB.prepare("UPDATE company_tasks SET state='check_delivery' WHERE state='publishing' AND touched<unixepoch()-600 AND (? IS NULL OR tenant_slug=?) AND (? IS NULL OR id=?)").bind(onlyTenant,onlyTenant,taskId,taskId).run();
  for(let i=0;i<4;i++){
   const job=await env.DB.prepare(`UPDATE company_tasks SET state='running',touched=unixepoch() WHERE id=(SELECT c.id FROM company_tasks c JOIN tenants t ON c.tenant_slug=t.slug WHERE state='queued' AND t.status<>'suspended' AND (? IS NULL OR c.tenant_slug=?)
-   AND (SELECT COUNT(*) FROM company_audit a WHERE a.tenant_slug=c.tenant_slug AND a.state='running' AND a.at>=unixepoch()-86400)<24 ORDER BY c.created_at,c.id LIMIT 1) RETURNING *`).bind(onlyTenant,onlyTenant).first<Job>();
+   AND (? IS NULL OR c.id=?) AND (SELECT COUNT(*) FROM company_audit a WHERE a.tenant_slug=c.tenant_slug AND a.state='running' AND a.at>=unixepoch()-86400)<24 ORDER BY c.created_at,c.id LIMIT 1) RETURNING *`).bind(onlyTenant,onlyTenant,taskId,taskId).first<Job>();
   if(!job)break;
   try{
    const tenant=await env.DB.prepare('SELECT name FROM tenants WHERE slug=?').bind(job.tenant_slug).first<{name:string}>();

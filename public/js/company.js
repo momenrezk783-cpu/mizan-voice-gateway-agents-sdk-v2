@@ -27,24 +27,79 @@ function render(tasks){
   el('jobs').append(article);
  }
 }
-async function load(){
- const slug=el('tenant').value,rev=++generation;
- el('workspace').disabled=true;el('manualbody').value='';el('manuals').textContent='';manuals=[];el('jobs').replaceChildren();el('token').value='';el('pageid').value='';el('page').textContent='';el('brief').value='';settings={};
- if(!slug){el('status').textContent='اختار منشأة.';return;}
- try{const data=await api(endpoint(slug));if(rev!==generation)return;el('tick').hidden=!data.preview;settings=data.settings||{};manuals=data.manuals||[];el('manuals').textContent=manuals.map(m=>m.name+' · v'+m.revision).join('، ')||'مفيش مراجع معتمدة لسه.';render(data.tasks);el('workspace').disabled=false;el('status').textContent='تم تحديث الحالة';}
- catch(e){if(rev===generation)el('status').textContent=e.message;}
+let pollTimer;
+let selectedTenant;
+let hasPending = false;
+function scheduleRefresh() {
+ clearTimeout(pollTimer);
+ if (hasPending && !document.hidden) pollTimer = setTimeout(() => load(true), 3000);
 }
-async function mutate(action,body){
- if(el('workspace').disabled)return;
- const slug=el('tenant').value;
- el('workspace').disabled=true;el('tenant').disabled=true;el('status').textContent='جارٍ التنفيذ…';
- try{await api(endpoint(slug,action),body);await load();}
- catch(e){el('status').textContent=e.message;el('workspace').disabled=false;}
- finally{el('tenant').disabled=false;el('token').value='';}
+async function load(background = false) {
+ clearTimeout(pollTimer);
+ const slug = el('tenant').value;
+ const rev = ++generation;
+ if (slug !== selectedTenant) {
+  selectedTenant = slug;
+  hasPending = false;
+  settings = {};
+  manuals = [];
+  el('workspace').disabled = true;
+  for (const id of ['manualbody','brief','pageid','token']) el(id).value = '';
+  for (const id of ['manuals','jobs','page','connection-status']) el(id).replaceChildren();
+ }
+ if (!slug) { el('status').textContent = 'اختار منشأة.'; return; }
+ if (!background) el('status').textContent = 'جارٍ تحديث الحالة…';
+ try {
+  const data = await api(endpoint(slug));
+  if (rev !== generation) return;
+  el('tick').hidden = !data.preview;
+  settings = data.settings || {};
+  manuals = data.manuals || [];
+  el('manuals').textContent = manuals.map(m=>m.name+' · v'+m.revision).join('، ') || 'مفيش مراجع معتمدة لسه.';
+  hasPending = data.tasks.some(task => ['queued','running','publishing'].includes(task.state));
+  render(data.tasks);
+  el('workspace').disabled = false;
+  const time = new Date().toLocaleTimeString('ar-EG');
+  el('status').textContent = 'آخر تحديث ' + time + (hasPending ? ' · بنتابع المهام تلقائيًا' : '');
+ } catch (e) {
+  if (rev !== generation) return;
+  el('status').textContent = e.message;
+ } finally {
+  if (rev === generation) scheduleRefresh();
+ }
 }
-el('tenant').onchange=load;el('refresh').onclick=load;
+async function mutate(action, body) {
+ if (el('workspace').disabled) return;
+ clearTimeout(pollTimer);
+ ++generation;
+ const slug = el('tenant').value;
+ el('workspace').disabled = true;
+ el('tenant').disabled = true;
+ el('status').textContent = 'جارٍ التنفيذ…';
+ try {
+  if (action === 'connect' || action === 'disconnect') el('connection-status').textContent = '';
+  await api(endpoint(slug,action),body);
+  if (action === 'create') el('brief').value = '';
+  if (action === 'manual') el('manualbody').value = '';
+  await load();
+ } catch (e) {
+  el('status').textContent = e.message;
+  if(action === 'connect') el('connection-status').textContent = e.message;
+  scheduleRefresh();
+ } finally {
+  el('tenant').disabled = false;
+  el('workspace').disabled = false;
+  if (action === 'connect') el('token').value = '';
+ }
+}
+el('tenant').onchange = () => load();
+el('refresh').onclick = () => load();
+document.addEventListener('visibilitychange', () => {
+ if (document.hidden) clearTimeout(pollTimer);
+ else if (hasPending && !el('tenant').disabled) load(true);
+});
 el('create').onsubmit=e=>{e.preventDefault();mutate('create',{role:el('role').value,brief:el('brief').value});};
-el('connect').onsubmit=e=>{e.preventDefault();mutate('connect',{page_id:el('pageid').value,token:el('token').value});};
+el('connect').onsubmit=e=>{e.preventDefault();mutate('connect',{page_id:el('pageid').value,token:el('token').value.trim()});};
 el('disconnect').onclick=()=>mutate('disconnect',{});
 el('schedule').onclick=()=>mutate('schedule',{enabled:!settings.scheduled});
 api('/api/admin/tenants').then(({tenants})=>{for(const t of tenants)el('tenant').add(new Option(t.name,t.slug));}).catch(e=>el('status').textContent=e.message);
