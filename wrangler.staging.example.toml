@@ -8,7 +8,7 @@ workers_dev = true
 
 [vars]
 COMPANY_OPERATIONS = "enabled"
-COMPANY_MODEL = "@cf/zai-org/glm-5.3-flash"
+COMPANY_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
 META_GRAPH_VERSION = "v27.0"
 ENVIRONMENT = "staging"
 MIZAN_VOICE_ID = "2DkHmQavK9V2UzTYrMYT"
@@ -70,11 +70,6 @@ class_name = "CompanyThink"
 [[durable_objects.bindings]]
 name = "COMPANY_PI"
 class_name = "CompanyPi"
-
-[[durable_objects.bindings]]
-name = "COMPANY_CODE"
-class_name = "OpenCodeAgent"
-script_name = "opencode-harness-example"
 
 [[migrations]]
 tag = "company-v1"

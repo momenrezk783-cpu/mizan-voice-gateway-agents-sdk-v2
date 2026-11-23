@@ -17,8 +17,8 @@ try {
  const post=(slug,action,data)=>companyApi(new Request('https://fixture.test',{method:'POST',body:JSON.stringify(data)}),env,slug,action,'owner');
  const list=async slug=>(await companyApi(new Request('https://fixture.test'),env,slug,'','owner')).json();
  const tick=new Date('2026-11-22T07:05:00Z');
- assert.equal((await post('business-a','manual',{name:'decisions.md',body:'approved-specific-reference',revision:0})).status,200);
- assert.equal((await post('business-a','manual',{name:'decisions.md',body:'obsolete update',revision:0})).status,409);
+ assert.equal((await post('business-a','manual',{name:'facts.md',body:'approved-specific-reference',revision:0})).status,200);
+ assert.equal((await post('business-a','manual',{name:'facts.md',body:'obsolete update',revision:0})).status,409);
  assert.deepEqual((await list('business-b')).manuals,[]);
  await post('business-a','schedule',{enabled:true});
  await Promise.all([runCompany(env,tick),runCompany(env,tick)]);
@@ -38,8 +38,9 @@ try {
  assert.deepEqual(results.map(r=>r.status).sort(),[200,409]);assert.equal(sends,1);
  const {id}=await (await post('business-b','create',{role:'spec',brief:'تجربة مواصفات'})).json();
  await runCompany(env,tick);await post('business-b','approve',{id});await post('business-b','approve',{id});
- assert.equal((await list('business-b')).tasks.filter(t=>t.role==='build').length,1);
- await runCompany(env,tick);assert.equal((await list('business-b')).tasks.find(t=>t.role==='build').result,'fixture patch');
+ assert.equal((await list('business-b')).tasks.filter(t=>t.role==='build').length,0);
+ assert.equal((await post('business-b','create',{role:'build',brief:'build'})).status,403);
+ assert.equal((await post('business-b','manual',{name:'decisions.md',body:'private',revision:0})).status,400);
  const url='https://fixture.test/api/admin/tenants/business-a/company';
  assert.equal((await worker.fetch(new Request(url),env,{})).status,401);
  assert.equal((await worker.fetch(new Request(url+'/schedule',{method:'POST',headers:{Origin:'https://elsewhere.test'},body:'{}'}),env,{})).status,403);

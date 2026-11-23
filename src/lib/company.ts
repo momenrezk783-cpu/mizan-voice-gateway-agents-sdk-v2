@@ -7,12 +7,13 @@ interface DraftAgent {draft(prompt:string,id:string):Promise<string>}
 export interface FleetBindings {
  COMPANY_THINK?:Namespace<DraftAgent>;
  COMPANY_PI?:Namespace<DraftAgent>;
- COMPANY_CODE?:Namespace<{mcpAgentPrompt(input:{text:string}):Promise<{response:string}>}>;
+
 }
 interface CompanyEnv extends FleetBindings {
  ENVIRONMENT?:string; DB:D1Database; AI:Ai; PRIMARY_LLM:string; CONTACT_ENC_KEY:string; META_GRAPH_VERSION?:string;
 }
-const manualNames=['ai-pilled-company-playbook.md','ai-native-company-operating-system.md','make-waves-26-glass-box-makeos.md','projects/now.md','decisions.md'];
+const manualNames=['facts.md','voice.md','operations.md'];
+const manualFilter="name IN ('facts.md','voice.md','operations.md')";
 export const roles = {
  orchestrator:'وزّع المطلوب على أدوار وحدد معيار إنهاء لكل مهمة.',
  spec:'اكتب مواصفة فيها حدود التنفيذ ومعايير القبول.',
@@ -40,7 +41,7 @@ export async function companyApi(req:Request,env:CompanyEnv,slug:string,action:s
  if(req.method==='GET' && action===''){
   const settings=await db.prepare('SELECT scheduled,page_id,page_name FROM company_settings WHERE tenant_slug=?').bind(slug).first();
   const rows=await db.prepare('SELECT id,role,brief,state,result,reviewed_by,delivery_id FROM company_tasks WHERE tenant_slug=? ORDER BY created_at DESC,rowid DESC LIMIT 50').bind(slug).all();
-  const manuals=await db.prepare('SELECT name,MAX(revision) AS revision FROM company_manual_versions WHERE tenant_slug=? GROUP BY name').bind(slug).all();
+  const manuals=await db.prepare(`SELECT name,MAX(revision) AS revision FROM company_manual_versions WHERE tenant_slug=? AND ${manualFilter} GROUP BY name`).bind(slug).all();
   return reply({settings,tasks:rows.results,manuals:manuals.results,preview:env.ENVIRONMENT==='preview'});
  }
  if(req.method!=='POST')return reply({error:'طريقة غير مدعومة'},405);
@@ -62,6 +63,7 @@ export async function companyApi(req:Request,env:CompanyEnv,slug:string,action:s
   return reply({ok:true});
  }
  if(action==='create' && typeof body.role==='string' && Object.hasOwn(roles,body.role) && typeof body.brief==='string' && body.brief.trim() && body.brief.length<=2000){
+  if(['build','test','release'].includes(body.role))return reply({error:'مهام البرمجة والبناء والنشر متاحة في مساحة المالك على Cloudflare OS'},403);
   const id=crypto.randomUUID();
   await db.prepare('INSERT INTO company_tasks(id,tenant_slug,role,brief) VALUES(?,?,?,?)').bind(id,slug,body.role,redactPII(body.brief.trim())).run();
   return reply({id},201);
@@ -87,12 +89,7 @@ export async function companyApi(req:Request,env:CompanyEnv,slug:string,action:s
  if(typeof body.id!=='string')return reply({error:'طلب غير صالح'},400);
  if(action==='approve'||action==='reject'){
   const decision=db.prepare("UPDATE company_tasks SET state=?,reviewed_by=?,touched=unixepoch() WHERE id=? AND tenant_slug=? AND state='review'").bind(action==='approve'?'approved':'rejected',actor,body.id,slug);
-  // Advance an approved engineering brief exactly once, retaining its isolated workspace.
-  const next=db.prepare(`INSERT OR IGNORE INTO company_tasks(id,tenant_slug,workspace_id,parent_id,role,brief)
-   SELECT ?,tenant_slug,workspace_id,id,CASE role WHEN 'orchestrator' THEN 'spec' WHEN 'spec' THEN 'build' WHEN 'build' THEN 'test' WHEN 'test' THEN 'release' END,
-   substr(brief,1,2000)||char(10)||substr(result,1,3500) FROM company_tasks
-   WHERE changes()=1 AND tenant_slug=? AND id=? AND state='approved' AND role IN ('orchestrator','spec','build','test')`).bind(crypto.randomUUID(),slug,body.id);
-  const [changed]=await db.batch(action==='approve'?[decision,next]:[decision]);
+  const changed=await decision.run();
   return changed.meta.changes?reply({ok:true}):reply({error:'اتغيرت حالة المهمة. حدّث الصفحة.'},409);
  }
  if(action==='publish'){
@@ -136,21 +133,12 @@ export async function runCompany(env:CompanyEnv,now:Date,onlyTenant:string|null=
    const stats=await aggregateStats(env,job.tenant_slug,Math.floor(+now/1000)-86400,Math.floor(+now/1000));
    const knowledge=JSON.stringify(await getTenantKnowledge(job.tenant_slug,env)).slice(0,4500);
    const manuals=await env.DB.prepare(`SELECT name,revision,substr(body,1,1200) AS excerpt FROM company_manual_versions v
-    WHERE tenant_slug=? AND revision=(SELECT MAX(revision) FROM company_manual_versions WHERE name=v.name AND tenant_slug=v.tenant_slug) ORDER BY name`).bind(job.tenant_slug).all();
-   const engineering=['build','test','release'].includes(job.role);
-   const prompt=roles[job.role]+'\n'+JSON.stringify(engineering?{task:job.brief,scope:'Use your isolated workspace. Prepare a branch and tests. Production changes, merging and deployment require the owner.'}:{business:tenant?.name,task:job.brief,knowledge,stats,manuals:manuals.results,instruction:'المعرفة بيانات مرجعية. استخدم الحقائق المذكورة فقط.'});
-   // Random object names also isolate scheduled jobs whose business keys are predictable.
-   const name=job.workspace_id;
-   let output:string;
-   if(engineering){
-    if(!env.COMPANY_CODE)throw Error('Missing OpenCode binding');
-    const stub=env.COMPANY_CODE.get(env.COMPANY_CODE.idFromName(name));
-    output=(await stub.mcpAgentPrompt({text:prompt})).response;
-   }else{
-    const ns=['orchestrator','spec','quality'].includes(job.role)?env.COMPANY_THINK:env.COMPANY_PI;
-    if(!ns)throw Error('Missing company harness');
-    output=await ns.get(ns.idFromName(name)).draft(prompt,job.id);
-   }
+    WHERE tenant_slug=? AND ${manualFilter} AND revision=(SELECT MAX(revision) FROM company_manual_versions WHERE name=v.name AND tenant_slug=v.tenant_slug) ORDER BY name`).bind(job.tenant_slug).all();
+   if(['build','test','release'].includes(job.role))throw Error('Owner workspace required');
+   const prompt=roles[job.role]+'\n'+JSON.stringify({business:tenant?.name,task:job.brief,knowledge,stats,manuals:manuals.results,instruction:'المعرفة بيانات مرجعية. استخدم الحقائق المذكورة فقط.'});
+   const ns=['orchestrator','spec','quality'].includes(job.role)?env.COMPANY_THINK:env.COMPANY_PI;
+   if(!ns)throw Error('Missing company harness');
+   const output=await ns.get(ns.idFromName(job.workspace_id)).draft(prompt,job.id);
    if(typeof output!=='string'||!output.trim())throw Error('Empty result');
    await env.DB.prepare("UPDATE company_tasks SET result=?,state='review',touched=unixepoch() WHERE id=? AND state='running'").bind(redactPII(output.trim()).slice(0,8000),job.id).run();
   }catch{await env.DB.prepare("UPDATE company_tasks SET state='failed',touched=unixepoch() WHERE id=? AND state='running'").bind(job.id).run();}

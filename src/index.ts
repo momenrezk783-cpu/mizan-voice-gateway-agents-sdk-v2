@@ -136,7 +136,7 @@ export default {
     const normalizedPath = url.pathname.length > 1 && url.pathname.endsWith("/")
       ? url.pathname.slice(0, -1)
       : url.pathname;
-    const embeddedAsset = EMBEDDED_UI_ASSETS[normalizedPath];
+    const embeddedAsset = EMBEDDED_UI_ASSETS[normalizedPath === "/company" ? "/company.html" : normalizedPath];
     if (embeddedAsset && (request.method === "GET" || request.method === "HEAD")) {
       return new Response(request.method === "HEAD" ? null : embeddedAsset.body, {
         status: 200,
@@ -149,7 +149,7 @@ export default {
     }
 
     // Everything else → static assets (SPA fallback)
-    return env.ASSETS.fetch(request);
+    return env.ASSETS ? env.ASSETS.fetch(request) : new Response("Not found", {status:404});
   },
 
   // -------------------------------------------------------------------------

@@ -1,6 +1,6 @@
 'use strict';
 const el=id=>document.getElementById(id);
-const roles={orchestrator:'تنسيق المهام',spec:'المواصفات',quality:'مراجعة الجودة',build:'تحضير التغييرات البرمجية',test:'تحضير الاختبارات',release:'تحضير الإصدار',reception:'الاستقبال',growth:'النمو والمبيعات',content:'المحتوى',billing:'تقرير الاستخدام'};
+const roles={orchestrator:'تنسيق المهام',spec:'المواصفات',quality:'مراجعة الجودة',reception:'الاستقبال',growth:'النمو والمبيعات',content:'المحتوى',billing:'تقرير الاستخدام'};
 const states={queued:'في الانتظار',running:'قيد التنفيذ',review:'محتاج مراجعة',approved:'تم الاعتماد',rejected:'مرفوض',failed:'تعذّر التنفيذ',publishing:'جارٍ النشر',published:'تم النشر',check_delivery:'راجع التسليم في فيسبوك'};
 let settings={},manuals=[],generation=0;
 for(const [key,name] of Object.entries(roles))el('role').add(new Option(name,key));
