@@ -40,10 +40,11 @@ general-purpose reasoning or conversation — before integration. Until then, de
 
 ## 2. Roles (owners) and mapping rule
 
-Roles are functional. The orchestrator maps each role to an actual agent by **demonstrated
-capability** (evidence in `SPRINT_LOG.md` / `docs/TEST_EVIDENCE.md`, not self-description).
-In this workspace, roles are performed by assistant sessions one workstream at a time,
-coordinated in this plan.
+Roles are functional. The owner has confirmed the delivery-flow roster
+(Coordination, Specification, Engineering, Testing, Release, Operations, Quality, Intake,
+Growth, Content, Billing); the concrete role→agent assignments are in
+`business/TEAM-ASSIGNMENTS.md`. Where a role has no rostered agent, it is performed by
+assistant sessions in this workspace, one workstream at a time, coordinated by this plan.
 
 | Role | Responsibility |
 |---|---|

@@ -38,3 +38,15 @@ remains/next.
 
 **Blockers:** none. **Decisions requiring owner approval:** B2 direction, K1 staging, F2 pilot
 offer pricing, any publishing/outreach.
+
+## 2026-11-25 — WS-M1 (continued): roster confirmed, assignments recorded (COORD)
+
+**Done:** Owner confirmed the delivery-flow team (Coordination, Specification, Engineering,
+Testing, Release, Operations, Quality, Intake, Growth, Content, Billing). Added
+`business/TEAM-ASSIGNMENTS.md` mapping every plan role to a rostered agent, and updated plan §2
+to reference it. Wave 1 assignments are now dispatchable without further approvals:
+- Specification → A1 (current-state inventory)
+- Growth → G1 (Egypt market evidence) — with Billing on A2 once A1 lands
+- Testing → A3 (release-gate re-run)
+**Evidence:** this file plus `business/TEAM-ASSIGNMENTS.md`; no code touched.
+**Blockers:** none new. Awaiting owner: B2 verticals, K1 staging.
