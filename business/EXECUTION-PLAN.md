@@ -14,9 +14,25 @@ D-011) and reuses the existing evidence conventions (`SPRINT_LOG.md`, `docs/TEST
 
 Verified from the repository itself, not from chat claims:
 
-- The product is a **multi-tenant Egyptian-Arabic voice agent** on Cloudflare Workers +
-  Durable Objects + D1 + KV + Queues + Analytics Engine. Tenants are onboarded through an
-  admin API; tenant scoping comes from signed sessions, not URL parameters.
+**Product definition (corrected 2026-11-25 after owner review):** the commercial product is a
+**multi-tenant AI business operating system** — each tenant (منشأة) is a real business run by
+an autonomous role-based agent team with human approval gates. The Egyptian-Arabic voice agent
+is one channel/capability of this platform, not the whole product. Both components below are
+verified in the repo.
+
+- **AI company OS** (`src/lib/company.ts`, `src/company-worker.ts`, tested by
+  `tests/company.test.mjs` + `company-browser.test.mjs`): per-tenant task pipeline with roles
+  orchestrator → spec → build → test → release cascading on approval, plus quality, reception,
+  growth, content, billing. Executors: `COMPANY_THINK` (orchestrator/spec/quality),
+  `COMPANY_CODE` (build/test/release, an OpenCode agent via MCP prompt), `COMPANY_PI`
+  (reception/growth/content/billing). Facebook publishing with encrypted page tokens, key
+  ownership verification, human approval before any post, delivery verification without
+  auto-retry of unconfirmed posts. Scheduled Cairo-time cycles (content 09:00, nightly report
+  23:00, Friday proposals), per-tenant rate limits, versioned operating manuals, PII redaction,
+  tenant isolation. This is the general-purpose business management OS the mission describes.
+- **Voice agent** (the platform's voice channel): Egyptian-Arabic conversational agent on
+  Cloudflare Workers + Durable Objects + D1 + KV + Queues + Analytics Engine. Tenant scoping
+  from signed sessions; admin-API tenant onboarding; booking/CRM adapters (Zoho, Cal.com).
 - `README.md` states plainly what is **not** included: telephony/SIP (lab-only BYON adapter),
   payments/billing (estimated usage only, `release.config.json` keeps `billing: false`).
 - `npm test` suites run with **mocked providers**; passing them does not prove live voice

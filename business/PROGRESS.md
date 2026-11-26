@@ -71,3 +71,30 @@ bottleneck — sales execution is; a staging demo (K1 → H2) is rated essential
 strongly confirmed as first vertical. This supports prioritizing K1 and the sales assets
 (H1/I1/I2) but does not replace market evidence (G1) or real-voice measurements (K2).
 **Evidence:** model output logged above; no market figures invented.
+
+## 2026-11-25 — OWNER CORRECTION: product definition was wrong (COORD)
+
+**Done:** Owner corrected the plan's product framing: the commercial product is the **multi-tenant
+AI business OS** (each tenant = a real business run by a role-based autonomous agent team with
+human approval gates), with the Egyptian-Arabic voice agent as **one channel**, not the whole
+product. Verified in repo before accepting: `src/lib/company.ts` (roles orchestrator/spec/
+quality/build/test/release/reception/growth/content/billing; COMPANY_THINK / COMPANY_CODE /
+COMPANY_PI executors; approval cascade; Facebook publishing with encrypted tokens and human
+approval; Cairo-time schedules; versioned manuals; PII redaction) and its test suites
+(`tests/company.test.mjs`, `tests/company-browser.test.mjs`). Plan §1 and
+`business/TEAM-ASSIGNMENTS.md` updated; the two agent fleets (delivery team vs in-product
+per-tenant agents) are now kept explicitly distinct.
+
+**Clef re-assessed with corrected product definition (decision support, not evidence):**
+- 12-month sustainability: 1.50/4 (confidence 0.12) — unchanged verdict: build is not the
+  bottleneck, go-to-market is.
+- First paying customer within 6 months: 0.81 (up from 0.77).
+- Strongest selling point: the **combined OS** (voice reception + autonomous back-office) 0.46,
+  over autonomous operations alone 0.35 and voice alone 0.14.
+- Biggest risk: **owner trust in AI autonomy** 0.53 (sales execution drops to 0.15). The
+  platform's existing human-approval-gate design is the direct answer to this risk and should
+  be the centerpiece of the demo and messaging.
+
+**Implications logged for the waves:** A1 (running) must inventory the company OS as a
+first-class product; H2 demo must show the live company-OS board with its approval gates
+alongside a voice call; messaging (H1) leads with "your approval, their labor".

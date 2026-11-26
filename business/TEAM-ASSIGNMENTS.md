@@ -25,5 +25,13 @@ plan §5; independent tasks run in parallel. Max 2 retries per task, then blocke
 `business/PROGRESS.md` and Coordination reassigns once (never back to a prior owner).
 Completion is recorded only through objective evidence per D-003.
 
+**Two agent fleets, kept distinct (owner correction, 2026-11-25):** the roster above is the
+**delivery team** that commercializes the platform. Separately, the *product itself* runs a
+per-tenant agent team inside the platform (`src/lib/company.ts`: orchestrator, spec, quality,
+build, test, release, reception, growth, content, billing) — the same role names are
+intentional: the delivery team mirrors the product's operating model. Never conflate them:
+delivery-team agents build and sell the product; the platform's agents serve each tenant
+customer under human approval gates.
+
 Cross-agent handoffs follow plan §6; artifacts land in `business/` under the file-ownership
 map in plan §3.
