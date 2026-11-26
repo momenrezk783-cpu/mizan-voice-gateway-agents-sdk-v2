@@ -30,11 +30,12 @@ Verified from the repository itself, not from chat claims:
 - Known gaps (README security posture): no independent penetration test, no measured
   concurrent-call load test, no per-tenant rate limit on the LLM path.
 
-**Decision-model note (operator brief):** no additional decision-making model is bound to this
-workspace. If one is connected later, it must be evaluated for structured decision selection,
-task prioritization and conflict resolution *only* — it must not be assumed to support
-general-purpose reasoning or conversation — before integration. Until then, decisions follow
-§7 of this document.
+**Decision-model note (operator brief):** a structured decision model (**Clef**, Workers AI)
+was connected and evaluated on 2026-11-25. It answers typed questions (choice/score/bool with
+probabilities) and is therefore integrated **for structured decision selection, task
+prioritization, risk scoring and conflict resolution only** — not for general-purpose
+reasoning, conversation, or as a source of market facts. Its outputs are decision support, not
+evidence, and are recorded in `business/PROGRESS.md` as such.
 
 ---
 

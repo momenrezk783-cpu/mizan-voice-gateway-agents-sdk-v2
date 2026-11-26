@@ -50,3 +50,24 @@ to reference it. Wave 1 assignments are now dispatchable without further approva
 - Testing → A3 (release-gate re-run)
 **Evidence:** this file plus `business/TEAM-ASSIGNMENTS.md`; no code touched.
 **Blockers:** none new. Awaiting owner: B2 verticals, K1 staging.
+
+## 2026-11-25 — Decision-model integration + first assessment (COORD, via Clef)
+
+**Done:** Clef (Workers AI) connected and evaluated per the operator brief: suitable for
+structured decision selection, prioritization and conflict resolution only — integrated on
+those terms (plan §1 updated). First structured assessment of commercial success, assuming the
+plan is executed well:
+
+- 12-month commercial sustainability (recurring revenue covering costs): score 1.63/4
+  ("unlikely"→"possible"), confidence 0.12 — the model itself is unsure.
+- First paying customer within 6 months: probability 0.77.
+- First-revenue vertical: dental clinics 0.91 (law 0.03, prof. services 0.04, retail 0.02).
+- Biggest risk to success even if built well: sales execution 0.42, real-call voice quality
+  0.27, willingness to pay 0.12 (confidence 0.10 — low).
+- "A live staging demo is necessary to sell": probability 0.94.
+
+**Interpretation recorded as decision support, NOT evidence:** build quality is not the
+bottleneck — sales execution is; a staging demo (K1 → H2) is rated essential; dental clinics
+strongly confirmed as first vertical. This supports prioritizing K1 and the sales assets
+(H1/I1/I2) but does not replace market evidence (G1) or real-voice measurements (K2).
+**Evidence:** model output logged above; no market figures invented.
