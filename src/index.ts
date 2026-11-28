@@ -975,7 +975,7 @@ async function handlePublicVoicePage(request: Request, env: Env, slug: string, e
     });
   }
 
-  const wsBase = env.VOICE_WS_BASE || "wss://voice.mizanconsult.com";
+  const wsBase = env.VOICE_WS_BASE || "wss://mizanconsult.com";
   const sessionId = crypto.randomUUID();
   const accent = safeAccent(tenant.theme_color);
   const safeName = escapeHtml(tenant.name);
