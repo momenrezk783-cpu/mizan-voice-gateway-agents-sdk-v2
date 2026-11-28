@@ -17,6 +17,16 @@ main = "src/index.ts"
 compatibility_date = "2026-11-08"
 compatibility_flags = ["nodejs_compat"]
 
+# Deliberately off: the only public hostnames are the two Custom Domains below.
+# Do not set this to true; a second workers.dev hostname serving the same app is
+# not wanted. Note that scripts/check-staging-config.mjs still requires
+# workers_dev = true in STAGING configs — that rule is about the staging worker,
+# not this one. This must stay above the first [[routes]] table header: in TOML,
+# a bare key placed after a table header belongs to that table, so a value put
+# below the routes entries would be read as an invalid extra field of the last
+# route and would never apply at the top level.
+workers_dev = false
+
 # Production triggers — mirror of the dashboard's Domains & Routes card.
 # `wrangler deploy` makes this list the worker's COMPLETE set of triggers, so
 # anything present in the dashboard and missing here is removed, and anything
@@ -41,13 +51,6 @@ custom_domain = true
 [[routes]]
 pattern = "www.mizanconsult.com"
 custom_domain = true
-
-# Deliberately off: the only public hostnames are the two Custom Domains above.
-# Do not set this to true; a second workers.dev hostname serving the same app is
-# not wanted. Note that scripts/check-staging-config.mjs still requires
-# workers_dev = true in STAGING configs — that rule is about the staging worker,
-# not this one.
-workers_dev = false
 
 [vars]
 ENVIRONMENT = "production"
