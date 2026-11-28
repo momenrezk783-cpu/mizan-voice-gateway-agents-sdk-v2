@@ -29,12 +29,16 @@ assert.match(
   'the frame handler must measure time with performance.now()',
 );
 
-const writes = [...src.matchAll(/playbackResumeAt\s*=\s*([^;,)]+)/g)].map((m) => m[1].trim());
+// Capture each write up to the end of its statement. The capture must NOT stop
+// at ')': the regression writes "Date.now()+120", and a capture cut at the
+// parenthesis sees only "Date.now(" — a value the check below can never match,
+// so the guard would silently pass on the very bug it exists to catch.
+const writes = [...src.matchAll(/playbackResumeAt\s*=\s*([^;,]+)/g)].map((m) => m[1].trim());
 assert.ok(writes.length > 0, 'playbackResumeAt must be written somewhere');
 
 for (const value of writes) {
   assert.ok(
-    !/Date\.now\(\)/.test(value),
+    !/Date\.now\b/.test(value),
     'playbackResumeAt is compared against performance.now(), so it must be written from the ' +
       `same clock; found "playbackResumeAt=${value}"`,
   );
