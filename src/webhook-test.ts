@@ -7,7 +7,7 @@ export async function onRequestPost(context: { request: Request, env: any }) {
   const { request, env } = context;
   
   // Parse telegram message
-  const body = await request.json();
+  const body = await request.json<any>();
   const message = body.message?.text || body.edited_message?.text;
   
   // Log in worker
