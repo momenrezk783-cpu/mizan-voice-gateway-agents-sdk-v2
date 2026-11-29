@@ -13,7 +13,7 @@ export async function handleWebhookRequest(request: Request, env: any = {}) {
   // Check if it's a Telegram POST request
   if (url.pathname === '/webhook' || url.pathname === '/webhook-test') {
     try {
-      const body = await request.json();
+      const body = await request.json<any>();
 
       const message = body.message?.text || body.edited_message?.text;
       const chatId = body.message?.chat?.id;
@@ -36,7 +36,7 @@ export async function handleWebhookRequest(request: Request, env: any = {}) {
       return Response.json({
         ok: false,
         error: 'Failed to process webhook',
-        error_message: error.message
+        error_message: error instanceof Error ? error.message : String(error)
       }, { status: 400 });
     }
   }
