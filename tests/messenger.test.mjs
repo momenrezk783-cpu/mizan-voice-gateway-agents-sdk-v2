@@ -4,8 +4,18 @@ import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import {registerHooks} from 'node:module';
 
+const asUrl=source=>'data:text/javascript;base64,'+Buffer.from(source).toString('base64');
+// messenger.ts now pulls in the channel-chat reply module, whose own imports
+// (the AI SDK packages and the persona) must resolve without a live model.
+const stubs={
+  ai:asUrl("export async function generateText(options){if(globalThis.__mizanGenerate)return globalThis.__mizanGenerate(options);throw new Error('Live AI forbidden in local tests');}"),
+  'agents/models/ai-sdk':asUrl('export function createAI(){return id=>({modelId:id});}')
+};
 registerHooks({resolve(path,context,next){
-  return next(path === './crypto' && context.parentURL?.endsWith('/messenger.ts') ? './crypto.ts' : path,context);
+  if(stubs[path])return {url:stubs[path],shortCircuit:true};
+  // Node cannot resolve extensionless TypeScript specifiers; map them for src/lib parents.
+  if(/^\.\/[\w-]+$/.test(path)&&context.parentURL?.includes('/src/lib/'))return next(path+'.ts',context);
+  return next(path,context);
 }});
 const {messengerWebhook,messengerInbox,sendMessengerReply}=await import('../src/lib/messenger.ts');
 const {encryptPII}=await import('../src/lib/crypto.ts');
