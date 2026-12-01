@@ -22,6 +22,6 @@ export async function onRequestPost(context: { request: Request, env: any }) {
     ok: true,
     answered: true,
     message: 'Telegram webhook received ✅',
-    body.update_id
+    update_id: body.update_id
   });
 }
