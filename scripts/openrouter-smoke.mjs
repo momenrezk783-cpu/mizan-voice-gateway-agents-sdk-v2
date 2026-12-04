@@ -1,3 +1,6 @@
+import { resolvePrompt } from "../src/lib/managed-prompts.ts";
+import { promptCatalog } from "../src/lib/prompt-catalog.ts";
+import { VoiceTrace } from "../src/lib/tracing.ts";
 import { OpenRouter } from "@openrouter/sdk";
 
 const apiKey = process.env.OPENROUTER_API_KEY?.trim();
@@ -10,6 +13,14 @@ if (!apiKey) {
   process.exit(2);
 }
 
+const name = "mizan-openrouter-smoke";
+let prompt = await resolvePrompt(process.env, name, promptCatalog[name]);
+const split = (value) => value.split("\n---user---\n");
+if (split(prompt.text).length !== 2 || split(prompt.text).some(part => !part.trim())) {
+  prompt = { text: promptCatalog[name], attributes: {} };
+}
+const [system, user] = split(prompt.text);
+const tracing = VoiceTrace.start(process.env, "openrouter-smoke", "smoke", name);
 try {
   const client = new OpenRouter({
     apiKey,
@@ -17,17 +28,17 @@ try {
     appTitle: "Mizan Voice Gateway",
   });
 
-  const response = await client.chat.send({
+  const response = await tracing.step(name, "generation", () => client.chat.send({
     chatRequest: {
       model: modelId,
       messages: [
-        { role: "system", content: "أنت مساعد صوتي مصري مختصر وواضح." },
-        { role: "user", content: "قول أهلاً في جملة واحدة بالعامية المصرية." },
+        { role: "system", content: system },
+        { role: "user", content: user },
       ],
       max_tokens: 100,
       temperature: 0,
     },
-  });
+  }), { "langfuse.observation.model.name": modelId, ...prompt.attributes });
 
   const content = response.choices?.[0]?.message?.content;
   if (!content) {
@@ -40,5 +51,7 @@ try {
   const status = error && typeof error === "object" && "statusCode" in error ? ` HTTP ${error.statusCode}` : "";
   const message = error instanceof Error ? error.message : String(error);
   console.error(`OpenRouter request failed:${status} ${message}`);
-  process.exit(1);
+  process.exitCode = 1;
+} finally {
+  await tracing.finish();
 }

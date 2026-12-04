@@ -2,7 +2,9 @@ import { LangfuseSpanProcessor } from "@langfuse/otel";
 import { ROOT_CONTEXT, trace, SpanStatusCode, type Span, type Attributes } from "@opentelemetry/api";
 import { BasicTracerProvider } from "@opentelemetry/sdk-trace-base";
 
-export interface TracingEnv {
+import type { PromptEnv } from "./managed-prompts";
+
+export interface TracingEnv extends PromptEnv {
   LANGFUSE_PUBLIC_KEY?: string;
   LANGFUSE_SECRET_KEY?: string;
   LANGFUSE_BASE_URL?: string;

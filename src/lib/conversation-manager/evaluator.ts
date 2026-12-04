@@ -1,3 +1,6 @@
+import { resolvePrompt } from "../managed-prompts";
+import { promptCatalog } from "../prompt-catalog";
+import type { PromptEnv } from "../managed-prompts";
 import { workersAiBinding } from "../workers-ai";
 // ============================================================================
 // Mizan Conversation Manager — Post-Call Evaluator & Learning Validator
@@ -53,7 +56,8 @@ export async function evaluateCall(
   ai: Ai | undefined,
   modelId: string,
   state: ConversationState,
-  tracing?: VoiceTrace
+  tracing?: VoiceTrace,
+  env: PromptEnv = {}
 ): Promise<ConversationEvaluation> {
   const personContext: PersonTitleContext = {
     role: "caller",
@@ -115,22 +119,20 @@ export async function evaluateCall(
     .join("\n")
     .slice(0, 6000);
 
-  const prompt = `إنت مراجع جودة لمكالمات ميزان في مصر. قيّم المكالمة حسب طبيعية العامية المصرية القاهرية، واحترام المتصل بدون «حضرتك» أو «يا فندم»، ودقة جمع البيانات وتأكيدها، وعدم اختلاق وعود أو إجراءات.
-المكالمة:
-${transcript}
-النية: ${state.intentId ?? "unknown"} | تم الحل: ${Boolean(state.intentResolved)} | النتيجة: ${state.outcome ?? "unknown"}
-أعد JSON فقط بهذا الشكل:
-{"score_overall":0,"score_dialect":0,"score_respect":0,"score_flow":0,"call_summary_ar":"ملخص من جملتين بالعامية المصرية","inferred_caller_first_name":"","inferred_caller_gender":"male|female|unknown","failure_modes":[],"candidate_learnings":[{"category":"dialect|flow|objection|domain_faq|phrasing|ordering|pacing|recovery|confirmation|intent_detection","rule_ar":"قاعدة قصيرة قابلة للتطبيق","rationale":"السبب","confidence":0.8}]}
-القواعد المستخلصة يجب أن تكون محددة وآمنة، ولا تحتوي بيانات شخصية أو ألفاظًا ممنوعة.`;
+  const name = "mizan-call-evaluation";
+  const prompt = await resolvePrompt(env, name, promptCatalog[name], {
+    transcript, intent: state.intentId ?? "unknown", resolved: String(Boolean(state.intentResolved)),
+    outcome: state.outcome ?? "unknown",
+  });
 
   try {
     const generate = () => workersAiBinding(ai, modelId).run(modelId as Parameters<Ai["run"]>[0], {
-      messages: [{ role: "user", content: prompt }],
+      messages: [{ role: "user", content: prompt.text }],
       max_tokens: 500,
       temperature: 0.1
     });
     const response = (await (tracing
-      ? tracing.step("evaluate-conversation", "generation", generate, { "langfuse.observation.model.name": modelId })
+      ? tracing.step("evaluate-conversation", "generation", generate, { "langfuse.observation.model.name": modelId, ...prompt.attributes })
       : generate())) as { response?: string; choices?: { message?: { content?: string | null } }[] };
 
     const raw = String(response?.response ?? response?.choices?.[0]?.message?.content ?? "").trim();

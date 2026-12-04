@@ -203,3 +203,39 @@ await test('zohoMailConfig maps Zoho defaults without exposing secrets', async (
 });
 
 console.log(`PASS ${groups} mailer groups`);
+
+const {createZohoMailApiMailer} = await importTs("src/lib/mail/zoho-api.ts");
+await test("Zoho Mail API uses only dedicated preview OAuth and its verified sender", async () => {
+  const env = {
+    ENVIRONMENT: "preview", ZOHO_MAIL_API_REGION: "eu",
+    ZOHO_MAIL_API_CLIENT_ID: "mail-client", ZOHO_MAIL_API_CLIENT_SECRET: "mail-secret",
+    ZOHO_MAIL_API_REFRESH_TOKEN: "mail-refresh",
+    ZOHO_MAIL_FROM: "sender@example.com", ZOHO_MAIL_API_TEST_RECIPIENT: "test@example.com",
+  };
+  const paths = [];
+  const message = { to: "test@example.com", text: "Preview text", subject: "Preview" };
+  const fetcher = async (url, init) => {
+    paths.push(url);
+    assert.equal(init.redirect, "error");
+    if (paths.length === 1) {
+      assert.equal(init.body.get("refresh_token"), "mail-refresh");
+      return Response.json({ access_token: "test-token" });
+    }
+    assert.equal(init.headers.Authorization, "Zoho-oauthtoken test-token");
+    if (paths.length === 2) return Response.json({
+      status: { code: 200 }, data: [{ accountId: "2560636000000008002", primaryEmailAddress: "sender@example.com" }],
+    });
+    assert.equal(JSON.parse(init.body).mailFormat, "plaintext");
+    return Response.json({ status: { code: 200 } });
+  };
+  assert.deepEqual(await createZohoMailApiMailer({...env, ENVIRONMENT: "production"}, fetcher).send(message),
+    { ok: false, code: "not_configured", retryable: false });
+  assert.deepEqual(await createZohoMailApiMailer(env, fetcher).send({...message, to: "other@example.com"}),
+    { ok: false, code: "recipient_rejected", retryable: false });
+  assert.deepEqual(paths, []);
+  assert.deepEqual(await createZohoMailApiMailer(env, fetcher).send(message), { ok: true });
+  assert.deepEqual(paths, [
+    "https://accounts.zoho.eu/oauth/v2/token", "https://mail.zoho.eu/api/accounts",
+    "https://mail.zoho.eu/api/accounts/2560636000000008002/messages",
+  ]);
+});

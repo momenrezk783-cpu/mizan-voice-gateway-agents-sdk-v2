@@ -23,3 +23,15 @@ ZOHO_MAIL_FROM=
 ZOHO_MAIL_FROM_NAME=
 # ZOHO_SMTP_HOST=smtp.zoho.com
 # ZOHO_SMTP_PORT=465
+
+# Enable managed prompt retrieval only in the isolated preview.
+# LANGFUSE_MANAGED_PROMPTS=true
+
+# Optional Preview-only Zoho Mail API (SMTP remains the default).
+# ENVIRONMENT=preview
+# ZOHO_MAIL_TRANSPORT=api
+# ZOHO_MAIL_API_REGION=eu
+# ZOHO_MAIL_API_TEST_RECIPIENT=
+# ZOHO_MAIL_API_CLIENT_ID=
+# ZOHO_MAIL_API_CLIENT_SECRET=
+# ZOHO_MAIL_API_REFRESH_TOKEN=

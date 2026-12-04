@@ -1,3 +1,5 @@
+import { resolvePrompt } from "./lib/managed-prompts";
+import { promptCatalog } from "./lib/prompt-catalog";
 // ============================================================================
 // Mizan Voice Agent — explicit WebSocket, Deepgram STT, Conversation Manager,
 //                     Workers AI LLM, and ElevenLabs TTS
@@ -49,7 +51,7 @@ import {
 } from "./lib/conversation-manager/manager";
 import {
   buildClock,
-  buildManagedSystemPrompt
+  managedSystemPromptVariables
 } from "./lib/conversation-manager/prompt";
 import { evaluateCall, type ConversationEvaluation } from "./lib/conversation-manager/evaluator";
 import { observesTenant, readReviewedGuidance, stageLearningObservation, type LearningObservationMessage } from "./lib/learning-observation";
@@ -854,7 +856,10 @@ export class MizanVoiceAgent extends Agent<Env> {
         ? "The private form is open and your microphone is paused. You can fill it in now or close it and keep talking."
         : "الاستمارة ظهرت والمايك متوقف. ممكن تملاها دلوقتي، أو تقفلها وتكمل كلامك.";
     } else {
-      const buildPrompt = () => this.buildSystemPrompt(this.responseLanguage);
+      const buildPrompt = (stream: boolean) => {
+        const name = stream ? "mizan-voice-turn-stream" : "mizan-voice-turn";
+        return resolvePrompt(this.env, name, promptCatalog[name], this.buildSystemPromptVariables(this.responseLanguage));
+      };
 
       // Preserve early identity, rejected examples and follow-up context for the
       // active call instead of silently dropping everything before five exchanges.
@@ -863,16 +868,16 @@ export class MizanVoiceAgent extends Agent<Env> {
       const llmProvider = resolveLlmProvider(this.env);
 
       for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
-        const systemPrompt = buildPrompt();
+        const streaming = canStreamReply && round === 0;
+        const primaryPrompt = await buildPrompt(streaming);
+        if (this.sessionClosed || this.aiPaused || operationsEpoch !== this.operationsEpoch) return;
         const generationStart = Date.now();
-        const generate = (model: string, temperature: number, timeoutMs: number, stream = false) =>
+        const generate = (model: string, temperature: number, timeoutMs: number, system: string, stream = false) =>
           generateBeforeDeadline(Math.min(deadline, Date.now() + timeoutMs), async abortSignal => {
             const signal = stream ? AbortSignal.any([abortSignal, audio.controller.signal]) : abortSignal;
             const options = {
               model: createLlmModel(this.env, model === this.env.FALLBACK_LLM ? "fallback" : "primary", this.sessionId ?? undefined),
-              system: stream
-                ? systemPrompt + "\nFor this informational reply, start with a short, self-contained statement that directly answers the question and ends with a period. Put any examples or requested details in the following sentences."
-                : systemPrompt,
+              system,
               messages,
               temperature,
               reasoning: llmProvider === "workers-ai" && model === DEEPSEEK_VOICE_MODEL && (!actionSpec?.action || this.contactDeclined) ? "none" as const : undefined,
@@ -902,8 +907,8 @@ export class MizanVoiceAgent extends Agent<Env> {
           }, stream ? () => (audio.chunks > 0 ? deadline : 0) : undefined);
         try {
           const result = await voiceTrace.step("generate-response", "generation",
-            () => generate(this.env.PRIMARY_LLM, 0, PRIMARY_LLM_TIMEOUT_MS, canStreamReply && round === 0),
-            {"langfuse.observation.model.name":this.env.PRIMARY_LLM}, generationUsage);
+            () => generate(this.env.PRIMARY_LLM, 0, PRIMARY_LLM_TIMEOUT_MS, primaryPrompt.text, streaming),
+            {"langfuse.observation.model.name":this.env.PRIMARY_LLM, ...primaryPrompt.attributes}, generationUsage);
           reply = result.text.trim();
           console.info("LLM response metadata", { model: this.env.PRIMARY_LLM, finishReason: result.finishReason,
             inputTokens: result.usage?.inputTokens, outputTokens: result.usage?.outputTokens });
@@ -925,9 +930,10 @@ export class MizanVoiceAgent extends Agent<Env> {
           if (this.sessionClosed || this.aiPaused || operationsEpoch !== this.operationsEpoch) return;
           console.error("Primary LLM failed", {timeout: primaryError instanceof DOMException && primaryError.name === "TimeoutError"});
           try {
+            const fallbackPrompt = streaming ? await buildPrompt(false) : primaryPrompt;
             const result = await voiceTrace.step("generate-fallback-response", "generation",
-              () => generate(this.env.FALLBACK_LLM, 0.4, FALLBACK_LLM_TIMEOUT_MS),
-              {"langfuse.observation.model.name":this.env.FALLBACK_LLM}, generationUsage);
+              () => generate(this.env.FALLBACK_LLM, 0.4, FALLBACK_LLM_TIMEOUT_MS, fallbackPrompt.text),
+              {"langfuse.observation.model.name":this.env.FALLBACK_LLM, ...fallbackPrompt.attributes}, generationUsage);
             reply = result.text.trim();
             console.info("LLM response metadata", { model: this.env.FALLBACK_LLM, finishReason: result.finishReason,
               inputTokens: result.usage?.inputTokens, outputTokens: result.usage?.outputTokens });
@@ -1381,12 +1387,12 @@ export class MizanVoiceAgent extends Agent<Env> {
     return result;
   }
 
-  private buildSystemPrompt(language: "ar" | "en"): string {
+  private buildSystemPromptVariables(language: "ar" | "en") {
     const toolDeps = this.createToolDeps();
     const safeContext={...toolDeps.ctx,business:{...toolDeps.ctx.business,knowledge:this.tenantSlug === "mizan-hq" ? MIZAN_HQ_FACTS : this.protect(toolDeps.ctx.business.knowledge ?? ""),hours:this.protect(toolDeps.ctx.business.hours ?? "")},callerPhone:null,caller:{firstName:null,title:null,gender:"unknown" as const,lastSummary:null,lastCallAt:null,email:null}};
     const safeSession=JSON.parse(this.protect(JSON.stringify(this.cmSession))) as Session;
     const liveState = renderLiveState(safeSession, safeContext, this.intents);
-    return buildManagedSystemPrompt({
+    return managedSystemPromptVariables({
       industryGuard:this.protect(this.industryGuard),
       tenantCustomization:this.tenantSlug === "mizan-hq" ? "" : this.protect(this.tenantCustomization),
       escalationPhone: this.escalationPhone,
@@ -1473,7 +1479,7 @@ export class MizanVoiceAgent extends Agent<Env> {
       try {
         const evaluationTrace=VoiceTrace.start(this.env,this.sessionId,this.tenantSlug,"evaluate-call");
         let evaluation: ConversationEvaluation;
-        try {evaluation=JSON.parse(this.protect(JSON.stringify(await evaluateCall(this.env.AI,this.env.PRIMARY_LLM,evalState,evaluationTrace))));}
+        try {evaluation=JSON.parse(this.protect(JSON.stringify(await evaluateCall(this.env.AI,this.env.PRIMARY_LLM,evalState,evaluationTrace,this.env))));}
         finally {await evaluationTrace.finish();}
         const storedEvaluation = observeLearning ? {...evaluation,candidate_learnings:[]} : evaluation;
         const evaluationWrite = this.env.DB.prepare(`INSERT INTO call_operations(session_id,tenant_slug,evaluation_json)

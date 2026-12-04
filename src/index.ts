@@ -1,3 +1,4 @@
+import { createZohoMailApiMailer, type ZohoMailApiEnv } from "./lib/mail/zoho-api";
 // ============================================================================
 // Mizan Voice Gateway — Worker Entry Point (Agents SDK v2)
 // ============================================================================
@@ -42,7 +43,7 @@ import {messengerWebhook} from './lib/messenger';
 import {whatsappWebhook} from './lib/whatsapp';
 import {companyApi,runCompany,type FleetBindings} from './lib/company';
 
-interface Env extends FleetBindings {
+interface Env extends FleetBindings, ZohoMailApiEnv {
   META_VERIFY_TOKEN?: string;
   META_GRAPH_VERSION?:string;
   COMPANY_OPERATIONS?:string;
@@ -677,6 +678,19 @@ async function adminApi(request: Request, env: Env, url: URL): Promise<Response>
   if (user.role !== "super_admin") return json({ error: "Forbidden" }, 403);
 
   const path = url.pathname;
+  if (path === "/api/admin/preview/zoho-mail/test") {
+    if (!["preview", "staging"].includes(env.ENVIRONMENT ?? "") || env.ZOHO_MAIL_TRANSPORT !== "api") {
+      return json({ error: "Not found" }, 404);
+    }
+    if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+    if (request.headers.get("Origin") !== url.origin) return json({ error: "Forbidden" }, 403);
+    const result = await createZohoMailApiMailer(env).send({
+      to: env.ZOHO_MAIL_API_TEST_RECIPIENT ?? "",
+      subject: "Mizan Voice Preview — Zoho Mail test",
+      text: "This synthetic message verifies the Zoho Mail API transport in Mizan Preview.",
+    });
+    return json(result, result.ok ? 200 : result.code === "not_configured" ? 503 : 502);
+  }
   const learning = path.match(adminLearningRoute);
   if (learning) {
     if (!await env.DB.prepare('SELECT 1 FROM tenants WHERE slug=?').bind(learning[1]).first()) {

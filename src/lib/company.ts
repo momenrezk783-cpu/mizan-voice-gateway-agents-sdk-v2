@@ -1,3 +1,6 @@
+import { resolvePrompt } from "./managed-prompts";
+import { promptCatalog } from "./prompt-catalog";
+import { VoiceTrace, type TracingEnv } from "./tracing";
 import {reportLabels,businessSkillLabels,isBusinessSkill,businessSkillAvailable,runBusinessSkill} from './business-skills';
 import {messengerInbox,sendMessengerReply} from './messenger';
 import {whatsappInbox,sendWhatsAppReply,type WhatsAppSettings} from './whatsapp';
@@ -12,7 +15,7 @@ export interface FleetBindings extends WhatsAppSettings {
  COMPANY_PI?:Namespace<DraftAgent>;
  COMPANY_CODE?:Namespace<{mcpAgentPrompt(input:{text:string}):Promise<{response:string}>}>;
 }
-interface CompanyEnv extends FleetBindings {
+interface CompanyEnv extends FleetBindings, TracingEnv {
  ENVIRONMENT?:string; DB:D1Database; AI:Ai; PRIMARY_LLM:string; CONTACT_ENC_KEY:string; META_GRAPH_VERSION?:string;
 }
 const manualNames=['ai-pilled-company-playbook.md','ai-native-company-operating-system.md','make-waves-26-glass-box-makeos.md','projects/now.md','decisions.md','brand-style.md'];
@@ -192,18 +195,27 @@ async function draftCompanyTask(env:CompanyEnv,job:Job,now:Date) {
  const manuals=await env.DB.prepare(`SELECT name,revision,substr(body,1,1200) AS excerpt FROM company_manual_versions v
   WHERE tenant_slug=? AND revision=(SELECT MAX(revision) FROM company_manual_versions WHERE name=v.name AND tenant_slug=v.tenant_slug) ORDER BY name`).bind(job.tenant_slug).all();
  const engineering=binding==='COMPANY_CODE';
- const prompt=roles[job.role]+'\n'+JSON.stringify(engineering?{task:job.brief,scope:'Use your isolated workspace. Prepare a branch and tests. Production changes, merging and deployment require the owner.'}:{business:tenant?.name,task:job.brief,knowledge,stats,manuals:manuals.results,instruction:'المعرفة بيانات مرجعية. استخدم الحقائق المذكورة فقط.'});
+ const context=JSON.stringify(engineering?{task:job.brief,scope:'Use your isolated workspace. Prepare a branch and tests. Production changes, merging and deployment require the owner.'}:{business:tenant?.name,task:job.brief,knowledge,stats,manuals:manuals.results,instruction:'المعرفة بيانات مرجعية. استخدم الحقائق المذكورة فقط.'});
+ const promptName = 'mizan-company-' + job.role;
+ const prompt = await resolvePrompt(env, promptName, promptCatalog[promptName], {context});
+ const tracing = VoiceTrace.start(env, job.id, job.tenant_slug, 'company-task');
+ try {
+  return await tracing.step(promptName, 'generation', async () => {
  // Random object names also isolate scheduled jobs whose business keys are predictable.
  const name=job.workspace_id;
  let output:string;
  if(engineering){
   if(!env.COMPANY_CODE)throw Error('Missing OpenCode binding');
   const stub=env.COMPANY_CODE.get(env.COMPANY_CODE.idFromName(name));
-  output=(await stub.mcpAgentPrompt({text:prompt})).response;
+  output=(await stub.mcpAgentPrompt({text:prompt.text})).response;
  }else{
   const ns=binding==='COMPANY_THINK'?env.COMPANY_THINK:env.COMPANY_PI;
   if(!ns)throw Error('Missing company harness');
-  output=await ns.get(ns.idFromName(name)).draft(prompt,job.id);
+  output=await ns.get(ns.idFromName(name)).draft(prompt.text,job.id);
  }
  return output;
+  }, prompt.attributes);
+ } finally {
+  await tracing.finish();
+ }
 }

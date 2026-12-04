@@ -1,3 +1,6 @@
+import { resolvePrompt } from "./managed-prompts";
+import { promptCatalog } from "./prompt-catalog";
+import { VoiceTrace, generationUsage } from "./tracing";
 // ============================================================================
 // Mizan Voice Gateway — Account chat
 // ============================================================================
@@ -10,7 +13,7 @@
 
 import { generateText } from "ai";
 import { createLlmModel, openRouterModelId, resolveLlmProvider } from "./llm-model";
-import { renderOwnerChatPrompt, type AccountFacts } from "./mizan-persona";
+import { renderAccountBlock, type AccountFacts } from "./mizan-persona";
 
 export type SupportRole = "tenant" | "mizan";
 
@@ -125,20 +128,25 @@ export async function generateSupportReply(
   if (!env.AI) {
     console.error("mizan-support: env.AI binding is missing");
   } else {
+    const tracing = VoiceTrace.start(env, "support:" + slug, slug, "account-support");
     try {
-      const result = await generateText({
+      const name = "mizan-owner-chat";
+      const prompt = await resolvePrompt(env, name, promptCatalog[name], { account: renderAccountBlock(account), escalate_marker: ESCALATE });
+      const result = await tracing.step("generate-support-reply", "generation", () => generateText({
         model: createLlmModel(env, "primary"),
-        system: renderOwnerChatPrompt(account, ESCALATE),
+        system: prompt.text,
         prompt: transcript,
         maxOutputTokens: 500,
         maxRetries: 0,
         abortSignal: AbortSignal.timeout(20000),
-      });
+      }), { "langfuse.observation.model.name": modelId, ...prompt.attributes }, generationUsage);
       text = String(result.text || "").trim();
       if (!text) console.error("mizan-support: empty AI response", modelId);
     } catch (e: any) {
       console.error("mizan-support: AI call failed", modelId, String((e && e.message) || e).slice(0, 300));
       text = "";
+    } finally {
+      await tracing.finish();
     }
   }
 
