@@ -948,6 +948,12 @@ async function logoutUser() {
   window.location.href = '/login';
 }
 
+const oauthReturn = new URL(location.href);
+if (oauthReturn.searchParams.get('zoho') === 'connected') {
+  oauthReturn.searchParams.delete('zoho');
+  history.replaceState(null, '', oauthReturn);
+  showPage('zoho');
+}
 loadOverview();
 </script>
 </body>

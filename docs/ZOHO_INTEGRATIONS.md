@@ -32,9 +32,8 @@ Zoho account. All provider requests in automated tests are mocked.
    refresh tokens and cached access tokens. Do not put credentials in Git or URLs.
 3. In the Zoho API console, obtain a server/self-client grant and refresh token
    for the correct product, organization, data center and scopes. This version
-   accepts those credentials in the portal; it does **not** implement a public
-   one-click OAuth consent/redirect flow.
-4. Supported data centers: `us`, `eu`, `in`, `au`, `jp`, `ca`. OAuth domains and
+   accepts those credentials through manual setup. CRM also supports the consent flow below.
+4. Supported data centers: `us`, `eu`, `in`, `au`, `jp`, `ca`. CRM additionally supports `uk`, `sa`, and `cn`. OAuth domains and
    API origins are pinned to the selected center; the token response's
    `api_domain` must match. CRM sandbox/developer API domains are not supported
    in this version: use a separate test organization in a supported center.
@@ -45,6 +44,40 @@ Zoho account. All provider requests in automated tests are mocked.
 6. Press **فحص OAuth**. It performs an actual token refresh without creating a
    lead, contact, ticket or booking. Success verifies the grant, not every scope,
    unique field, department, staff member, plan entitlement or mandatory field.
+
+### CRM connect button
+
+For a new CRM connection, apply `migration-014.sql` and then `migration-015.sql` after existing migrations.
+Register a Zoho **Server-based Application** in the account's data center.
+Register the exact authorized redirect URI
+`https://www.mizanconsult.com/api/client/integrations/zoho/crm/oauth/callback` for
+the portal on that hostname. The Worker checks that the configured callback
+origin matches the portal origin. Configure the following Worker bindings.
+
+- `ZOHO_CRM_OAUTH_CLIENT_ID` and `ZOHO_CRM_OAUTH_CLIENT_SECRET` for the server application.
+- `ZOHO_CRM_OAUTH_REGIONS` as a JSON secret keyed by the enabled regions. An empty
+  regional object uses the shared client ID and secret. A regional object can set
+  `clientId` and `clientSecret` explicitly. China can use a separate Zoho app
+  registered there. Set `authorizationRegion` only if the app was registered
+  outside the default US authorization center. China uses its own center.
+- The existing `ZOHO_CRM_OAUTH_REGION` still supports an installation configured for a single region.
+- `ZOHO_CRM_OAUTH_REDIRECT_URI` for the exact registered callback.
+
+In the Zoho API Console, enable Multi-DC under the app's Settings for the regions
+that app is allowed to serve. Example binding for a shared grant configuration
+with a separate China app (placeholders below):
+
+```json
+{"us":{},"eu":{},"in":{},"au":{},"jp":{},"ca":{},"uk":{},"sa":{},"cn":{"clientId":"CN_CLIENT_ID","clientSecret":"CN_CLIENT_SECRET"}}
+```
+
+In the portal, select CRM and the matching region and module. Enter the existing
+external ID field, confirm sharing, and click **ربط Zoho**. Approve access on the
+Zoho consent screen. The portal exchanges the authorization code using the
+existing authenticated session and a short-lived, one-time tenant-bound state.
+It saves the refresh grant encrypted and refreshes access using the existing
+token flow. The credentials are write-only and the manual inputs remain empty.
+Existing active connections can still be verified or edited via manual setup.
 
 ### Product requirements
 

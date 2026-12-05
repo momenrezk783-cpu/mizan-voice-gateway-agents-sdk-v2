@@ -9,7 +9,10 @@ export const REGIONS = {
  in: {accounts:'https://accounts.zoho.in', api:'https://www.zohoapis.in', desk:'https://desk.zoho.in'},
  au: {accounts:'https://accounts.zoho.com.au', api:'https://www.zohoapis.com.au', desk:'https://desk.zoho.com.au'},
  jp: {accounts:'https://accounts.zoho.jp', api:'https://www.zohoapis.jp', desk:'https://desk.zoho.jp'},
- ca: {accounts:'https://accounts.zohocloud.ca', api:'https://www.zohoapis.ca', desk:'https://desk.zohocloud.ca'}
+ ca: {accounts:'https://accounts.zohocloud.ca', api:'https://www.zohoapis.ca', desk:'https://desk.zohocloud.ca'},
+ uk: {accounts:'https://accounts.zoho.uk', api:'https://www.zohoapis.uk', desk:null},
+ sa: {accounts:'https://accounts.zoho.sa', api:'https://www.zohoapis.sa', desk:null},
+ cn: {accounts:'https://accounts.zoho.com.cn', api:'https://www.zohoapis.com.cn', desk:null}
 } as const;
 export type ZohoRegion = keyof typeof REGIONS;
 export interface Connection {
@@ -33,6 +36,9 @@ export function regionName(value:unknown): ZohoRegion {
  return value as ZohoRegion;
 }
 export const validId = (v:unknown): v is string => typeof v==='string' && /^[1-9]\d{0,39}$/.test(v);
+export function assertServiceRegion(service: ZohoService, region: ZohoRegion) {
+ if(service !== 'crm' && REGIONS[region].desk === null) throw new InputError('This Zoho region currently supports CRM only');
+}
 export function validateConfig(service:ZohoService, body:Record<string,unknown>): Record<string,string> {
   const config=body.config;
   if(!config||typeof config!=='object'||Array.isArray(config))throw new InputError('Zoho config required');
@@ -50,7 +56,7 @@ function secretField(v:unknown): v is string { return typeof v==='string' && v.l
 export async function connection(env:ZohoEnv,slug:string,service:ZohoService):Promise<Connection> {
  const row=await env.DB.prepare('SELECT * FROM zoho_integrations WHERE tenant_slug=? AND service=? AND enabled=1').bind(slug,service).first<Connection>();
  if(!row?.secret_enc)throw new ZohoError('zoho_not_connected',409);
- regionName(row.region);return row;
+ assertServiceRegion(service,regionName(row.region));return row;
 }
 async function credentials(env:ZohoEnv,row:Connection):Promise<Credentials> {
  const c=JSON.parse(await decryptPII(row.secret_enc!,env)) as Credentials;
@@ -58,9 +64,10 @@ async function credentials(env:ZohoEnv,row:Connection):Promise<Credentials> {
  if(!secretField(c.client_id)||!secretField(c.client_secret)||!secretField(c.refresh_token))throw new ZohoError('zoho_credentials_invalid',409);
  return c;
 }
-export async function saveConnection(env:ZohoEnv,slug:string,service:ZohoService,body:Record<string,unknown>) {
+export async function saveConnection(env:ZohoEnv,slug:string,service:ZohoService,body:Record<string,unknown>, mode?: "first-link") {
  if(Object.keys(body).some(k=>!['region','config','credentials','share_contact'].includes(k)) || body.share_contact!==true)throw new InputError('Explicit share_contact consent is required');
  const region=regionName(body.region), config=validateConfig(service,body);
+ assertServiceRegion(service,region);
  let c:Credentials;
  if(body.credentials===undefined) {
   const old=await connection(env,slug,service);
@@ -74,8 +81,11 @@ export async function saveConnection(env:ZohoEnv,slug:string,service:ZohoService
  // Each setup edit invalidates in-flight exports and cached access tokens.
  delete c.access_token;delete c.expires_at;delete c.api_domain;
  const revision=crypto.randomUUID(),encrypted=await encryptPII(JSON.stringify(c),env);
+ const conflict=mode==="first-link"
+  ? "WHERE zoho_integrations.enabled=0"
+  : "";
  const writes=[env.DB.prepare(`INSERT INTO zoho_integrations(tenant_slug,service,region,config_json,secret_enc,revision) VALUES(?,?,?,?,?,?)
- ON CONFLICT(tenant_slug,service) DO UPDATE SET region=excluded.region,config_json=excluded.config_json,secret_enc=excluded.secret_enc,revision=excluded.revision,enabled=1,updated_at=unixepoch()`)
+ ON CONFLICT(tenant_slug,service) DO UPDATE SET region=excluded.region,config_json=excluded.config_json,secret_enc=excluded.secret_enc,revision=excluded.revision,enabled=1,updated_at=unixepoch() ${conflict}`)
  .bind(slug,service,region,JSON.stringify(config),encrypted,revision)];
  if(service==='bookings') {
   writes.push(env.DB.prepare(`INSERT OR IGNORE INTO zoho_calendar_backup(tenant_slug,provider,config_json,secret_enc,enabled)
@@ -86,7 +96,8 @@ export async function saveConnection(env:ZohoEnv,slug:string,service:ZohoService
   ON CONFLICT(tenant_slug) DO UPDATE SET provider='zoho',config_json=excluded.config_json,secret_enc=excluded.secret_enc,enabled=1,updated_at=unixepoch()`)
   .bind(slug,JSON.stringify({...config,host:new URL(REGIONS[region].api).hostname,oauth_connection:true,connection_revision:revision}),marker));
  }
- await env.DB.batch(writes);
+ const [result]=await env.DB.batch(writes);
+ if(mode==="first-link"&&result.meta.changes!==1)throw new ZohoError("zoho_oauth_already_connected",409);
 }
 export async function disconnect(env:ZohoEnv,slug:string,service:ZohoService) {
  const writes=[env.DB.prepare('UPDATE zoho_integrations SET enabled=0,secret_enc=NULL,revision=?,updated_at=unixepoch() WHERE tenant_slug=? AND service=?').bind(crypto.randomUUID(),slug,service)];
@@ -117,6 +128,7 @@ export async function assertCurrent(env:ZohoEnv,access:Access) {
 export async function accessToken(env:ZohoEnv,slug:string,service:ZohoService,fetcher:typeof fetch=fetch,forceRefresh=false):Promise<Access> {
  const row=await connection(env,slug,service), c=await credentials(env,row),region=REGIONS[row.region];
  const expected=service==='desk'?region.desk:region.api;
+ if(!expected)throw new ZohoError('zoho_region_unsupported',400);
  // A shared CRM/Desk grant can report the regional Zoho API domain.
  const validDomain=(domain:unknown)=>domain===expected || (service==='desk' && domain===region.api);
  if(!forceRefresh && c.access_token && validDomain(c.api_domain) && (c.expires_at??0)>Date.now()+60000)return {row,token:c.access_token,origin:expected};

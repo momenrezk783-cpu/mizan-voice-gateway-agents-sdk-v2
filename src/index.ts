@@ -1,3 +1,4 @@
+import { crmOAuth, zohoOAuthCallbackPage, type ZohoOAuthEnv } from "./lib/zoho/oauth";
 import { createZohoMailApiMailer, type ZohoMailApiEnv } from "./lib/mail/zoho-api";
 // ============================================================================
 // Mizan Voice Gateway — Worker Entry Point (Agents SDK v2)
@@ -43,7 +44,7 @@ import {messengerWebhook} from './lib/messenger';
 import {whatsappWebhook} from './lib/whatsapp';
 import {companyApi,runCompany,type FleetBindings} from './lib/company';
 
-interface Env extends FleetBindings, ZohoMailApiEnv {
+interface Env extends FleetBindings, ZohoMailApiEnv, ZohoOAuthEnv {
   META_VERIFY_TOKEN?: string;
   META_GRAPH_VERSION?:string;
   COMPANY_OPERATIONS?:string;
@@ -99,6 +100,7 @@ export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
 
+    if (url.pathname === "/api/client/integrations/zoho/crm/oauth/callback" && request.method === "GET") return zohoOAuthCallbackPage();
     if (url.pathname === '/webhooks/telegram') return handleTelegramWebhook(request, env);
     if (url.pathname === '/webhooks/meta/whatsapp' && env.COMPANY_OPERATIONS === 'enabled') return whatsappWebhook(request,env);
 
@@ -411,6 +413,9 @@ async function portalApi(request: Request, env: Env, url: URL): Promise<Response
   const learning = path.match(tenantLearningRoute);
   if (learning) return learningReviewApi(request,env.DB,slug,user,
     learning[1] ? {version:learning[1],fingerprint:learning[2]} : null);
+  if (path === "/api/client/integrations/zoho/crm/oauth/start" || path === "/api/client/integrations/zoho/crm/oauth/complete") {
+    return crmOAuth(request,env,slug,user);
+  }
   const zoho=await zohoApi(request,env,slug,user.role);
   if(zoho)return zoho;
   const operation=await operationsApi(request,env,slug,user.role);

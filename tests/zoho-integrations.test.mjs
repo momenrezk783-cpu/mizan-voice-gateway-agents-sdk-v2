@@ -9,7 +9,7 @@ const {calendarBooking}=await importTs('src/lib/operations.ts');
 const auth=await importTs('src/lib/auth.ts');
 const {default:worker}=await importTs('src/index.ts');
 const db=new DatabaseSync(':memory:');db.exec('PRAGMA foreign_keys=ON');
-for(const file of ['schema.sql',...Array.from({length:13},(_,i)=>`migration-${String(i+1).padStart(3,'0')}.sql`)])db.exec(fs.readFileSync(file,'utf8'));
+for(const file of ['schema.sql',...Array.from({length:15},(_,i)=>`migration-${String(i+1).padStart(3,'0')}.sql`)])db.exec(fs.readFileSync(file,'utf8'));
 function statement(sql,params=[]) {return {bind(...p){return statement(sql,p)},async first(){return db.prepare(sql).get(...params)||null},async all(){return {results:db.prepare(sql).all(...params)}},async run(){return {meta:{changes:Number(db.prepare(sql).run(...params).changes)}}}};}
 const env={DB:{prepare:statement,async batch(items){db.exec('BEGIN');try{const results=[];for(const item of items)results.push(await item.run());db.exec('COMMIT');return results;}catch(error){db.exec('ROLLBACK');throw error;}}},CONTACT_ENC_KEY:Buffer.alloc(32,12).toString('base64'),SESSION_SECRET:'zoho-test-session-secret-at-least-32-characters',TENANT_CONFIG:{get:async()=>null}};
 for(const slug of ['tenant-a','tenant-b'])db.prepare('INSERT INTO tenants(id,slug,name) VALUES(?,?,?)').run(slug,slug,slug);
@@ -38,6 +38,96 @@ async function session(id,slug='tenant-a',contact=true) {
  db.prepare("INSERT INTO call_sessions(id,tenant_slug,call_status)VALUES(?,?,'active')").run(id,slug);
  if(contact)await saveCallContact(env.DB,slug,id,{name:'Synthetic Customer',phone:'01012345678',email:'synthetic@example.test'},env.CONTACT_ENC_KEY);
 }
+await test('browser OAuth grant is consented, bound to admin and tenant, single use, and encrypted',async()=>{
+ const {crmOAuth,zohoOAuthCallbackPage}=await importTs('src/lib/zoho/oauth.ts');
+ const route='integrations/zoho/crm/oauth/';
+ const settings={...env,ZOHO_CRM_OAUTH_CLIENT_ID:creds.client_id,ZOHO_CRM_OAUTH_CLIENT_SECRET:creds.client_secret,
+  ZOHO_CRM_OAUTH_REGION:'us', ZOHO_CRM_OAUTH_REDIRECT_URI:'https://mizanconsult.com/api/client/'+route+'callback'};
+ db.prepare("INSERT INTO tenants(id,slug,name)VALUES('oauth-fixture','oauth-fixture','OAuth fixture')").run();
+ const actor={id:'owner',role:'clinic_admin'};
+ const input={region:'us',config:configs.crm,share_contact:true};
+ let exchanges=0;
+ const exchange=async(url,init)=>{
+  exchanges++;
+  assert.equal(url,'https://accounts.zoho.com/oauth/v2/token');
+  assert.equal(init.body.get('grant_type'),'authorization_code');
+  assert.equal(init.body.get('code'),'grant-code-fixture');
+  return Response.json({api_domain:'https://www.zohoapis.com',access_token:'access-token-fixture',refresh_token:creds.refresh_token});
+ };
+ const run=(step,data,who=actor,tenant='oauth-fixture',bindings=settings,origin)=>crmOAuth(req(route+step,'POST',data,origin),bindings,tenant,who,exchange);
+ assert.equal((await run('start',input,actor,'oauth-fixture',env)).status,503);
+ assert.equal((await run('start',input,actor,'oauth-fixture',settings,'https://evil.test')).status,403);
+ assert.equal((await run('start',{...input,share_contact:false})).status,400);
+ const page=zohoOAuthCallbackPage();
+ assert.equal(page.headers.get('Referrer-Policy'),'no-referrer');
+ const started=await run('start',input);
+ assert.equal(started.status,200);
+ const redirect=new URL((await started.json()).authorization_url);
+ assert.equal(redirect.origin,'https://accounts.zoho.com');
+ assert.equal(redirect.searchParams.get('access_type'),'offline');
+ assert.equal(redirect.searchParams.get('scope'),'ZohoCRM.modules.leads.ALL');
+ assert.equal(redirect.searchParams.has('client_secret'),false);
+ const result={state:redirect.searchParams.get('state'),code:'grant-code-fixture'};
+ assert.equal((await run('complete',result,{...actor,id:'other'})).status,409);
+ assert.equal((await run('complete',result,actor,'tenant-b')).status,409);
+ assert.equal((await run('complete',result)).status,200);
+ assert.equal((await run('complete',result)).status,409);
+ assert.equal((await run('start',input)).status,409);
+ assert.equal(exchanges,1);
+ const row=await core.connection(env,'oauth-fixture','crm');
+ assert.equal(JSON.parse(row.config_json).external_id_field,'Mizan_Reference');
+ assert.ok(row.secret_enc && !row.secret_enc.includes(creds.refresh_token));
+ const token=await core.accessToken(env,'oauth-fixture','crm',fakeFetch,true);
+ assert.equal(token.token,'access-token-example-123');
+});
+await test('Multi-DC CRM keeps regional grants isolated and preserves existing encrypted records in migration',async()=>{
+ const {crmOAuth}=await importTs('src/lib/zoho/oauth.ts');
+ const route='integrations/zoho/crm/oauth/';
+ const settings={...env,ZOHO_CRM_OAUTH_CLIENT_ID:creds.client_id,ZOHO_CRM_OAUTH_CLIENT_SECRET:creds.client_secret,
+  ZOHO_CRM_OAUTH_REGIONS:JSON.stringify(Object.fromEntries(Object.keys(core.REGIONS).map(region=>[
+   region,region==='cn'?{clientId:'client-cn-fixture',clientSecret:'secret-cn-fixture'}:region==='eu'?{clientSecret:'secret-eu-fixture'}:{},
+  ]))),ZOHO_CRM_OAUTH_REDIRECT_URI:'https://mizanconsult.com/api/client/'+route+'callback'};
+ const actor={id:'owner',role:'clinic_admin'};
+ let exchanges=0;
+ for (const [region,dc] of Object.entries(core.REGIONS)) {
+  const tenant='multidc-'+region;
+  db.prepare("INSERT INTO tenants(id,slug,name)VALUES(?,?,?)").run(tenant,tenant,tenant);
+  const exchange=async (url,init)=>{
+   exchanges++;
+   assert.equal(url,dc.accounts+'/oauth/v2/token');
+   assert.equal(init.body.get('client_secret'),region==='eu'?'secret-eu-fixture':region==='cn'?'secret-cn-fixture':creds.client_secret);
+   assert.equal(init.body.get('client_id'),region==='cn'?'client-cn-fixture':creds.client_id);
+   return Response.json({api_domain:dc.api,access_token:'access-fixture',refresh_token:'refresh-fixture'});
+  };
+  const run=(step,input)=>crmOAuth(req(route+step,'POST',input),settings,tenant,actor,exchange);
+  const input={region,config:configs.crm,share_contact:true};
+  const start=async()=>new URL((await (await run('start',input)).json()).authorization_url);
+  let authorization=await start();
+  assert.equal(authorization.origin,region==='cn'?dc.accounts:core.REGIONS.us.accounts);
+  if(region==='eu') {
+   const wrong=await run('complete',{state:authorization.searchParams.get('state'),code:'code-fixture',
+    location:'us',accountsServer:core.REGIONS.us.accounts});
+   assert.equal(wrong.status,400);
+   assert.equal(exchanges,1);
+   authorization=await start();
+  }
+  const result=await run('complete',{state:authorization.searchParams.get('state'),code:'code-fixture',
+   location:region,accountsServer:dc.accounts});
+  assert.equal(result.status,200,await result.text());
+  assert.equal((await core.connection(env,tenant,'crm')).region,region);
+ }
+ assert.equal(exchanges,Object.keys(core.REGIONS).length);
+ const migration=new DatabaseSync(':memory:');
+ try {
+  migration.exec('CREATE TABLE tenants(slug TEXT PRIMARY KEY);CREATE TABLE call_sessions(id TEXT PRIMARY KEY);');
+  migration.exec(fs.readFileSync('migration-008.sql','utf8'));
+  migration.exec("INSERT INTO tenants VALUES ('existing'); INSERT INTO zoho_integrations VALUES ('existing','crm','eu','{}','encrypted-fixture','revision',1,123)");
+  const query="SELECT * FROM zoho_integrations WHERE tenant_slug='existing'";
+  const before=migration.prepare(query).get();
+  migration.exec(fs.readFileSync('migration-015.sql','utf8'));
+  assert.deepEqual(migration.prepare(query).get(),before);
+ } finally {migration.close();}
+});
 await test('repeatable migration, disabled defaults, role and Origin checks, bounded JSON',async()=>{
  assert.equal((await api('integrations/zoho/crm')).status,200);
  assert.equal((await (await api('integrations/zoho/crm')).json()).integration,null);

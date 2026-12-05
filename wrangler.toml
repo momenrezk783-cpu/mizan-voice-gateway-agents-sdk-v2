@@ -28,6 +28,7 @@ compatibility_flags = ["nodejs_compat"]
 # the routes is parsed as routes[1].workers_dev and wrangler rejects the whole
 # configuration before it builds anything.
 workers_dev = false
+keep_vars = true
 
 # Production triggers — mirror of the dashboard's Domains & Routes card.
 # `wrangler deploy` makes this list the worker's COMPLETE set of triggers, so

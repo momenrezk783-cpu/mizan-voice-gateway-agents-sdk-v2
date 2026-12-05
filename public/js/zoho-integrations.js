@@ -6,10 +6,10 @@
   root.innerHTML = `
     <div class="card">
       <h3>ربط Zoho</h3>
-      <p class="sub">اختار الخدمة وبيانات حساب منشأتك. الحفظ يجهّز الربط؛ فحص OAuth يتأكد من تجديد الصلاحية فقط. تصدير العملاء والتذاكر يتم بطلب منك.</p>
+      <p class="sub">اختار الخدمة وبيانات حساب منشأتك. احفظ الربط، وبعدها افحص تجديد صلاحية OAuth. تصدير العملاء والتذاكر يتم بطلب منك.</p>
       <form id="zoho-config-form" autocomplete="off">
         <div class="fld"><label class="l" for="zoho-service">الخدمة</label><select id="zoho-service"><option value="crm">Zoho CRM</option><option value="desk">Zoho Desk</option><option value="bookings">Zoho Bookings</option></select></div>
-        <div class="fld"><label class="l" for="zoho-region">منطقة حساب Zoho</label><select id="zoho-region"><option value="us">US</option><option value="eu">EU</option><option value="in">IN</option><option value="au">AU</option><option value="jp">JP</option><option value="ca">CA</option></select></div>
+        <div class="fld"><label class="l" for="zoho-region">منطقة حساب Zoho</label><select id="zoho-region"><option value="us">US</option><option value="eu">EU</option><option value="in">IN</option><option value="au">AU</option><option value="jp">JP</option><option value="ca">CA</option><option value="uk" data-crm-only>UK</option><option value="sa" data-crm-only>SA</option><option value="cn" data-crm-only>CN</option></select></div>
         <div data-zoho-service="crm">
           <div class="fld"><label class="l" for="zoho-module">نوع السجلات</label><select id="zoho-module"><option>Leads</option><option>Contacts</option></select></div>
           <div class="fld"><label class="l" for="zoho-external-field">اسم API لحقل الربط الفريد في CRM</label><input id="zoho-external-field" dir="ltr" maxlength="80" placeholder="Mizan_Reference"><p class="sub">أنشئ حقل External ID فريدًا في Zoho بنفس الاسم لمنع السجلات المكررة.</p></div>
@@ -30,7 +30,8 @@
           <div class="fld"><label class="l" for="zoho-refresh-token">Refresh Token</label><input id="zoho-refresh-token" type="password" autocomplete="new-password" dir="ltr" maxlength="4096"></div>
         </details>
         <p><label><input id="zoho-share" type="checkbox" required> أوافق على استخدام هذا الحساب لاستكمال طلبات العملاء ومشاركة بيانات التواصل المؤكدة معه.</label></p>
-        <button class="btn" type="submit">حفظ الربط</button>
+        <button class="btn" type="button" id="zoho-authorize" data-zoho-service="crm">ربط Zoho</button>
+        <button class="btn o" type="submit">حفظ الربط</button>
         <button class="btn o" type="button" id="zoho-verify">فحص OAuth</button>
         <button class="btn o" type="button" id="zoho-disconnect">فصل الربط</button>
       </form>
@@ -52,7 +53,7 @@
   const secrets = ['client-id','client-secret','refresh-token'];
   let busy = false, generation = 0;
   function clearSecrets() { secrets.forEach(id => $(id).value = ''); }
-  const messages = {zoho_not_connected:'الخدمة مش مربوطة.',zoho_auth_rejected:'Zoho رفض صلاحية الاتصال. راجع الربط.',zoho_token_rejected:'تعذر تجديد الصلاحية. راجع بيانات OAuth.',zoho_rate_limited:'وصلت لحد طلبات Zoho. حاول لاحقًا.',zoho_export_connection_changed:'الربط اتغير بعد التصدير. راجع السجل في حساب Zoho السابق.',zoho_remote_record_scope_mismatch:'السجل مش مطابق لمرجع المكالمة.',zoho_unavailable_check_configuration_and_migration:'تعذر فتح التكامل. راجع تهيئة الخدمة وترقية قاعدة البيانات.'};
+  const messages = {zoho_oauth_region_unavailable:'الربط التلقائي للمنطقة دي لسه محتاج تفعيل على الخادم.',zoho_oauth_app_unavailable:'الربط التلقائي لسه محتاج تهيئة تطبيق Zoho على الخادم.',zoho_oauth_region_mismatch:'منطقة حساب Zoho مختلفة عن المنطقة المهيأة للربط التلقائي.',zoho_oauth_already_connected:'الحساب مربوط بالفعل. تقدر تفحص OAuth.',zoho_not_connected:'الخدمة مش مربوطة.',zoho_auth_rejected:'Zoho رفض صلاحية الاتصال. راجع الربط.',zoho_token_rejected:'تعذر تجديد الصلاحية. راجع بيانات OAuth.',zoho_rate_limited:'وصلت لحد طلبات Zoho. حاول لاحقًا.',zoho_export_connection_changed:'الربط اتغير بعد التصدير. راجع السجل في حساب Zoho السابق.',zoho_remote_record_scope_mismatch:'السجل مش مطابق لمرجع المكالمة.',zoho_unavailable_check_configuration_and_migration:'تعذر فتح التكامل. راجع تهيئة الخدمة وترقية قاعدة البيانات.'};
   async function api(path, method = 'GET', body) {
     const response = await fetch('/api/client/' + path, {method,credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},...(method === 'GET' ? {} : {body:JSON.stringify(body ?? {})})});
     const data = await response.json();
@@ -71,6 +72,7 @@
     const product = $('service').value, current = ++generation;
     clearSecrets();$('share').checked = false;
     $('export-confirm').checked = false;$('export-status').textContent = '';
+    $('region').querySelectorAll('[data-crm-only]').forEach(el => el.hidden = el.disabled = product !== 'crm');
     root.querySelectorAll('[data-zoho-service]').forEach(el => el.hidden = el.dataset.zohoService !== product);
     // Clear previous service values before any asynchronous request completes.
     for (const id of ['external-field','org','department','booking-service','staff']) $(id).value = '';
@@ -98,12 +100,22 @@
   }
   $('service').addEventListener('change', load);
   $('session').addEventListener('input',()=>{$('export-confirm').checked=false;$('export-status').textContent='';});
+  $('authorize').addEventListener('click', () => action($('status'), async () => {
+    if (!$('share').checked) throw new Error('أكد موافقتك على مشاركة بيانات الطلبات.');
+    const result = await api('integrations/zoho/crm/oauth/start', 'POST', {
+      region: $('region').value, share_contact: true,
+      config: { module: $('module').value, external_id_field: $('external-field').value.trim() },
+    });
+    window.location.assign(result.authorization_url);
+  }));
   $('config-form').addEventListener('submit', event => {event.preventDefault();action($('status'),async()=>{
     if (!$('share').checked) throw new Error('أكد موافقتك على مشاركة بيانات الطلبات.');
     const product = $('service').value;
     const config = product === 'crm' ? {module:$('module').value,external_id_field:$('external-field').value.trim()} : product === 'desk' ? {org_id:$('org').value.trim(),department_id:$('department').value.trim()} : {service_id:$('booking-service').value.trim(),staff_id:$('staff').value.trim()};
     const body = {region:$('region').value,config,share_contact:true};
-    if (secrets.some(id => $(id).value)) body.credentials = {client_id:$('client-id').value.trim(),client_secret:$('client-secret').value.trim(),refresh_token:$('refresh-token').value.trim()};
+    const supplied = secrets.filter(id => $(id).value.trim()).length;
+    if (supplied && supplied !== secrets.length) throw new Error('اكتب بيانات OAuth الثلاثة مع بعض علشان تقدر تستبدل الصلاحية.');
+    if (supplied) body.credentials = {client_id:$('client-id').value.trim(),client_secret:$('client-secret').value.trim(),refresh_token:$('refresh-token').value.trim()};
     try {await api('integrations/zoho/' + product,'PUT',body);$('status').textContent = 'تم حفظ الربط. الخطوة الجاية فحص OAuth واختبار العملية.';} finally {clearSecrets();}
   });});
   $('verify').addEventListener('click',()=>action($('status'),async()=>{await api('integrations/zoho/'+$('service').value+'/verify','POST');$('status').textContent='تجديد صلاحية OAuth نجح. إعدادات المنتج وصلاحيات تنفيذ الطلبات محتاجة اختبار منفصل.';}));
