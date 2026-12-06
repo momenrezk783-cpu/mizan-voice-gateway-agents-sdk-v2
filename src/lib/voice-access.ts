@@ -12,22 +12,26 @@ async function key(secret: string) {
 export async function privateVoiceKey(secret: string, value: string): Promise<string> {
   return b64(new Uint8Array(await crypto.subtle.sign('HMAC', await key(secret), enc.encode(`voice-ip:v1:${value}`))));
 }
-export interface CallTicket { slug: string; sessionId: string; origin: string; exp: number }
+interface DeviceAdmission { id: string; version: string }
+export interface CallTicket { slug: string; sessionId: string; origin: string; exp: number; device?: DeviceAdmission }
 export async function signCallTicket(ticket: CallTicket, secret: string): Promise<string> {
   const payload = b64(enc.encode(JSON.stringify(ticket)));
   const signature = await crypto.subtle.sign('HMAC', await key(secret), enc.encode(`voice-call:v1:${payload}`));
   return `${payload}.${b64(new Uint8Array(signature))}`;
 }
 export async function verifyCallTicket(token: string, secret: string, slug: string, sessionId: string, origin: string): Promise<boolean> {
+  return !!await readCallTicket(token,secret,slug,sessionId,origin);
+}
+export async function readCallTicket(token: string, secret: string, slug: string, sessionId: string, origin: string): Promise<CallTicket | null> {
   try {
-    if (token.length > 2048) return false;
+    if (token.length > 2048) return null;
     const parts = token.split('.');
-    if (parts.length !== 2) return false;
-    if (!await crypto.subtle.verify('HMAC', await key(secret), unb64(parts[1]), enc.encode(`voice-call:v1:${parts[0]}`))) return false;
+    if (parts.length !== 2) return null;
+    if (!await crypto.subtle.verify('HMAC', await key(secret), unb64(parts[1]), enc.encode(`voice-call:v1:${parts[0]}`))) return null;
     const t: CallTicket = JSON.parse(new TextDecoder().decode(unb64(parts[0])));
     const now = Math.floor(Date.now()/1000);
-    return t.slug === slug && t.sessionId === sessionId && t.origin === origin && t.exp > now && t.exp <= now + 60;
-  } catch { return false; }
+    return t.slug === slug && t.sessionId === sessionId && t.origin === origin && t.exp > now && t.exp <= now + 60 ? t : null;
+  } catch { return null; }
 }
 /** Separate-purpose token: closing a call must not authorize opening one. */
 async function signEndTicket(ticket:CallTicket,secret:string):Promise<string> {
@@ -44,7 +48,7 @@ export async function verifyEndTicket(token:string,secret:string,slug:string,ses
   return t.slug===slug && t.sessionId===sessionId && t.origin===origin && Number.isSafeInteger(t.exp) && t.exp>now && t.exp<=now+MAX_CALL_SECONDS+120;
  }catch{return false;}
 }
-export async function reserveVoiceCall(db: D1Database, slug: string, ipKey: string, max: number, origin: string, secret: string) {
+export async function reserveVoiceCall(db: D1Database, slug: string, ipKey: string, max: number, origin: string, secret: string, device?: DeviceAdmission) {
   const now = Math.floor(Date.now()/1000), sessionId = crypto.randomUUID();
   // One SQLite statement serializes concurrent requests. Reservations count before DO creation.
   const period=new Date(now*1000).toISOString().slice(0,7);
@@ -54,32 +58,47 @@ export async function reserveVoiceCall(db: D1Database, slug: string, ipKey: stri
     WHERE (SELECT COUNT(*) FROM voice_admissions WHERE tenant_slug = ? AND expires_at > ? AND state IN ('reserved','connected')) < ?
       AND (SELECT COUNT(*) FROM voice_admissions WHERE tenant_slug = ? AND created_at > ?) < 60
       AND (SELECT COUNT(*) FROM voice_admissions WHERE ip_key = ? AND created_at > ?) < 10
+      ${device ? `AND EXISTS(SELECT 1 FROM mobile_gateway_devices WHERE id=? AND tenant_slug=? AND credential_version=? AND revoked_at IS NULL)
+        AND NOT EXISTS(SELECT 1 FROM voice_admissions WHERE ip_key=? AND expires_at>? AND state IN ('reserved','connected'))` : ''}
       AND ((SELECT monthly_seconds FROM tenant_billing WHERE tenant_slug=?) IS NULL OR
         COALESCE((SELECT max_call_seconds FROM tenant_billing WHERE tenant_slug=?),1500) +
         COALESCE((SELECT SUM(CASE WHEN started_at IS NULL AND expires_at<=? THEN 0 ELSE COALESCE(used_seconds,reserved_seconds) END)
           FROM usage_reservations WHERE tenant_slug=? AND period=?),0)
         <= (SELECT monthly_seconds FROM tenant_billing WHERE tenant_slug=?))`)
-    .bind(sessionId,slug,ipKey,now,now+60,slug,now,max,slug,now-3600,ipKey,now-3600,slug,slug,now,slug,period,slug),
+    .bind(sessionId,slug,ipKey,now,now+60,slug,now,max,slug,now-3600,ipKey,now-3600,...(device ? [device.id,slug,device.version,ipKey,now] : []),slug,slug,now,slug,period,slug),
     db.prepare(`INSERT INTO usage_reservations(session_id,tenant_slug,period,reserved_seconds,rate_piasters,started_at,admitted_at,expires_at)
       SELECT session_id,tenant_slug,?,COALESCE((SELECT max_call_seconds FROM tenant_billing WHERE tenant_slug=?),1500),
       COALESCE((SELECT rate_piasters_per_minute FROM tenant_billing WHERE tenant_slug=?),0),NULL,created_at,expires_at
       FROM voice_admissions WHERE session_id=? AND tenant_slug=? AND state='reserved'`)
       .bind(period,slug,slug,sessionId,slug)]);
   if (results[0].meta.changes !== 1) return null;
-  return { sessionId, token: await signCallTicket({slug,sessionId,origin,exp:now+60},secret), expiresIn:60,
+  return { sessionId, token: await signCallTicket({slug,sessionId,origin,exp:now+60,...(device ? {device} : {})},secret), expiresIn:60,
     endToken:await signEndTicket({slug,sessionId,origin,exp:now+MAX_CALL_SECONDS+120},secret) };
 }
-export async function claimVoiceCall(db: D1Database, slug: string, sessionId: string): Promise<boolean> {
+export async function claimVoiceCall(db: D1Database, slug: string, sessionId: string, device?: DeviceAdmission): Promise<boolean> {
   const now = Math.floor(Date.now()/1000);
   const results = await db.batch([db.prepare(`UPDATE voice_admissions SET state = 'connected', expires_at = ? +
     COALESCE((SELECT reserved_seconds FROM usage_reservations WHERE session_id=? AND tenant_slug=?),1500)
-    WHERE session_id = ? AND tenant_slug = ? AND state = 'reserved' AND expires_at > ?`)
-    .bind(now,sessionId,slug,sessionId,slug,now),
+    WHERE session_id = ? AND tenant_slug = ? AND state = 'reserved' AND expires_at > ?
+    ${device ? `AND ip_key=? AND EXISTS(SELECT 1 FROM mobile_gateway_devices
+      WHERE id=? AND tenant_slug=? AND credential_version=? AND revoked_at IS NULL)` : ''}`)
+    .bind(now,sessionId,slug,sessionId,slug,now,...(device ? [`mobile:${device.id}`,device.id,slug,device.version] : [])),
     db.prepare(`UPDATE usage_reservations SET started_at=?,expires_at=(SELECT expires_at FROM voice_admissions WHERE session_id=? AND tenant_slug=?)
       WHERE session_id=? AND tenant_slug=? AND started_at IS NULL AND settled_at IS NULL
       AND EXISTS(SELECT 1 FROM voice_admissions WHERE session_id=? AND tenant_slug=? AND state='connected')`)
       .bind(now,sessionId,slug,sessionId,slug,sessionId,slug)]);
   return results[0].meta.changes === 1;
+}
+export async function releaseReservedVoiceCall(db: D1Database, slug: string, sessionId: string) {
+  const now = Math.floor(Date.now() / 1000);
+  await db.batch([
+    db.prepare(`UPDATE voice_admissions SET state='closed',expires_at=MIN(expires_at,?)
+      WHERE session_id=? AND tenant_slug=? AND state='reserved'`).bind(now, sessionId, slug),
+    db.prepare(`UPDATE usage_reservations SET used_seconds=0,settled_at=?
+      WHERE session_id=? AND tenant_slug=? AND started_at IS NULL AND settled_at IS NULL
+        AND EXISTS(SELECT 1 FROM voice_admissions WHERE session_id=? AND tenant_slug=? AND state='closed')`)
+      .bind(now, sessionId, slug, sessionId, slug),
+  ]);
 }
 export async function releaseVoiceCall(db: D1Database, slug: string, sessionId: string, endedAt=Math.floor(Date.now()/1000)) {
   await db.batch([

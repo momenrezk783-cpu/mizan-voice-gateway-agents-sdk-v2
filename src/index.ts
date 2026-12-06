@@ -35,7 +35,8 @@ import { getTenantMonthlyUsage, getUtcMonthBounds } from "./lib/billing";
 
 // Re-export the Agent class so Wrangler can find it
 export { MizanVoiceAgent };
-import { UUID, privateVoiceKey, reserveVoiceCall, verifyCallTicket, verifyEndTicket, claimVoiceCall, releaseVoiceCall, cleanupVoiceCalls } from "./lib/voice-access";
+import { UUID, privateVoiceKey, reserveVoiceCall, readCallTicket, verifyEndTicket, claimVoiceCall, releaseVoiceCall, cleanupVoiceCalls } from "./lib/voice-access";
+import { mobileGatewayDevice, mobileGatewayPortal, mobileGatewayTenantEnabled } from "./lib/mobile-gateway";
 import { InputError, readJsonBody, validateFields, text, integer, oneOf, domain, logo } from "./lib/request-validation";
 import { migrateLegacyCrmContacts } from "./lib/secure-crm";
 
@@ -57,6 +58,7 @@ interface Env extends FleetBindings, ZohoMailApiEnv {
   ASSETS: Fetcher;
   SESSION_SECRET: string;
   CONTACT_ENC_KEY: string;
+  MOBILE_GATEWAY_TENANTS?: string;
   ADMIN_PASSKEY_HASH: string;
   DEEPGRAM_API_KEY?: string;
   ELEVENLABS_TTS_KEY?: string;
@@ -243,10 +245,11 @@ async function handleVoiceWebSocket(
   }
 
   const token = url.searchParams.get("call_token") || "";
-  if (!requestedSessionId || !callerOrigin || !await verifyCallTicket(token, env.SESSION_SECRET, slug, sessionId, callerOrigin)) {
+  const ticket = requestedSessionId && callerOrigin ? await readCallTicket(token, env.SESSION_SECRET, slug, sessionId, callerOrigin) : null;
+  if (!ticket || (ticket.device && !mobileGatewayTenantEnabled(env, slug))) {
     return new Response("Invalid or expired call ticket", {status:403, headers:securityHeaders});
   }
-  if (!await claimVoiceCall(env.DB, slug, sessionId)) {
+  if (!await claimVoiceCall(env.DB, slug, sessionId, ticket.device)) {
     return new Response("Call ticket already used or expired", {status:409, headers:securityHeaders});
   }
 
@@ -286,6 +289,7 @@ async function handleApi(
   const path = url.pathname;
 
   try {
+    if (path.startsWith("/api/voice/device/")) return await mobileGatewayDevice(request, env, url);
     // Cookie-authenticated state changes must originate from this exact origin (CSRF defense).
     if (!["GET", "HEAD", "OPTIONS"].includes(request.method)) {
       const origin = request.headers.get("Origin");
@@ -409,6 +413,9 @@ async function portalApi(request: Request, env: Env, url: URL): Promise<Response
   const slug = user.tenantSlug;
   const path = url.pathname;
   if (user.role === "employee" && path !== "/api/client/support") return json({ error: "Forbidden" }, 403);
+  if (path === "/api/client/mobile-gateway" || path.startsWith("/api/client/mobile-gateway/")) {
+    return mobileGatewayPortal(request, env, url, slug, user.id);
+  }
   const learning = path.match(tenantLearningRoute);
   if (learning) return learningReviewApi(request,env.DB,slug,user,
     learning[1] ? {version:learning[1],fingerprint:learning[2]} : null);

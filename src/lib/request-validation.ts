@@ -2,6 +2,9 @@ export class InputError extends Error {
   constructor(message: string, public status = 400) { super(message); }
 }
 export async function readJsonBody(request: Request, limit = 64 * 1024): Promise<Record<string, unknown>> {
+  return parseJsonBody(await readJsonBytes(request, limit));
+}
+export async function readJsonBytes(request: Request, limit: number): Promise<Uint8Array> {
   if (!request.headers.get('content-type')?.toLowerCase().startsWith('application/json')) throw new InputError('Expected application/json', 415);
   const reader = request.body?.getReader();
   if (!reader) throw new InputError('Missing request body');
@@ -16,6 +19,9 @@ export async function readJsonBody(request: Request, limit = 64 * 1024): Promise
   } finally { reader.releaseLock(); }
   const bytes = new Uint8Array(size); let offset = 0;
   for (const chunk of chunks) { bytes.set(chunk,offset); offset += chunk.length; }
+  return bytes;
+}
+export function parseJsonBody(bytes: Uint8Array): Record<string, unknown> {
   let body: unknown;
   try { body = JSON.parse(new TextDecoder('utf-8',{fatal:true,ignoreBOM:false}).decode(bytes)); }
   catch { throw new InputError('Malformed JSON or UTF-8'); }

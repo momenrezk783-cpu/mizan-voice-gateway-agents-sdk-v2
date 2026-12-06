@@ -43,6 +43,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3 10h18M7 15h4"></path></svg>
         الفواتير
       </a>
+      <a class="nv" data-page="mobile-gateway" href="#page-mobile-gateway" onclick="showPage('mobile-gateway', this); return false">أجهزة بوابة ميزان</a>
       <a class="nv" data-page="zoho" href="#page-zoho" onclick="showPage('zoho', this); return false">تكاملات Zoho</a>
       <a class="nv" data-page="settings" href="#page-settings" onclick="showPage('settings', this); return false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"></path></svg>
@@ -383,6 +384,28 @@
         </div>
       </div>
 
+      <div id="page-mobile-gateway" class="page" hidden>
+        <div class="hd"><div><h1>أجهزة بوابة ميزان</h1></div></div>
+        <div class="card">
+          <form id="mobile-device-form" hidden>
+            <label for="mobile-device-label">اسم الهاتف</label>
+            <input id="mobile-device-label" maxlength="80" required>
+            <button type="submit">إنشاء بيانات الربط</button>
+          </form>
+          <button type="button" onclick="loadMobileGateway()">تحديث</button>
+          <p id="mobile-device-status" role="status"></p>
+          <div id="mobile-device-credentials" hidden>
+            <p>انسخ البيانات إلى التطبيق الآن. سر الجهاز يظهر هنا مرة واحدة.</p>
+            <pre id="mobile-device-secret" dir="ltr"></pre>
+            <button type="button" onclick="hideMobileCredentials()">إخفاء البيانات</button>
+          </div>
+          <div id="mobile-devices"></div>
+          <h2>أحداث الأجهزة وطلبات المتابعة</h2>
+          <p>طلبات المتابعة تحتاج مراجعة موظف. التحويل المباشر للمكالمة غير متاح.</p>
+          <div id="mobile-device-events"></div>
+        </div>
+      </div>
+
       <!-- 10. Internal text search over tenant knowledge and redacted call records -->
       <div id="page-search" class="page" hidden>
         <div class="hd">
@@ -471,12 +494,105 @@ function showPage(name, navEl) {
   if (name === 'settings') loadSettings();
   if (name === 'zoho') window.MizanZoho?.load();
   if (name === 'links') loadLinks();
+  if (name === 'mobile-gateway') loadMobileGateway();
+  else hideMobileCredentials();
 }
 
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 }
 function safeId(value) { return /^[a-zA-Z0-9_-]+$/.test(String(value)) ? value : ''; }
+
+const mobileGatewayPath = '/api/client/mobile-gateway';
+function hideMobileCredentials() {
+  document.getElementById('mobile-device-secret').textContent = '';
+  document.getElementById('mobile-device-credentials').hidden = true;
+}
+function mobileGatewayButton(label, action) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = label;
+  button.onclick = async () => {
+    button.disabled = true;
+    try { await action(); } finally { button.disabled = false; }
+  };
+  return button;
+}
+async function mobileGatewayChange(suffix, data = {}) {
+  hideMobileCredentials();
+  const status = document.getElementById('mobile-device-status');
+  try {
+    const res = await fetch(mobileGatewayPath + suffix, {
+      method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data)
+    });
+    const result = await res.json();
+    if (!res.ok) throw new Error();
+    if (result.secret && !document.getElementById('page-mobile-gateway').hidden) {
+      document.getElementById('mobile-device-secret').textContent =
+        [result.serverUrl, result.deviceId, result.secret].join('\n');
+      document.getElementById('mobile-device-credentials').hidden = false;
+    }
+    await loadMobileGateway();
+  } catch {
+    status.textContent = 'تعذر تنفيذ العملية. حدّث الصفحة وحاول مرة أخرى.';
+  }
+}
+async function loadMobileGateway() {
+  const status = document.getElementById('mobile-device-status');
+  const devices = document.getElementById('mobile-devices');
+  const events = document.getElementById('mobile-device-events');
+  const form = document.getElementById('mobile-device-form');
+  try {
+    const res = await fetch(mobileGatewayPath, {cache:'no-store'});
+    if (!res.ok) throw new Error();
+    const data = await res.json();
+    devices.replaceChildren();
+    events.replaceChildren();
+    form.hidden = false;
+    status.textContent = data.devices.length ? '' : 'لا توجد أجهزة مرتبطة.';
+    const date = value => value ? new Date(value * 1000).toLocaleString('ar-EG') : 'غير متاح';
+    const labels = {handoff_requested:'طلب متابعة بشرية', provider_error:'خطأ في الاتصال الصوتي',
+      gateway_fallback:'بقيت المكالمة على الهاتف', call_outcome:'انتهت جلسة البوابة', call_missed:'مكالمة فائتة'};
+    for (const device of data.devices) {
+      const row = document.createElement('p');
+      const link = device.revoked_at ? 'ملغى' : device.online ? 'متصل' : 'غير متصل';
+      const audio = device.health ? (device.health.audioReady ? 'جاهز' : 'غير جاهز') : 'غير متاح';
+      row.textContent = `${device.label} · ${link} · آخر إشارة ${date(device.last_heartbeat)} · الصوت ${audio} · الشبكة ${device.health?.networkQuality || 'غير متاحة'} · ${device.active_session_id ? 'جلسة جارية' : 'لا توجد جلسة'} `;
+      if (!device.revoked_at) {
+        const path = '/' + encodeURIComponent(device.id);
+        row.append(
+          mobileGatewayButton('تجديد السر', () => mobileGatewayChange(path + '/rotate')),
+          mobileGatewayButton('إلغاء الربط', () => mobileGatewayChange(path + '/revoke'))
+        );
+      }
+      devices.append(row);
+    }
+    for (const event of data.events) {
+      const row = document.createElement('p');
+      row.textContent = `${labels[event.kind] || event.kind} · ${date(event.created_at)} `;
+      if (event.kind === 'handoff_requested') {
+        if (event.callback_acknowledged_at) row.append('· تمت مراجعة الطلب');
+        else row.append(mobileGatewayButton('تمت مراجعة طلب المتابعة', () => mobileGatewayChange(
+          '/' + encodeURIComponent(event.device_id) + '/callbacks/' + encodeURIComponent(event.event_id) + '/acknowledge'
+        )));
+      }
+      events.append(row);
+    }
+    if (!data.events.length) events.textContent = 'لا توجد أحداث مسجلة.';
+  } catch {
+    form.hidden = true;
+    devices.replaceChildren();
+    events.replaceChildren();
+    status.textContent = 'بوابة الموبايل غير متاحة لهذا الحساب حاليًا.';
+  }
+}
+document.getElementById('mobile-device-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const button = event.currentTarget.querySelector('button');
+  button.disabled = true;
+  try { await mobileGatewayChange('', {label: document.getElementById('mobile-device-label').value}); }
+  finally { button.disabled = false; }
+});
 
 async function loadOverview() {
   try {

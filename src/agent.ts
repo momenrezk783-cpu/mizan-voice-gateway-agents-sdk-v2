@@ -219,6 +219,8 @@ export class MizanVoiceAgent extends Agent<Env> {
   private lastResumedContactId: string | null = null;
   private deferredContact: {intent: string; slots: Session["slots"]} | null = null;
   private contactDeclined = false;
+  private cellularGateway = false;
+  private cellularReady = false;
   private turnCount = 0;
   private callStartTime = 0;
   private initialized = false;
@@ -379,12 +381,14 @@ export class MizanVoiceAgent extends Agent<Env> {
       connection.close(1008,"Call already connected or ended");
       return;
     }
-    const admission = await this.env.DB.prepare(`SELECT expires_at FROM voice_admissions
-      WHERE session_id = ? AND tenant_slug = ? AND state = 'connected'`).bind(this.sessionId,this.tenantSlug).first<{expires_at:number}>();
+    const admission = await this.env.DB.prepare(`SELECT expires_at, ip_key FROM voice_admissions
+      WHERE session_id = ? AND tenant_slug = ? AND state = 'connected'`).bind(this.sessionId,this.tenantSlug).first<{expires_at:number;ip_key?:string}>();
     if (!admission || admission.expires_at * 1000 <= Date.now()) {
       connection.close(1008,"Call reservation expired");
       return;
     }
+    this.cellularGateway = admission.ip_key?.startsWith("mobile:") === true;
+    if (this.cellularGateway) this.contactDeclined = true;
     this.callDeadline = admission.expires_at * 1000;
     this.callTimer = setTimeout(() => {
       connection.close(1000,"Maximum call duration reached");
@@ -413,6 +417,10 @@ export class MizanVoiceAgent extends Agent<Env> {
       this.aiPaused=true;this.stopStt();
       connection.send(JSON.stringify({type:'handoff',status:'human_required',auto_dial:false}));
     });},2000);
+    if (!this.cellularGateway) this.sendReady(connection);
+  }
+
+  private sendReady(connection: Connection) {
     connection.send(
       JSON.stringify({
         type: "status",
@@ -486,6 +494,15 @@ export class MizanVoiceAgent extends Agent<Env> {
         onStatus: (status) => {
           if (status !== "connected") detector?.reset();
           if (this.sessionClosed || this.deepgramSession !== session) return;
+          if (this.cellularGateway && !this.cellularReady) {
+            if (status === "connected") {
+              this.cellularReady = true;
+              this.sendReady(connection);
+            } else if (status === "unavailable") {
+              connection.send(JSON.stringify({ type: "error", code: "stt_unavailable" }));
+              connection.close(1011, "Speech recognition unavailable");
+            }
+          }
           if (status === "connected" && this.contactPending?.phase === "resuming") {
             const id=this.contactPending.id; this.contactPending=null; this.contactPaused=false;
             this.lastResumedContactId=id;
@@ -643,7 +660,10 @@ export class MizanVoiceAgent extends Agent<Env> {
         return;
       }
 
-      if (String(control.type).startsWith("contact_")) { await this.handleContactControl(connection,control); return; }
+      if (String(control.type).startsWith("contact_")) {
+        if (!this.cellularGateway) await this.handleContactControl(connection,control);
+        return;
+      }
       if (this.contactPaused || this.aiPaused) return;
       if (control.type === "audio_format") {
         this.clientAudioFormat = control.encoding === "float32" ? "float32" : "linear16";
@@ -682,7 +702,7 @@ export class MizanVoiceAgent extends Agent<Env> {
       return;
     }
 
-    this.noteSpokenName(transcript);
+    if (!this.cellularGateway) this.noteSpokenName(transcript);
     if(this.activeConnection){await this.syncOperations(connection);if(this.aiPaused)return;}
     const cleaned = this.protect(transcript.trim());
     if (!cleaned) return;
@@ -703,7 +723,7 @@ export class MizanVoiceAgent extends Agent<Env> {
     const voiceTrace = VoiceTrace.start(this.env, this.sessionId || "unknown", this.tenantSlug || "unknown");
     try {
       connection.send(JSON.stringify({ type: "status", status: "processing" }));
-      if (this.env.TTS_STREAM_ONLY !== "true") {
+      if (!this.cellularGateway && this.env.TTS_STREAM_ONLY !== "true") {
         connection.send(JSON.stringify({ type: "transcript", speaker: "caller", text: cleaned }));
       }
       await this.respondToTranscript(connection, cleaned, voiceTrace, turnStart);
@@ -819,7 +839,7 @@ export class MizanVoiceAgent extends Agent<Env> {
     }
 
     // A supplied phone is not identity verification: never load another caller's history.
-    this.ctx.waitUntil(this.env.BACKGROUND_QUEUE.send({
+    if (!this.cellularGateway) this.ctx.waitUntil(this.env.BACKGROUND_QUEUE.send({
       type: "record_turn",
       tenantSlug: this.tenantSlug,
       sessionId: this.sessionId,
@@ -1040,7 +1060,7 @@ export class MizanVoiceAgent extends Agent<Env> {
 
     if (this.sessionClosed) return;
 
-    if (!streamOnly) {
+    if (!streamOnly && !this.cellularGateway) {
       connection.send(JSON.stringify({ type: "transcript", speaker: "agent", text: reply }));
       connection.send(
         this.protect(JSON.stringify({
@@ -1053,7 +1073,7 @@ export class MizanVoiceAgent extends Agent<Env> {
     const playbackResult = remainingSpeech
       ? await this.playVoicePart(connection, remainingSpeech, voiceTrace, audio, turnStart, llmMs, operationsEpoch, streamOnly)
       : earlyResult;
-    this.ctx.waitUntil(this.env.BACKGROUND_QUEUE.send({
+    if (!this.cellularGateway) this.ctx.waitUntil(this.env.BACKGROUND_QUEUE.send({
       type: "record_turn",
       tenantSlug: this.tenantSlug,
       sessionId: this.sessionId,
@@ -1408,7 +1428,9 @@ export class MizanVoiceAgent extends Agent<Env> {
       reviewedGuidance: this.reviewedGuidance,
       // The streaming route does not select any prerecorded audio.
       includeStockVoiceLines: this.env.TTS_STREAM_ONLY !== "true",
-      liveState: this.contactDeclined
+      liveState: this.cellularGateway
+        ? liveState + "\nThis is a telephone call. Do not request or repeat personal contact details. No form is available. Do not claim to have scheduled an action or connected a human."
+        : this.contactDeclined
         ? liveState + "\nContact collection was deferred by the caller. Answer their questions now. Do not ask for contact details or claim an action was completed. They can reopen the form themselves later."
         : liveState,
       language
@@ -1444,7 +1466,7 @@ export class MizanVoiceAgent extends Agent<Env> {
       intentId: this.cmSession.intent,
       intentResolved,
       handedOff,
-      endReason: this.protect(this.cmSession.handoff?.reason ?? this.cmSession.endRequest?.reason ?? outcome),
+      endReason: this.cellularGateway ? outcome : this.protect(this.cmSession.handoff?.reason ?? this.cmSession.endRequest?.reason ?? outcome),
       totalTurns: this.cmSession.totalTurns,
       honorificHits: this.metrics.honorificHits,
       msaHits: this.metrics.msaHits,
@@ -1466,7 +1488,7 @@ export class MizanVoiceAgent extends Agent<Env> {
       console.warn("Could not enqueue call close event", { type: message.type });
     })));
 
-    if (hasAssistantTurn) {
+    if (hasAssistantTurn && !this.cellularGateway) {
       const evalState: ConversationState = {
         callId: this.sessionId,
         tenantId: this.tenantSlug,
