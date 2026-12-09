@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>بوابة المنشأة — Mizan Voice AI</title>
 <link rel="stylesheet" href="/css/dashboard.css">
+<link rel="stylesheet" href="/css/workspace.css">
 </head>
 <body data-tour-context="client">
 <div id="toast" class="toast-banner">تم الحفظ بنجاح</div>
@@ -12,7 +13,7 @@
   <aside class="sb client-sidebar">
     <a href="/" class="lg">
       <div class="lm"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"></path></svg></div>
-      <div class="lt"><b>Mizan Voice AI</b><span>MIZAN CONSULT</span></div>
+      <div class="lt"><b>Mizan Workspace</b><span>MIZAN CONSULT</span></div>
     </a>
     <button class="client-menu" id="client-menu" type="button" aria-controls="client-navigation" aria-expanded="false">القائمة</button>
     <nav class="nvs" id="client-navigation" aria-label="قائمة المنشأة">
@@ -20,7 +21,9 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"></rect><rect x="14" y="3" width="7" height="5" rx="1.5"></rect><rect x="14" y="12" width="7" height="9" rx="1.5"></rect><rect x="3" y="16" width="7" height="5" rx="1.5"></rect></svg>
         نظرة عامة
       </a>
-      <a class="nv" data-page="inbox" href="#page-inbox" onclick="showPage('inbox',this); return false">الرسائل</a>
+      <a class="nv" data-page="analytics" href="#page-analytics" onclick="showPage('analytics',this); return false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3v18h18M7 15l4-5 4 3 6-7"/></svg>التحليلات</a>
+      <div class="nv-divider">العملاء والمحادثات</div>
+      <a class="nv" data-page="inbox" href="#page-inbox" onclick="showPage('inbox',this); return false">صندوق الرسائل</a>
       <a class="nv" data-page="clients" href="#page-clients" onclick="showPage('clients', this); return false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.4c2 .7 3.5 2.6 3.5 5.6"></path></svg>
         العملاء والطلبات
@@ -29,6 +32,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"></path></svg>
         المكالمات
       </a>
+      <div class="nv-divider">المساعد والاشتراك</div>
       <a class="nv" data-page="knowledge" href="#page-knowledge" onclick="showPage('knowledge', this); return false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21V5M9 7h6"></path></svg>
         قاعدة المعرفة
@@ -72,8 +76,11 @@
     </div>
   </aside>
 
+  <button type="button" class="workspace-overlay" id="workspace-overlay" aria-label="إغلاق القائمة" hidden></button>
   <div class="mn">
     <header class="tb">
+      <button class="ib workspace-mobile-menu" id="workspace-menu" type="button" aria-label="فتح قائمة التنقل" aria-controls="client-navigation" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+      <button class="ib" id="workspace-theme" type="button" aria-label="تبديل المظهر الداكن والفاتح" aria-pressed="false">☾</button>
       <form class="sr" onsubmit="openInternalSearch(event)">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg>
         <input type="search" aria-label="ابحث في لوحة التحكم" placeholder="ابحث في لوحة التحكم">
@@ -104,22 +111,23 @@
       <!-- 1. OVERVIEW -->
       <div id="page-overview" class="page active">
         <div class="hd">
-          <div><h1>مرحباً بك</h1><p>هنا نظرة عامة على أداء مساعدك الصوتي لمختلف خدمات منشأتك</p></div>
+          <div><h1>نظرة عامة على منشأتك</h1><p>تابع تواصل العملاء، نتائج المساعد، والخطوات التالية.</p></div>
           <button class="cta" onclick="showPage('links')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>رابط المكالمة والمشاركة</button>
         </div>
 
         <section class="g4" id="kpi-grid">
-          <div class="card kpi"><div class="kh"><span class="kl">أحدث المكالمات (حتى 100)</span><span class="ki"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"></path></svg></span></div><div class="kv" id="kpi-total-calls">—</div><div class="kd"><span class="km">من آخر 100 سجل متاح</span></div></div>
-          <div class="card kpi"><div class="kh"><span class="kl">نسبة المكالمات المكتملة</span><span class="ki"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3a4 4 0 0 0-4 4v4a4 4 0 0 0 8 0V7a4 4 0 0 0-4-4zM5 11a7 7 0 0 0 14 0M12 18v3"></path></svg></span></div><div class="kv" id="kpi-auto-rate">—</div><div class="kd"><span class="km">من المكالمات المعروضة</span></div></div>
-          <div class="card kpi"><div class="kh"><span class="kl">الحجوزات والطلبات المؤكدة</span><span class="ki"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.8a3.5 3.5 0 0 1 0 6.4"></path></svg></span></div><div class="kv" id="kpi-bookings">—</div><div class="kd"><span class="km">الحجوزات المؤكدة فقط</span></div></div>
+          <div class="card kpi"><div class="kh"><span class="kl">إجمالي المكالمات المسجلة</span><span class="ki"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"></path></svg></span></div><div class="kv" id="kpi-total-calls">—</div><div class="kd"><span class="km">من سجل المنشأة بالكامل</span></div></div>
+          <div class="card kpi"><div class="kh"><span class="kl">نسبة المكالمات المكتملة</span><span class="ki"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3a4 4 0 0 0-4 4v4a4 4 0 0 0 8 0V7a4 4 0 0 0-4-4zM5 11a7 7 0 0 0 14 0M12 18v3"></path></svg></span></div><div class="kv" id="kpi-auto-rate">—</div><div class="kd"><span class="km">من إجمالي المكالمات المسجلة</span></div></div>
+          <div class="card kpi"><div class="kh"><span class="kl">الحجوزات المؤكدة</span><span class="ki"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.8a3.5 3.5 0 0 1 0 6.4"></path></svg></span></div><div class="kv" id="kpi-bookings">—</div><div class="kd"><span class="km">الحجوزات المؤكدة فقط</span></div></div>
           <div class="card kpi"><div class="kh"><span class="kl">رضا العملاء (غير مقاس)</span><span class="ki"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"></path></svg></span></div><div class="kv">—</div><div class="kd"><span class="km">يتطلب جمع تقييمات فعلية</span></div></div>
         </section>
 
+        <div class="workspace-controls" style="margin-bottom:14px"><button class="btn o" type="button" onclick="showPage('analytics')">عرض تحليلات المنشأة ←</button><button class="btn o" type="button" onclick="showPage('inbox')">افتح صندوق الرسائل</button><button class="btn o" type="button" onclick="showPage('zoho')">إدارة التكاملات</button></div>
         <section class="card setup-card" aria-labelledby="setup-heading">
           <div class="ch"><h2 id="setup-heading">جهّز مساعد منشأتك</h2><a class="btn o" href="#page-inbox" onclick="showPage('inbox'); return false">افتح الرسائل</a></div>
           <div class="jr setup-grid">
             <div><strong>معرفة المنشأة</strong><p id="setup-knowledge" role="status">جاري التحقق…</p><button type="button" class="btn o" onclick="showPage('knowledge')">افتح قاعدة المعرفة</button></div>
-            <div><strong>مكالمة الويب</strong><p id="setup-voice" role="status">جاري التحقق…</p><a class="btn o" id="setup-try-call" href="/c/mizan-hq" target="_blank" rel="noopener" hidden>جرّب رابط المنشأة</a></div>
+            <div><strong>مكالمة الويب</strong><p id="setup-voice" role="status">جاري التحقق…</p><a class="btn o" id="setup-try-call" target="_blank" rel="noopener" hidden>جرّب رابط المنشأة</a></div>
             <div><strong>تليجرام</strong><p id="setup-telegram" role="status">جاري التحقق…</p><button type="button" class="btn o" onclick="showPage('channels')">إدارة القنوات</button></div>
           </div>
         </section>
@@ -155,6 +163,23 @@
         </section>
       </div>
 
+      <section id="page-analytics" class="page" hidden>
+        <div class="hd"><div><h1 tabindex="-1">تحليلات المنشأة</h1><p>قِس أثر ميزان على تواصل عملائك ونتائجهم.</p></div>
+          <div class="workspace-controls"><div class="workspace-period" role="group" aria-label="فترة التحليلات">
+            <button type="button" data-analytics-period="7d" aria-pressed="true">٧ أيام</button><button type="button" data-analytics-period="30d" aria-pressed="false">٣٠ يومًا</button><button type="button" data-analytics-period="90d" aria-pressed="false">٩٠ يومًا</button>
+          </div><button id="workspace-refresh" type="button">تحديث</button></div>
+        </div>
+        <div class="workspace-analytics" id="workspace-analytics">
+          <p class="workspace-source" id="workspace-analytics-status" role="status" aria-live="polite">اختر فترة التحليل.</p>
+          <div class="workspace-analytics-grid" id="workspace-metrics"></div>
+          <div class="workspace-charts">
+            <section class="card workspace-chart"><h3>اتجاه المكالمات</h3><div id="workspace-trend"></div></section>
+            <section class="card workspace-chart"><h3>نتائج المكالمات</h3><div class="workspace-breakdown" id="workspace-breakdown"></div></section>
+          </div>
+          <div class="workspace-source" id="workspace-sources" aria-label="مصادر البيانات"></div>
+          <div class="card"><h3>انتقل من التحليل إلى الإجراء</h3><div class="workspace-controls"><button type="button" onclick="showPage('clients')">متابعة العملاء</button><button type="button" onclick="showPage('calls')">مراجعة المكالمات</button><button type="button" onclick="showPage('billing')">الاستهلاك والاشتراك</button><button type="button" onclick="showPage('channels')">حالة قنوات الرسائل</button></div></div>
+        </div>
+      </section>
       <section id="page-inbox" class="page" hidden>
         <div class="hd"><div><h1 tabindex="-1">رسائل العملاء</h1><p>تابع المحادثات والردود من قنوات منشأتك.</p></div>
           <button class="btn o" type="button" id="inbox-refresh">تحديث الرسائل</button></div>
@@ -498,6 +523,7 @@
 
 <script src="/js/onboarding.js"></script>
 <script src="/js/product-portal.js"></script>
+<script src="/js/workspace.js"></script>
 <script src="/js/search-ui.js"></script>
 <script src="/js/zoho-integrations.js"></script>
 <script>
@@ -541,6 +567,7 @@ function showPage(name, navEl, updateLocation = true) {
   if (name === 'overview' || name === 'calls' || name === 'clients') loadOverview();
   if (name === 'clients') { loadContacts(); loadFollowups(); }
   if (name === 'performance') loadOverview();
+  if (name === 'analytics') window.MizanWorkspace?.loadAnalytics();
   if (name === 'billing') { loadBillingUsage(); window.MizanProduct?.loadSubscription(); }
   if (name === 'inbox') window.MizanProduct?.loadInbox();
   if (name === 'channels') window.MizanProduct?.loadChannels();
