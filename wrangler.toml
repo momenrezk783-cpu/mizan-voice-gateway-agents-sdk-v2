@@ -225,3 +225,8 @@ head_sampling_rate = 1
 #   MIZAN_HUB_CLIENT_SECRET — AI Hub OAuth client secret for central sign-in
 #   DEEPGRAM_API_KEY     — Deepgram streaming STT API key
 #   OPENROUTER_API_KEY   — optional OpenRouter key; enables the free LLM path
+
+# Cloudflare Agents dashboard: expose model/tool/approval traces.
+# Payload recording remains disabled in wrapAISDK() to protect caller PII.
+[observability.agents]
+enabled = true
