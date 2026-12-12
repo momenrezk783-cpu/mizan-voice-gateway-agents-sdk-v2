@@ -2,7 +2,7 @@
 export const MIZAN_PROFILE = {
   name: 'Mizan Consult', status: 'مؤسسة ميزان (تحت التأسيس)',
   email: 'info@mizanconsult.com', phone: '+201282166096', phoneDisplay: '+20 128 216 6096',
-  website: 'https://www.mizanconsult.com', city: 'الإسكندرية', country: 'مصر', updated: '2026-11-12',
+  website: 'https://www.mizanconsult.com', city: 'الإسكندرية - المنتزه ثالث', country: 'مصر', updated: '2026-11-12',
   quotePromise: 'طلب عرض السعر مجاني. سنراجع احتياجاتك ونتواصل معك في أسرع وقت ممكن، دون التزام بالتعاقد بمجرد تقديم الطلب.',
   privacyNotice: 'المكالمة تستخدم خدمات لمعالجة الصوت. لحماية خصوصيتك، ما تقولش اسمك أو رقمك أو بياناتك الحساسة بصوتك؛ لو احتجنا بيانات هتظهر لك استمارة داخل المكالمة.',
   services: [

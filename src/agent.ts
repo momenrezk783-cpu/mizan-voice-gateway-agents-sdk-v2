@@ -1191,7 +1191,7 @@ export class MizanVoiceAgent extends Agent<Env> {
     if(this.tenantSlug === "mizan-hq" && /(?:شركة\s+مسجلة|ذات مسؤولية محدودة|منشأة فردية مقيدة|امتثال كامل|معتمدون رسميًا)/u.test(reply)) {
       reply = this.responseLanguage === "en"
         ? "Mizan Consult is being established in Alexandria, Egypt. We define data protection controls for each project. You can review our About, Privacy, and Terms pages for details."
-        : "Mizan Consult مؤسسة ميزان (تحت التأسيس) في الإسكندرية، مصر. بنحدد ضوابط حماية البيانات حسب كل مشروع، ومش بندّعي تسجيل شركة أو امتثال قانوني كامل. تقدر تراجع صفحات التعريف والخصوصية والشروط على الموقع.";
+        : "Mizan Consult مؤسسة ميزان (تحت التأسيس) في الإسكندرية - المنتزه ثالث، مصر. بنحدد ضوابط حماية البيانات حسب كل مشروع، ومش بندّعي تسجيل شركة أو امتثال قانوني كامل. تقدر تراجع صفحات التعريف والخصوصية والشروط على الموقع.";
     }
     // Language and natural phrasing belong to the model; do not rewrite ordinary speech.
     reply=this.protect(reply).replace(/<tool_call>[\s\S]*?(?:<\/tool_call>|$)/giu,"").trim();
