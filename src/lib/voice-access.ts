@@ -50,7 +50,7 @@ export async function verifyEndTicket(token:string,secret:string,slug:string,ses
  }catch{return false;}
 }
 export async function reserveVoiceCall(db: D1Database, slug: string, ipKey: string, max: number, origin: string, secret: string,
-  ipHourlyLimit = 10, device?: DeviceAdmission, selfServe = false, ipDailyLimit: number | null = 20) {
+  ipHourlyLimit = 10, device?: DeviceAdmission, selfServe = false, ipDailyLimit: number | null = 20, enforceEntitlement = false) {
   const now = Math.floor(Date.now()/1000), sessionId = crypto.randomUUID();
   // One SQLite statement serializes concurrent requests. Reservations count before DO creation.
   const subscription = selfServe ? await db.prepare('SELECT paid_start FROM tenant_subscriptions WHERE tenant_slug=? AND paid_until>?')
@@ -65,6 +65,16 @@ export async function reserveVoiceCall(db: D1Database, slug: string, ipKey: stri
       AND (SELECT COUNT(*) FROM voice_admissions WHERE ip_key = ? AND created_at > ?) < ?
       ${ipDailyLimit === null ? '' : 'AND (SELECT COUNT(*) FROM voice_admissions WHERE ip_key = ? AND created_at > ?) < ?'}
       AND EXISTS(SELECT 1 FROM tenants WHERE slug = ? AND status <> 'suspended')
+      ${enforceEntitlement ? `AND EXISTS(SELECT 1 FROM tenant_entitlements WHERE tenant_slug=? AND product='voice'
+        AND revision=(SELECT MAX(revision) FROM tenant_entitlements WHERE tenant_slug=? AND product='voice')
+        AND state='active' AND unixepoch(valid_from) <= ?
+        AND (valid_until IS NULL OR unixepoch(valid_until) > ?)
+        AND json_type(limits_json,'$.voice_seconds')='integer' AND json_extract(limits_json,'$.voice_seconds') > 0
+        AND json_type(limits_json,'$.concurrent_calls')='integer' AND json_extract(limits_json,'$.concurrent_calls') >= ?
+        AND json_extract(limits_json,'$.voice_seconds') > COALESCE((SELECT SUM(CASE WHEN started_at IS NULL AND expires_at<=? THEN 0
+            ELSE COALESCE(used_seconds,reserved_seconds) END) FROM usage_reservations WHERE tenant_slug=? AND period=?),0)
+        AND (SELECT COUNT(*) FROM voice_admissions WHERE tenant_slug=? AND expires_at > ? AND state IN ('reserved','connected'))
+          < json_extract(limits_json,'$.concurrent_calls'))` : ''}
       ${device ? `AND EXISTS(SELECT 1 FROM voice_devices WHERE id=? AND tenant_slug=? AND status='active' AND COALESCE(rotated_at,created_at)=?)
         AND NOT EXISTS(SELECT 1 FROM voice_admissions WHERE ip_key=? AND expires_at>? AND state IN ('reserved','connected'))` : ''}
       ${subscription ? 'AND EXISTS(SELECT 1 FROM tenant_subscriptions WHERE tenant_slug=? AND paid_start=? AND paid_until>?)' : ''}
@@ -75,7 +85,9 @@ export async function reserveVoiceCall(db: D1Database, slug: string, ipKey: stri
         <= (SELECT monthly_seconds FROM tenant_billing WHERE tenant_slug=?))`)
     .bind(sessionId,slug,ipKey,now,now+60,slug,now,max,slug,now-3600,ipKey,now-3600,ipHourlyLimit,
       ...(ipDailyLimit === null ? [] : [ipKey,now-86400,ipDailyLimit]),
-      slug,...(device ? [device.id,slug,device.version,ipKey,now] : []),
+      slug,
+      ...(enforceEntitlement ? [slug,slug,now,now,1,now,slug,period,slug,now] : []),
+      ...(device ? [device.id,slug,device.version,ipKey,now] : []),
       ...(subscription ? [slug,subscription.paid_start,now] : []),slug,slug,now,slug,period,slug),
     db.prepare(`INSERT INTO usage_reservations(session_id,tenant_slug,period,reserved_seconds,rate_piasters,started_at,admitted_at,expires_at)
       SELECT session_id,tenant_slug,?,COALESCE((SELECT max_call_seconds FROM tenant_billing WHERE tenant_slug=?),1500),

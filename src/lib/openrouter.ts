@@ -1,6 +1,6 @@
 import { OpenRouter } from "@openrouter/sdk";
 
-export const DEFAULT_OPENROUTER_MODEL = "google/gemma-4-26b-a4b-it:free";
+export const DEFAULT_OPENROUTER_MODEL = "nvidia/nemotron-3.5-lightning:free";
 
 export interface OpenRouterEnv {
   OPENROUTER_API_KEY?: string;

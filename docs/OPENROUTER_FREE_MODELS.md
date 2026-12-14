@@ -1,34 +1,24 @@
 # OpenRouter free models - verified 2026-12-13
 
-The OpenRouter key authenticated (it returned quota metadata, not 401), but the
-free-model daily limit was exhausted at the time of writing (`429
-free-models-per-day`, `X-RateLimit-Remaining: 0`), so no completion was recorded.
+Probed with the workspace key against `POST /api/v1/chat/completions` (real
+requests, not just the catalog).
 
-Free models listed by `GET https://openrouter.ai/api/v1/models` with the key
-(prompt and completion price 0):
+| Model | Result | Latency | Notes |
+| --- | --- | --- | --- |
+| `nvidia/nemotron-3.5-lightning:free` | works | ~2.0-2.5 s | Correct Egyptian Arabic; emitted a valid `book_appointment` tool call. **Selected.** |
+| `scaledown/toolcall:free` | works | ~1.3-2.6 s | Fastest; good tool calls; less natural Arabic. |
+| `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free` | works | ~8.4 s | Reasoning model: slow for voice. |
+| `google/gemma-4-26b-a4b-it:free` | 429 | - | Rate-limited upstream (Google AI Studio shared pool); was the old default. |
+| `liquid/lfm-3-1.7b:free` | 429 | - | Rate-limited at test time. |
+| `openrouter/free` | works | fast | Auto-router; no content in the probe. |
+| `meta/muse-ember-1.1:free` | provider error | - | Not usable at test time. |
 
-| Model | Context | Tools |
-| --- | --- | --- |
-| `google/gemma-4-26b-a4b-it:free` | 262144 | yes |
-| `google/gemma-4-31b-it:free` | 262144 | yes |
-| `liquid/lfm-3-1.7b:free` | 262144 | yes |
-| `meta/muse-ember-1.1:free` | 1048576 | yes |
-| `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free` | 256000 | yes |
-| `nvidia/nemotron-3-ultra-550b-a55b:free` | 1000000 | yes |
-| `nvidia/nemotron-3.5-lightning:free` | 1000000 | yes |
-| `nvidia/nemotron-3.5-super-vl:free` | 1000000 | yes |
-| `openrouter/free` | 200000 | yes |
-| `recursive/flint-v1.1:free` | 262144 | yes |
-| `scaledown/toolcall:free` | 1000000 | yes |
-| `~recursive/flint-latest:free` | 262144 | yes |
-| `google/lyria-3-clip-preview` | 1048576 | no (music) |
-| `google/lyria-3-pro-preview` | 1048576 | no (music) |
-
-Choice for the Voice LLM path: `google/gemma-4-26b-a4b-it:free` (already the
-configured `OPENROUTER_MODEL`; it mirrors the Workers AI primary model and
-supports tools). Fast alternative: `nvidia/nemotron-3.5-lightning:free`.
-`google/lyria-*` are music models, not for conversation.
-
-Free models are rate limited and may be withdrawn; re-check the list before
-relying on one. OpenRouter is only used when `VOICE_LLM_PROVIDER` explicitly
-selects it (`openrouter` or `auto` with a key).
+Notes:
+- Free reasoning models spend tokens on hidden reasoning first: give them a
+  realistic `max_tokens` (hundreds), not 16, or the reply is cut at
+  `finish_reason: length` with empty content.
+- Free models are shared-pool and rate limited (`429`), and may be withdrawn;
+  re-check before relying on one. Upstream `429` is retried by Voice's LLM
+  fallback path.
+- OpenRouter is only used when `VOICE_LLM_PROVIDER` selects it (`openrouter`,
+  or `auto` with a key); otherwise Workers AI is primary.

@@ -291,14 +291,15 @@ export async function verifyDeviceRequest(
 }
 
 export async function reserveDeviceCall(
-  db: D1Database, device: VoiceDevice, origin: string, secret: string,
+  db: D1Database, device: VoiceDevice, origin: string, secret: string, enforceEntitlements = false,
 ) {
   const now = Math.floor(Date.now() / 1000);
   const tenant = await db.prepare(`SELECT max_concurrent_sessions,plan_tier FROM tenants WHERE slug = ? AND status <> 'suspended'`)
     .bind(device.tenant_slug).first<{max_concurrent_sessions: number; plan_tier: string}>();
   if (!tenant) return null;
+  // Entitlement limits are enforced atomically inside the reservation statement.
   const ticket = await reserveVoiceCall(db, device.tenant_slug, `device:${device.id}`, tenant.max_concurrent_sessions,
-    origin, secret, 120, {id: device.id, version: device.rotated_at ?? device.created_at}, tenant.plan_tier === 'self_serve', null);
+    origin, secret, 120, {id: device.id, version: device.rotated_at ?? device.created_at}, tenant.plan_tier === 'self_serve', null, enforceEntitlements);
   if (!ticket) return null;
   await db.prepare(`UPDATE voice_devices SET active_session_id = ?, active_call_started_at = ?
     WHERE id = ? AND tenant_slug = ? AND status = 'active' AND COALESCE(rotated_at,created_at)=?
@@ -416,7 +417,7 @@ function json(data: unknown, status = 200): Response {
 }
 
 export async function deviceApi(
-  request: Request, env: {DB: D1Database; SESSION_SECRET: string; VOICE_DEVICE_TENANTS?: string}, url: URL,
+  request: Request, env: {DB: D1Database; SESSION_SECRET: string; VOICE_DEVICE_TENANTS?: string; ENTITLEMENTS_ENFORCED?: string}, url: URL,
 ): Promise<Response | null> {
   if (!url.pathname.startsWith('/api/voice/device/')) return null;
   if (request.method !== 'POST') return json({error: 'Method not allowed'}, 405);
@@ -444,7 +445,7 @@ export async function deviceApi(
 
   if (url.pathname === '/api/voice/device/call') {
     // Tenant identity is always derived from the authenticated device row, never the body.
-    const ticket = await reserveDeviceCall(env.DB, device, url.origin, env.SESSION_SECRET);
+    const ticket = await reserveDeviceCall(env.DB, device, url.origin, env.SESSION_SECRET, env.ENTITLEMENTS_ENFORCED === 'true');
     if (!ticket) return json({error: 'Device busy or call capacity exhausted'}, 429);
     const query = `session_id=${encodeURIComponent(ticket.sessionId)}&call_token=${encodeURIComponent(ticket.token)}`;
     return json({

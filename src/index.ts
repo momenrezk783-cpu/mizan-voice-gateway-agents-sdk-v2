@@ -80,6 +80,7 @@ interface Env extends BrowserNodeEnv, OutboundEnv, AnalyticsEnv, FleetBindings, 
   META_GRAPH_VERSION?:string;
   COMPANY_OPERATIONS?:string;
   CENTRAL_AUTH_ENABLED?:string;
+  ENTITLEMENTS_ENFORCED?:string;
   MIZAN_HUB_ORIGIN?:string;
   MIZAN_HUB_CLIENT_ID?:string;
   MIZAN_HUB_CLIENT_SECRET?:string;
@@ -404,8 +405,10 @@ async function handleApi(
       const tenant = await resolveTenant(body.slug,env);
       if (!tenant) return json({error:"Tenant not found"},404);
       const ipKey = await privateVoiceKey(env.SESSION_SECRET,request.headers.get("CF-Connecting-IP") || "unknown");
+      // The entitlement check runs inside the atomic reservation statement, so a
+      // concurrent call cannot slip between the check and the reservation.
       const ticket = await reserveVoiceCall(env.DB,tenant.slug,ipKey,tenant.max_concurrent_sessions,url.origin,env.SESSION_SECRET,
-        10, undefined, tenant.plan_tier === 'self_serve');
+        10, undefined, tenant.plan_tier === 'self_serve', 20, env.ENTITLEMENTS_ENFORCED === 'true');
       return ticket ? json(ticket) : json({error:"Call capacity or usage budget exceeded"},429,{"Retry-After":"60"});
     }
     if(path==='/api/voice/end' && request.method==='POST') {

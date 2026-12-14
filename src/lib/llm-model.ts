@@ -4,7 +4,7 @@ import type { LanguageModel } from "ai";
 import { workersAiBinding } from "./workers-ai";
 import { generateOpenRouterReply, getOpenRouterModel, type OpenRouterEnv } from "./openrouter";
 
-export const DEFAULT_OPENROUTER_MODEL = "google/gemma-4-26b-a4b-it:free";
+export const DEFAULT_OPENROUTER_MODEL = "nvidia/nemotron-3.5-lightning:free";
 export const DEFAULT_OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
 
 export type LlmProvider = "workers-ai" | "openrouter";

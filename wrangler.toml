@@ -100,7 +100,7 @@ VOICE_WS_BASE = "wss://mizanconsult.com"
 # Workers AI is the production provider. OpenRouter requires explicit selection
 # via "openrouter", or "auto" with a configured OpenRouter key.
 VOICE_LLM_PROVIDER = "workers-ai"
-OPENROUTER_MODEL = "google/gemma-4-26b-a4b-it:free"
+OPENROUTER_MODEL = "nvidia/nemotron-3.5-lightning:free"
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 PRIMARY_LLM = "@cf/google/gemma-4-26b-a4b-it"
 FALLBACK_LLM = "@cf/daily-co/phonellm-mini-alpha-2"

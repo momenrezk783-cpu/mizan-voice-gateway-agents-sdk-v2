@@ -5,6 +5,9 @@
 //   node scripts/db.mjs inspect  [--local|--remote]
 //   node scripts/db.mjs apply    <migration-file> [--local|--remote --production]
 //   node scripts/db.mjs apply-all [--local|--remote --production]
+//   node scripts/db.mjs record-applied <migration-file>... [--local|--remote --production]
+//      Marks migrations that are already present in the database as applied, after
+//      checking that every table they create exists there. It runs no DDL.
 //
 // Safety rules:
 // - --local is the default target; nothing touches a remote database by accident.
@@ -118,6 +121,27 @@ if (command === 'apply') {
   process.exit(applyFile(file, appliedVersions()));
 }
 
+if (command === 'record-applied') {
+  const files = args.filter(a => !a.startsWith('--'));
+  if (!files.length) die('record-applied requires at least one migration file.');
+  requireWriteGuard();
+  const applied = appliedVersions();
+  for (const file of files) {
+    const path = resolve(root, file);
+    if (!migrations().includes(basename(path)) || !existsSync(path)) die(`${file} is not a repository migration file.`);
+    if (applied.has(file)) continue;
+    const tables = [...new Set([...readFileSync(path, 'utf8').matchAll(/CREATE TABLE(?: IF NOT EXISTS)?\s+([a-z_][a-z0-9_]*)/giu)].map(m => m[1]))];
+    for (const table of tables) {
+      if (!query(`SELECT COUNT(*) AS n FROM sqlite_master WHERE type='table' AND name='${table}'`)[0]?.n)
+        die(`${file} creates ${table}, which does not exist; not recording it as applied.`);
+    }
+    exec(`INSERT OR IGNORE INTO schema_migrations(version) VALUES ('${file.replace(/'/gu, "''")}')`);
+    applied.add(file);
+    console.error(`Recorded ${file} as applied (${tables.length} table(s) verified)`);
+  }
+  process.exit(0);
+}
+
 if (command === 'apply-all') {
   requireWriteGuard();
   const applied = appliedVersions();
@@ -128,5 +152,5 @@ if (command === 'apply-all') {
   process.exit(0);
 }
 
-console.error('Usage: node scripts/db.mjs status|inspect|apply <file>|apply-all [--local|--remote --production]');
+console.error('Usage: node scripts/db.mjs status|inspect|apply <file>|apply-all|record-applied <file>... [--local|--remote --production]');
 process.exit(2);

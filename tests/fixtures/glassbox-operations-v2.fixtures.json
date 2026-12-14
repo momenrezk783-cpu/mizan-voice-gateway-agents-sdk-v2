@@ -1,0 +1,224 @@
+{
+  "schema": [
+    {
+      "name": "voice recorded",
+      "valid": true,
+      "event": {
+        "schema_version": "2.0",
+        "event_id": "evt_1",
+        "tenant_id": "commercial_123",
+        "product": "voice",
+        "operation_id": "op_1",
+        "interaction_id": "call_1",
+        "occurred_at": "2026-12-09T07:00:00Z",
+        "category": "interaction",
+        "state": "recorded",
+        "outcome_code": "persisted"
+      }
+    },
+    {
+      "name": "standalone task",
+      "valid": true,
+      "event": {
+        "schema_version": "2.0",
+        "event_id": "evt_1",
+        "tenant_id": "commercial_123",
+        "product": "voice",
+        "operation_id": "op_1",
+        "interaction_id": null,
+        "occurred_at": "2026-12-09T07:00:00Z",
+        "category": "company_task",
+        "state": "recorded",
+        "outcome_code": "persisted"
+      }
+    },
+    {
+      "name": "hub execution",
+      "valid": true,
+      "event": {
+        "schema_version": "2.0",
+        "event_id": "evt_1",
+        "tenant_id": "commercial_123",
+        "product": "ai_hub",
+        "operation_id": "op_1",
+        "interaction_id": null,
+        "occurred_at": "2026-12-09T07:00:00Z",
+        "category": "api_execution",
+        "state": "verified",
+        "outcome_code": "provider_accepted",
+        "evidence_ref": "receipt_1"
+      }
+    },
+    {
+      "name": "legacy alias on wire",
+      "valid": false,
+      "event": {
+        "schema_version": "2.0",
+        "event_id": "evt_1",
+        "tenant_id": "commercial_123",
+        "product": "api_gate",
+        "operation_id": "op_1",
+        "interaction_id": "call_1",
+        "occurred_at": "2026-12-09T07:00:00Z",
+        "category": "interaction",
+        "state": "recorded",
+        "outcome_code": "persisted"
+      }
+    },
+    {
+      "name": "delivery missing evidence",
+      "valid": false,
+      "event": {
+        "schema_version": "2.0",
+        "event_id": "evt_1",
+        "tenant_id": "commercial_123",
+        "product": "voice",
+        "operation_id": "op_1",
+        "interaction_id": "call_1",
+        "occurred_at": "2026-12-09T07:00:00Z",
+        "category": "interaction",
+        "state": "delivered",
+        "outcome_code": "delivery_confirmed",
+        "delivery_ref": "d_1"
+      }
+    },
+    {
+      "name": "accepted not delivered",
+      "valid": false,
+      "event": {
+        "schema_version": "2.0",
+        "event_id": "evt_1",
+        "tenant_id": "commercial_123",
+        "product": "voice",
+        "operation_id": "op_1",
+        "interaction_id": "call_1",
+        "occurred_at": "2026-12-09T07:00:00Z",
+        "category": "interaction",
+        "state": "delivered",
+        "outcome_code": "provider_accepted",
+        "evidence_ref": "e_1",
+        "delivery_ref": "d_1"
+      }
+    },
+    {
+      "name": "recorded with delivery reference",
+      "valid": false,
+      "event": {
+        "schema_version": "2.0",
+        "event_id": "evt_1",
+        "tenant_id": "commercial_123",
+        "product": "voice",
+        "operation_id": "op_1",
+        "interaction_id": "call_1",
+        "occurred_at": "2026-12-09T07:00:00Z",
+        "category": "interaction",
+        "state": "recorded",
+        "outcome_code": "persisted",
+        "delivery_ref": "d_1"
+      }
+    },
+    {
+      "name": "interaction absent",
+      "valid": false,
+      "event": {
+        "schema_version": "2.0",
+        "event_id": "evt_1",
+        "tenant_id": "commercial_123",
+        "product": "voice",
+        "operation_id": "op_1",
+        "interaction_id": null,
+        "occurred_at": "2026-12-09T07:00:00Z",
+        "category": "interaction",
+        "state": "recorded",
+        "outcome_code": "persisted"
+      }
+    },
+    {
+      "name": "failed with success code",
+      "valid": false,
+      "event": {
+        "schema_version": "2.0",
+        "event_id": "evt_1",
+        "tenant_id": "commercial_123",
+        "product": "voice",
+        "operation_id": "op_1",
+        "interaction_id": "call_1",
+        "occurred_at": "2026-12-09T07:00:00Z",
+        "category": "interaction",
+        "state": "failed",
+        "outcome_code": "provider_confirmed"
+      }
+    },
+    {
+      "name": "confirmed delivery",
+      "valid": true,
+      "event": {
+        "schema_version": "2.0",
+        "event_id": "evt_1",
+        "tenant_id": "commercial_123",
+        "product": "voice",
+        "operation_id": "op_1",
+        "interaction_id": "call_1",
+        "occurred_at": "2026-12-09T07:00:00Z",
+        "category": "interaction",
+        "state": "delivered",
+        "outcome_code": "delivery_confirmed",
+        "evidence_ref": "e_1",
+        "delivery_ref": "d_1"
+      }
+    }
+  ],
+  "authorization": [
+    {
+      "name": "mapped tenant",
+      "event": {
+        "schema_version": "2.0",
+        "event_id": "evt_1",
+        "tenant_id": "commercial_123",
+        "product": "voice",
+        "operation_id": "op_1",
+        "interaction_id": "call_1",
+        "occurred_at": "2026-12-09T07:00:00Z",
+        "category": "interaction",
+        "state": "recorded",
+        "outcome_code": "persisted"
+      },
+      "resolved_tenant_id": "commercial_123",
+      "authorized": true
+    },
+    {
+      "name": "forged local slug",
+      "event": {
+        "schema_version": "2.0",
+        "event_id": "evt_1",
+        "tenant_id": "mizan-hq",
+        "product": "voice",
+        "operation_id": "op_1",
+        "interaction_id": "call_1",
+        "occurred_at": "2026-12-09T07:00:00Z",
+        "category": "interaction",
+        "state": "recorded",
+        "outcome_code": "persisted"
+      },
+      "resolved_tenant_id": "commercial_123",
+      "authorized": false
+    },
+    {
+      "name": "mapping unavailable",
+      "event": {
+        "schema_version": "2.0",
+        "event_id": "evt_1",
+        "tenant_id": "commercial_123",
+        "product": "voice",
+        "operation_id": "op_1",
+        "interaction_id": "call_1",
+        "occurred_at": "2026-12-09T07:00:00Z",
+        "category": "interaction",
+        "state": "recorded",
+        "outcome_code": "persisted"
+      },
+      "resolved_tenant_id": null,
+      "authorized": false
+    }
+  ]
+}
