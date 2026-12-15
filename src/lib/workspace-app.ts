@@ -20,6 +20,7 @@ import {
   type MemoryScope,
 } from "./workspace-memory";
 import { workspaceApi } from "./workspace";
+import { generateProspectQuestions, ProspectInputError, QUESTION_PERSONAS } from "./prospect-questions";
 
 export const WORKSPACE_APP_CONTRACT = "mizan.workspace.app.v1" as const;
 
@@ -61,6 +62,7 @@ export function createWorkspaceApp(user: SessionUser, options: WorkspaceAppOptio
     if (error instanceof WorkspaceError || error instanceof MemoryError) {
       return json(c, { error: error.message }, error.status);
     }
+    if (error instanceof ProspectInputError) return json(c, { error: error.message }, 400);
     console.error("Workspace app error:", error instanceof Error ? error.name : "unknown");
     return json(c, { error: "Workspace unavailable" }, 503);
   });
@@ -125,6 +127,22 @@ export function createWorkspaceApp(user: SessionUser, options: WorkspaceAppOptio
     // Loaded on demand; the route still runs the real discovery in production.
     const { workspaceCatalog } = await import("./workspace-catalog");
     return json(c, await workspaceCatalog(c.env, user, c.get("role")));
+  });
+
+  app.post("/api/client/workspace/prospect-questions", async c => {
+    const role = c.get("role");
+    if (role !== "tenant_admin" && role !== "platform_owner") return json(c, { error: "Forbidden" }, 403);
+    const body = await readJson(c);
+    if (Object.keys(body).some(key => !["personas", "languages", "limit"].includes(key))) throw new WorkspaceError("Unsupported field", 400);
+    if (role !== "platform_owner" && Array.isArray(body.personas) && body.personas.includes("owner")) {
+      return json(c, { error: "Forbidden" }, 403);
+    }
+    // The owner persona covers platform-wide questions; tenant admins get the
+    // rest unless they name their own subset.
+    const personas = body.personas ?? (role === "platform_owner" ? undefined : QUESTION_PERSONAS.filter(persona => persona !== "owner"));
+    return json(c, await generateProspectQuestions(c.env.DB, user.tenantSlug, {
+      personas, languages: body.languages, limit: body.limit,
+    }));
   });
 
   // --- Conversations -------------------------------------------------------

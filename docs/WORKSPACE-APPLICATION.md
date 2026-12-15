@@ -52,6 +52,7 @@ tenant status are re-read from D1 on every request.
 | --- | --- | --- |
 | GET | `/home` | Counts and links for the workspace home |
 | GET | `/catalog` | Registered tools, skills, agents and integrations |
+| POST | `/prospect-questions` | Generate a persona question bank (admin only) |
 | POST | `/conversations` | Create a private conversation |
 | GET | `/conversations?before=&limit=&q=` | List/search, keyset pagination |
 | GET | `/conversations/:id` | Conversation + latest run (resume) |
@@ -108,6 +109,31 @@ never returned to another. The agent prompt receives a bounded JSON block of
 only readable scopes (global, owner for the owner, tenant, task), labelled as
 data and not instructions. Sharing to global is an explicit owner action that
 stores newly supplied sanitized text only; the source row is not copied.
+
+## Prospect-question pipeline
+
+`src/lib/prospect-questions.ts` runs five stages over real D1 facts:
+
+1. **collect_facts** - tenant profile, knowledge entries, calls since Cairo
+   midnight, open requests, task states, confirmed bookings, pending
+   approvals, Zoho/channel/Telegram configuration and Glass Box volume. Each
+   source independently reports `available` or `unavailable`; none can fail
+   the pipeline or leak another tenant's rows.
+2. **generate** - bilingual (ar/en) templates for six personas: page visitor,
+   existing customer, tenant administrator, platform owner, employee and
+   developer/integrator. Only the tenant's own business name is interpolated.
+3. **classify** - every question names its expected source (knowledge, calls,
+   integrations, workspace API, policy…) and an expectation:
+   `answerable` (the source exists now), `needs_data` (setup or identity is
+   missing, so Mizan must ask or say it cannot verify) or `outside_scope`.
+4. **dedupe** - stable ids `<persona>.<topic>.<language>`.
+5. **summarize_coverage** - per-persona totals and the non-answerable gaps.
+
+The owner persona is platform-owner only; tenant admins can request the other
+personas. It is exposed at `POST /api/client/workspace/prospect-questions`
+(tenant admins and the platform owner) and in the `/workspace` "Prospect
+questions" view with a JSON export. No model is called, so no question is
+presented as an answer Mizan already gave.
 
 ## Identity
 
