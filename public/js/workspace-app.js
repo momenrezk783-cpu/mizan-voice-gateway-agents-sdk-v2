@@ -199,6 +199,26 @@
     "event.report.ready": ["تقرير جاهز", "Report ready"],
     "event.approval.requested": ["طلب موافقة", "Approval requested"],
 
+    "nav.prospects": ["أسئلة محتملة", "Prospect questions"],
+    "prospects.title": ["أسئلة العملاء المحتملين", "Prospect questions"],
+    "prospects.subtitle": ["خط أسئلة متوقعة لكل نوع مستخدم، مبنية من بيانات المنشأة الفعلية ومصنّفة حسب المصدر والتغطية.", "A pipeline of likely questions per persona, built from real tenant facts and classified by source and coverage."],
+    "prospects.personas": ["الأشخاص", "Personas"],
+    "prospects.languages": ["اللغات", "Languages"],
+    "prospects.limit": ["حد لكل شخص/لغة", "Limit per persona/language"],
+    "prospects.generate": ["ولّد الأسئلة", "Generate questions"],
+    "prospects.export": ["تصدير JSON", "Export JSON"],
+    "prospects.gaps": ["فجوات تحتاج بيانات أو إعداد", "Gaps needing data or setup"],
+    "prospects.answerable": ["قابل للإجابة الآن", "Answerable now"],
+    "prospects.needs_data": ["يحتاج بيانات أو إعداد", "Needs data or setup"],
+    "prospects.outside_scope": ["خارج نطاق الشخص", "Outside the persona's scope"],
+    "prospects.visitor": ["زائر الصفحة", "Page visitor"],
+    "prospects.customer": ["عميل حالي", "Existing customer"],
+    "prospects.client": ["مسؤول المنشأة", "Tenant administrator"],
+    "prospects.owner": ["مالك المنصة", "Platform owner"],
+    "prospects.employee": ["موظف", "Employee"],
+    "prospects.developer": ["مطوّر / مُكامل", "Developer / integrator"],
+    "prospects.empty": ["اختر الأشخاص واللغة ثم ولّد الأسئلة.", "Choose personas and language, then generate."],
+    "prospects.roleNote": ["تُبنى الأسئلة من بيانات المنشأة الفعلية ولا تُرسل لأي نموذج. التصنيف يقول ما تدعمه الحالة الحالية، وليس وعدًا بالإجابة.", "Questions are built from real tenant facts and are not sent to any model. The classification states what the current state supports, not a promise of an answer."],
     confirmDelete: ["تأكيد الحذف؟", "Delete this entry?"],
     networkError: ["تعذر الاتصال بالخادم.", "Could not reach the server."],
   };
@@ -308,13 +328,14 @@
     agents: '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17.5" cy="9.5" r="2.5"/><path d="M16 14.5c2.8 0 5 1.8 5 4.5"/>',
     memory: '<path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-1 5.8A3 3 0 0 0 9 17v3h6v-3a3 3 0 0 0 4-4.2A3 3 0 0 0 18 7a3 3 0 0 0-3-3z"/><path d="M12 4v16"/>',
     voice: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+    prospects: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.7"/><circle cx="12" cy="17" r=".6"/>',
     settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/>',
   };
   const icon = name => `<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ""}</svg>`;
 
   const NAV = [
     { group: "main", items: ["home", "chat"] },
-    { group: "work", items: ["tasks", "glassbox", "files"] },
+    { group: "work", items: ["tasks", "glassbox", "files", "prospects"] },
     { group: "build", items: ["tools", "skills", "agents", "memory", "voice", "settings"] },
   ];
 
@@ -332,7 +353,7 @@
     closeSidebar();
   }
 
-  const ROUTES = { home: showHome, chat: showChat, tasks: showTasks, glassbox: showGlassbox, files: showFiles, tools: showTools, skills: showSkills, agents: showAgents, memory: showMemory, voice: showVoice, settings: showSettings };
+  const ROUTES = { home: showHome, chat: showChat, tasks: showTasks, glassbox: showGlassbox, files: showFiles, prospects: showProspects, tools: showTools, skills: showSkills, agents: showAgents, memory: showMemory, voice: showVoice, settings: showSettings };
 
   function route() {
     stopStream();
@@ -1015,6 +1036,74 @@
         } catch (error) { toast(error.message, "danger"); }
       }));
     } catch (error) { list.innerHTML = errorBox(error.message, "memory"); }
+  }
+
+  // --- Prospect questions -------------------------------------------------
+
+  const PROSPECT_PERSONAS = ["visitor", "customer", "client", "owner", "employee", "developer"];
+  let lastQuestionBank = null;
+
+  async function showProspects(_arg, token) {
+    const owner = state.user?.role === "super_admin";
+    const personas = PROSPECT_PERSONAS.filter(persona => owner || persona !== "owner");
+    setMain(token, `
+      ${pageHead(t("prospects.title"), t("prospects.subtitle"))}
+      <form class="ws-card" id="prospects-form">
+        <div class="form-grid">
+          <fieldset class="field" style="border:0;padding:0;margin:0"><legend>${esc(t("prospects.personas"))}</legend><div class="chips">${personas.map(persona => `<label class="ws-chip" style="cursor:pointer"><input type="checkbox" name="persona" value="${esc(persona)}" checked> ${esc(t("prospects." + persona))}</label>`).join("")}</div></fieldset>
+          <fieldset class="field" style="border:0;padding:0;margin:0"><legend>${esc(t("prospects.languages"))}</legend><div class="chips"><label class="ws-chip" style="cursor:pointer"><input type="checkbox" name="language" value="ar" checked> العربية</label><label class="ws-chip" style="cursor:pointer"><input type="checkbox" name="language" value="en" checked> English</label></div></fieldset>
+          <label class="field">${esc(t("prospects.limit"))}<select name="limit">${[5, 10, 25].map(value => `<option value="${value}" ${value === 10 ? "selected" : ""}>${value}</option>`).join("")}</select></label>
+          <div class="row"><button class="ws-btn" data-variant="primary" type="submit">${esc(t("prospects.generate"))}</button><button class="ws-btn" data-variant="ghost" type="button" id="prospects-export" disabled>${esc(t("prospects.export"))}</button></div>
+        </div>
+        <p class="faint" style="margin-block-start:8px">${esc(t("prospects.roleNote"))}</p>
+      </form>
+      <div id="prospects-result" style="margin-block-start:16px">${emptyState(t("prospects.empty"))}</div>`);
+    lastQuestionBank = null;
+    $("#prospects-form").addEventListener("submit", async event => {
+      event.preventDefault();
+      const data = new FormData(event.target);
+      const languages = data.getAll("language");
+      const selected = data.getAll("persona");
+      if (!languages.length || !selected.length) { toast(t("prospects.empty")); return; }
+      const result = $("#prospects-result");
+      result.innerHTML = skeleton();
+      try {
+        const bank = await api("/api/client/workspace/prospect-questions", {
+          method: "POST",
+          body: { personas: selected, languages, limit: Number(data.get("limit")) },
+        });
+        lastQuestionBank = bank;
+        $("#prospects-export").disabled = false;
+        result.innerHTML = renderQuestionBank(bank);
+      } catch (error) { result.innerHTML = errorBox(error.message, "prospects"); }
+    });
+    $("#prospects-export").addEventListener("click", () => {
+      if (!lastQuestionBank) return;
+      const blob = new Blob([JSON.stringify(lastQuestionBank, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = "mizan-prospect-questions-" + lastQuestionBank.tenant_scope + ".json";
+      document.body.append(anchor);
+      anchor.click();
+      anchor.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+  }
+
+  function renderQuestionBank(bank) {
+    const personas = Object.entries(bank.coverage?.by_persona || {});
+    const expectation = value => value === "answerable" ? "succeeded" : value === "needs_data" ? "awaiting_approval" : "closed";
+    return `
+      <div class="stat-row" style="margin-block-end:12px">
+        ${personas.map(([persona, counts]) => `<div class="stat"><div class="stat-value">${num(counts.total)}</div><div class="stat-label">${esc(t("prospects." + persona))} · ${num(counts.answerable)} ${esc(t("prospects.answerable"))} · ${num(counts.needs_data)} ${esc(t("prospects.needs_data"))}</div></div>`).join("")}
+      </div>
+      ${bank.coverage?.gaps?.length ? `<details class="ws-card" style="margin-block-end:12px"><summary>${esc(t("prospects.gaps"))} (${bank.coverage.gaps.length})</summary><ul class="timeline" style="margin-block-start:8px">${bank.coverage.gaps.map(gap => `<li data-tone="${gap.expectation === "needs_data" ? "warn" : "info"}"><strong>${esc(t("prospects." + gap.persona))}</strong> · ${esc(gap.topic)}<small>${esc(gap.source)} · ${esc(t("prospects." + gap.expectation))}</small></li>`).join("")}</ul></details>` : ""}
+      ${personas.map(([persona]) => {
+        const questions = bank.questions.filter(question => question.persona === persona);
+        if (!questions.length) return "";
+        return `<section class="ws-card" style="margin-block-end:12px"><h3>${esc(t("prospects." + persona))}</h3><div class="list">${questions.map(question => `<article class="list-item"><div class="li-head"><span>${esc(question.question)}</span>${badge(expectation(question.expectation), t("prospects." + question.expectation))}</div><p class="mono ltr">${esc(question.expected_source)}${question.capability ? " · " + esc(question.capability) : ""} · ${esc(question.language)}</p></article>`).join("")}</div></section>`;
+      }).join("")}`;
   }
 
   // --- Voice --------------------------------------------------------------
