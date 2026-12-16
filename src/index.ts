@@ -39,7 +39,7 @@ import { summarizeLatency } from "./lib/operational-metrics";
 import {operationsApi,runOperationsCron} from './lib/operations';
 import {zohoApi} from './lib/zoho/api';
 import { isRequestStatus, listTenantRequests, updateTenantRequestStatus } from "./lib/crm";
-import { businessSummary, createOpportunity, getCustomerProfile, listOpportunities, listTasks, scheduleTask, updateOpportunityStage } from "./lib/business-core";
+import { businessSummary, createOpportunity, getBusinessReceipt, getCustomerProfile, listOpportunities, listTasks, scheduleTask, updateOpportunity, updateTaskStatus } from "./lib/business-core";
 import {MIZAN_PROFILE} from "./lib/mizan-profile";
 import {CENTRAL_LEGAL, centralLegalTarget} from "./lib/central-legal";
 import { widgetScript } from "./lib/widget-script";
@@ -746,14 +746,20 @@ async function portalApi(request: Request, env: Env, url: URL, ctx: ExecutionCon
         sourceKind: typeof body.source_kind === "string" ? body.source_kind : undefined,
         sourceId: typeof body.source_id === "string" ? body.source_id : undefined,
         sessionId: typeof body.session_id === "string" ? body.session_id : undefined,
+        idempotencyKey: request.headers.get("Idempotency-Key") ?? (typeof body.idempotency_key === "string" ? body.idempotency_key : undefined),
       });
       return json(r, r.ok ? 201 : r.available ? 400 : 503);
     }
     const oppMatch = path.match(/^\/api\/client\/business\/opportunities\/([a-zA-Z0-9_-]{1,96})\/stage$/);
     if (oppMatch && request.method === "PATCH") {
-      const body = await request.json<{ stage?: unknown }>();
-      if (typeof body.stage !== "string") return json({ error: "Invalid stage" }, 400);
-      const r = await updateOpportunityStage(bizEnv, slug, oppMatch[1], body.stage);
+      const body = await request.json<{ stage?: unknown; title?: unknown; value_egp?: unknown }>();
+      const patch = {
+        stage: typeof body.stage === "string" ? body.stage : undefined,
+        title: typeof body.title === "string" ? body.title : undefined,
+        valueEgp: typeof body.value_egp === "number" ? body.value_egp : undefined,
+      };
+      if (patch.stage === undefined && patch.title === undefined && patch.valueEgp === undefined) return json({ error: "Nothing to update" }, 400);
+      const r = await updateOpportunity(bizEnv, slug, oppMatch[1], patch);
       return json(r, r.ok ? 200 : r.available ? 404 : 503);
     }
     if (path === "/api/client/business/tasks" && request.method === "GET") {
@@ -769,8 +775,21 @@ async function portalApi(request: Request, env: Env, url: URL, ctx: ExecutionCon
         sourceKind: typeof body.source_kind === "string" ? body.source_kind : undefined,
         sourceId: typeof body.source_id === "string" ? body.source_id : undefined,
         sessionId: typeof body.session_id === "string" ? body.session_id : undefined,
+        idempotencyKey: request.headers.get("Idempotency-Key") ?? (typeof body.idempotency_key === "string" ? body.idempotency_key : undefined),
       });
       return json(r, r.ok ? 201 : r.available ? 400 : 503);
+    }
+    const taskMatch = path.match(/^\/api\/client\/business\/tasks\/([a-zA-Z0-9_-]{1,96})\/status$/);
+    if (taskMatch && request.method === "PATCH") {
+      const body = await request.json<{ status?: unknown }>();
+      if (typeof body.status !== "string") return json({ error: "Invalid status" }, 400);
+      const r = await updateTaskStatus(bizEnv, slug, taskMatch[1], body.status);
+      return json(r, r.ok ? 200 : r.available ? 404 : 503);
+    }
+    const receiptMatch = path.match(/^\/api\/client\/business\/receipts\/(request|opportunity|task|document)\/([a-zA-Z0-9_-]{1,96})$/);
+    if (receiptMatch && request.method === "GET") {
+      const r = await getBusinessReceipt(bizEnv, slug, receiptMatch[1], receiptMatch[2]);
+      return json(r, r.found ? 200 : r.available ? 404 : 503);
     }
     return json({ error: "Not found" }, 404);
   }

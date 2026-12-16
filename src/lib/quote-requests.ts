@@ -43,6 +43,9 @@ export async function submitQuote(body:Record<string,unknown>,ip:string,env:{DB:
       const opp=await createOpportunity({DB:env.DB,CONTACT_ENC_KEY:env.CONTACT_ENC_KEY},'mizan-hq',{
         phone:contact.phone,title:`طلب عرض سعر — ${contact.service}`,
         stage:'new',sourceKind:'quote',sourceId:quoteId,sessionId:undefined,
+        // A resubmission with the same requestId finds the same quote row and
+        // must replay the same opportunity, never create a second one.
+        idempotencyKey:`quote:${quoteId}`,
       });
       await ensureBusinessCustomer({DB:env.DB,CONTACT_ENC_KEY:env.CONTACT_ENC_KEY},'mizan-hq',contact.phone,{name:contact.name,organization:contact.organization||null,source:'quote'}).catch(()=>undefined);
       if(opp.ok){

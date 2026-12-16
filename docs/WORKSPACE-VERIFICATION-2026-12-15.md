@@ -12,8 +12,9 @@ were used. Nothing was deployed.
 | Worker build (release gate) | `npm run build` (`wrangler deploy --dry-run`) | **exit 0**, bundle built with the Hono app and dynamic imports |
 | UI assets | `npm run assets:check` | **pass** (`public/` and embedded assets match) |
 | Typecheck | `npx tsc --noEmit` | 1 **pre-existing** error in `src/lib/browser-node.ts:60` (`TextDecoder` options); no error in changed files |
-| Full suite | `npm test` | **192 tests: 189 pass, 3 skipped, 0 fail** (94 s) |
+| Full suite | `npm test` | **196 tests: 193 pass, 3 skipped, 0 fail** |
 | Workspace suite | `node --import ./tests/ts-register.mjs --test tests/workspace-app.test.mjs` | **pass** |
+| Prospect pipeline | `node --import ./tests/ts-register.mjs --test tests/prospect-questions.test.mjs` | **pass** |
 | UI DOM smoke | jsdom executing `public/js/workspace-app.js` against the real Hono app over HTTP | **pass** for every view |
 
 ### Full-suite note
@@ -52,6 +53,17 @@ real TypeScript modules. The agent executor is the only injected dependency.
   403, missing/invalid client id 400, invalid limit/cursor 400.
 - Retention: old workspace messages, terminal runs, empty conversations and
   expired memory are deleted; young rows stay.
+
+## Prospect pipeline test (`tests/prospect-questions.test.mjs`)
+
+Runs against the real schema and migrations: the Cairo day boundary is today
+in Cairo; call counts are tenant-scoped (a beta call never counts for alpha);
+knowledge, Zoho, channel and Telegram state produce `answerable` or
+`needs_data` truthfully; a visitor is never asked for internal call totals;
+both languages are generated; ids are unique; limits and invalid options are
+bounded (`ProspectInputError` -> 400); coverage totals and gaps match the
+questions. Through the HTTP surface, an employee gets 403, and each tenant
+admin's bank is built only from their own tenant facts.
 
 ## UI smoke
 

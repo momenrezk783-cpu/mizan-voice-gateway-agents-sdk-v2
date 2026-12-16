@@ -7,7 +7,8 @@ import { settleCallContact } from "./lib/private-contact";
 // ============================================================================
 
 import { Agent, routeAgentRequest, type Connection } from "agents";
-import { generateText, streamText } from "ai";
+import * as ai from "ai";
+import { wrapAISDK } from "agents/observability/ai";
 import {calendarBooking,captureKnowledgeGap} from "./lib/operations";
 import { VoiceTrace, generationUsage, type TracingEnv } from "./lib/tracing";
 import { DEFAULT_GOOGLE_TTS_MODEL, FALLBACK_GOOGLE_TTS_MODEL, GOOGLE_CHIRP_TTS_MODEL, GRADIUM_DEFAULT_MODEL, elevenLabsTtsKey, gradiumVoiceId, isLibraryOnly, resolveProviderOrder, streamElevenLabsSpeech, streamGradiumSpeech, streamGoogleSpeech, synthesizeSpeech, type TtsProviderId } from "./lib/tts/index";
@@ -121,6 +122,12 @@ export interface Env extends TracingEnv {
   MIZAN_VOICE_ID?: string;
   ENVIRONMENT: string;
 }
+
+// Cloudflare Agent Tracing instruments model/tool spans without recording payloads by default.
+const tracedAI = wrapAISDK(ai, {
+  storeMessages: false,
+  storeTools: false
+});
 
 export type BackgroundMessage = CallBackgroundMessage | LearningObservationMessage |
   import('./lib/customer-messaging/messages').CustomerMessageJob | { type: 'company_task'; tenantSlug: string; taskId: string };
@@ -1013,9 +1020,24 @@ export class MizanVoiceAgent extends Agent<Env> {
               abortSignal: signal,
               maxRetries: 0
             };
-            if (!stream) return generateText(options);
+            const traceContext = {
+              runtimeContext: {
+                agentId: this.env.ENVIRONMENT === "production"
+                  ? "mizan-voice-agent-production"
+                  : "mizan-voice-agent-nonproduction",
+                conversationId: this.sessionId ?? "unknown-session"
+              },
+              telemetry: {
+                functionId: "mizan-voice-agent",
+                includeRuntimeContext: {
+                  agentId: true,
+                  conversationId: true
+                }
+              }
+            };
+            if (!stream) return tracedAI.generateText({ ...options, ...traceContext });
 
-            const result = streamText({ ...options, onError: () => {} });
+            const result = tracedAI.streamText({ ...options, ...traceContext, onError: () => {} });
             let text = "";
             let checkedFirstSentence = false;
             for await (const delta of result.textStream) {
