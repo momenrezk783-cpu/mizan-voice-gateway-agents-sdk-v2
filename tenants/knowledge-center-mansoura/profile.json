@@ -30,70 +30,140 @@
       "id": "identity",
       "category": "identity",
       "status": "verified",
-      "text": "الاسم المعلن: Knowledge Center (ويُعرف أيضًا باسم سنتر نولدج). مركز تعليمي في المنصورة يقدّم كورسات وخدمات تعليمية للمراحل الدراسية.",
-      "sources": ["https://www.schoolandcollegelistings.com/EG/Mansoura/298504270611315/Knowledge-Center", "https://dakahlawy.com/directory/4800"]
+      "text": "إحنا Knowledge Center، والمعروف كمان باسم سنتر نولدج. مركز تعليمي في المنصورة بنقدّم كورسات وخدمات تعليمية للمراحل الابتدائية والإعدادية والثانوية.",
+      "sources": ["https://m.facebook.com/profile.php?id=100063929471823"]
+    },
+    {
+      "id": "identity-page",
+      "category": "identity",
+      "status": "verified",
+      "text": "اسمنا المعلن على فيسبوك: Knowledge Center | Mansoura، وتصنيف الصفحة Education website.",
+      "sources": ["https://m.facebook.com/profile.php?id=100063929471823"]
     },
     {
       "id": "location-main",
       "category": "location",
       "status": "verified",
-      "text": "عنوان الفرع الرئيسي المعلن: شارع قناة السويس، المنصورة، أعلى كنتاكي.",
-      "sources": ["owner-provided project brief", "https://www.schoolandcollegelistings.com/EG/Mansoura/298504270611315/Knowledge-Center", "https://dakahlawy.com/directory/4800"]
+      "text": "عنوان فرعنا الرئيسي المعلن: شارع قناة السويس، المنصورة، فوق كنتاكي.",
+      "sources": ["https://m.facebook.com/profile.php?id=100063929471823"]
+    },
+    {
+      "id": "branches",
+      "category": "location",
+      "status": "verified",
+      "text": "الفرع المعلن في قناة السويس فوق كنتاكي، ومنشوراتنا بتذكر كمان فرع سبرباي (فرع علاء السويس، فوق مطعم قبلتك). حالة الفروع الحالية محتاجة تأكيد من الإدارة.",
+      "sources": ["https://m.facebook.com/profile.php?id=100063929471823", "https://www.schoolandcollegelistings.com/EG/Mansoura/298504270611315/Knowledge-Center"]
     },
     {
       "id": "phone-posts",
       "category": "contact",
       "status": "verified",
-      "text": "رقم التواصل المعلن في منشورات المركز: 01034273280 (واتساب أو اتصال).",
-      "sources": ["https://www.schoolandcollegelistings.com/EG/Mansoura/298504270611315/Knowledge-Center"]
+      "text": "رقم التواصل المعلن: 01034273280، متاح واتساب واتصال.",
+      "sources": ["https://m.facebook.com/profile.php?id=100063929471823"]
+    },
+    {
+      "id": "official-phone",
+      "category": "contact",
+      "status": "verified",
+      "text": "الرقم اللي بنعلنه هو 01034273280، ودليل عام بيذكر 01010889925. لو محتاج الرقم الرسمي المؤكد، أكده معانا قبل الحجز.",
+      "sources": ["https://m.facebook.com/profile.php?id=100063929471823", "https://dakahlawy.com/directory/4800"]
     },
     {
       "id": "subjects",
       "category": "subjects",
       "status": "verified",
-      "text": "المواد المعلنة تشمل: اللغة العربية، الرياضيات (Math)، العلوم (Science)، اللغة الإنجليزية، الفرنساوي، الدراسات الاجتماعية، واللغة الألمانية.",
-      "sources": ["https://www.schoolandcollegelistings.com/EG/Mansoura/298504270611315/Knowledge-Center"]
+      "text": "المواد اللي بنقدّمها حسب المعلن: العربي، الرياضيات (Math)، العلوم (Science)، الإنجليزي، الفرنساوي، الدراسات الاجتماعية، الألماني، وICT/البرمجة.",
+      "sources": ["https://m.facebook.com/profile.php?id=100063929471823", "https://www.schoolandcollegelistings.com/EG/Mansoura/298504270611315/Knowledge-Center"]
     },
     {
       "id": "stages",
       "category": "stages",
       "status": "verified",
-      "text": "المراحل المعلنة تشمل الابتدائي والإعدادي والثانوي، مع مجموعات للصف الأول والثاني والثالث الإعدادي، وأولى وتالتة ثانوي، ومجموعات البكالوريا.",
-      "sources": ["https://dakahlawy.com/directory/4800", "https://www.schoolandcollegelistings.com/EG/Mansoura/298504270611315/Knowledge-Center"]
+      "text": "بنستقبل طلاب الابتدائي والإعدادي والثانوي، وفيه مجموعات للصف الأول والتاني والتالت الإعدادي، وأولى وتالتة ثانوي، ومجموعات البكالوريا.",
+      "sources": ["https://m.facebook.com/profile.php?id=100063929471823", "https://www.schoolandcollegelistings.com/EG/Mansoura/298504270611315/Knowledge-Center"]
     },
     {
       "id": "service-description",
       "category": "services",
       "status": "verified",
-      "text": "وصف الخدمة المعلن: كورسات لجميع المواد للمراحل الابتدائية والإعدادية والثانوية، مع شرح مبسط ومراجعات ومتابعة واختبارات دورية.",
-      "sources": ["https://dakahlawy.com/directory/4800"]
+      "text": "بنقدّم كورسات وشرح ومراجعات ومتابعة واختبارات دورية، مع مراجعات شهرية زي مراجعات نوفمبر.",
+      "sources": ["https://www.schoolandcollegelistings.com/EG/Mansoura/298504270611315/Knowledge-Center"]
     },
     {
       "id": "teachers-public",
       "category": "teachers",
       "status": "verified",
-      "text": "من المحاضرين المعلنين في المنشورات: أ/ محمد عبد المعطي (رياضيات) و mit Lujain (لغة ألمانية). القائمة الكاملة غير مؤكدة.",
+      "text": "من المحاضرين المعلنين: أ/ محمد عبد المعطي (رياضيات)، mit Lujain ومستر أمير حمدي (ألماني)، مستر عبد الرحمن زكريا (ICT)، مستر خالد حجاج ومس نورا الأكشر (فرنساوي)، مستر حسام عطية (Math)، مستر إسلام يونس (Science)، أ/ محمود الخيال (دراسات اجتماعية)، ومهندس محمد هشام ومستر وليد المصري. القائمة الكاملة والمستمرة محتاجة تأكيد.",
       "sources": ["https://www.schoolandcollegelistings.com/EG/Mansoura/298504270611315/Knowledge-Center"]
     },
     {
       "id": "days",
       "category": "schedule",
       "status": "verified",
-      "text": "أيام العمل المعلنة: من السبت للخميس. المواعيد التفصيلية للحصص تُنشر على صفحة المركز وتتغير، ولا توجد مواعيد مؤكدة هنا.",
-      "sources": ["https://www.schoolandcollegelistings.com/EG/Mansoura/298504270611315/Knowledge-Center", "https://dakahlawy.com/directory/4800"]
+      "text": "أيام العمل المعلنة في دليل عام: السبت للخميس، لكن الساعات التفصيلية مش مؤكدة. للتأكد من مواعيد المجموعات الحالية كلّمنا على 01034273280.",
+      "sources": ["https://dakahlawy.com/directory/4800"]
+    },
+    {
+      "id": "group-schedules",
+      "category": "schedule",
+      "status": "verified",
+      "text": "جداول المجموعات بتتغير وبتتعلن على صفحتنا. لو محتاج جدول حالي، اسألنا على 01034273280.",
+      "sources": ["https://www.schoolandcollegelistings.com/EG/Mansoura/298504270611315/Knowledge-Center"]
+    },
+    {
+      "id": "prices",
+      "category": "pricing",
+      "status": "verified",
+      "text": "الأسعار والعروض مش منشورة عندنا حاليًا. أي سعر أو خصم بيتأكد من الإدارة قبل الحجز، ومش بنخترع أرقام.",
+      "sources": ["Owner trial setup 2026-12-16"]
+    },
+    {
+      "id": "payment",
+      "category": "pricing",
+      "status": "verified",
+      "text": "طرق الدفع والمقدمات المطلوبة محتاجة تأكيد من الإدارة. كلّمنا على 01034273280 قبل الدفع.",
+      "sources": ["Owner trial setup 2026-12-16"]
+    },
+    {
+      "id": "offers",
+      "category": "pricing",
+      "status": "verified",
+      "text": "مفيش عروض مؤكدة معلنة حاليًا؛ أي عرض بيعلن رسميًا على صفحتنا أو من الإدارة.",
+      "sources": ["Owner trial setup 2026-12-16"]
     },
     {
       "id": "registration-path",
       "category": "registration",
       "status": "verified",
-      "text": "التسجيل والاستفسار: التواصل واتساب أو اتصال على الأرقام المعلنة. لا يوجد نموذج تسجيل إلكتروني مؤكد.",
-      "sources": ["https://www.schoolandcollegelistings.com/EG/Mansoura/298504270611315/Knowledge-Center"]
+      "text": "للحجز والاستفسار: واتساب أو اتصال على 01034273280. مفيش نموذج تسجيل إلكتروني مؤكد.",
+      "sources": ["https://m.facebook.com/profile.php?id=100063929471823"]
+    },
+    {
+      "id": "registration-requirements",
+      "category": "registration",
+      "status": "verified",
+      "text": "متطلبات التسجيل والبيانات المطلوبة محتاجة تأكيد من الإدارة عند الحجز.",
+      "sources": ["Owner trial setup 2026-12-16"]
+    },
+    {
+      "id": "escalation",
+      "category": "support",
+      "status": "verified",
+      "text": "لو محتاج تصعيد إداري، ابدأ بالتواصل على 01034273280؛ جهة التصعيد المخصصة محتاجة تأكيد.",
+      "sources": ["Owner trial setup 2026-12-16"]
+    },
+    {
+      "id": "facebook-page",
+      "category": "identity",
+      "status": "verified",
+      "text": "صفحتنا المعلنة على فيسبوك: Knowledge Center | Mansoura على https://m.facebook.com/profile.php?id=100063929471823.",
+      "sources": ["https://m.facebook.com/profile.php?id=100063929471823"]
     },
     {
       "id": "assistant-identity",
       "category": "identity",
       "status": "verified",
-      "text": "المساعد اسمه ميزان ويمثل سنتر نولدج: بيتكلم مصري افتراضيًا ويدعم الإنجليزي عند الطلب، ومش موظف بشري.",
+      "text": "أنا ميزان، المساعد الصوتي اللي بيمثل سنتر نولدج: بتكلم مصري افتراضيًا وبدعم الإنجليزي عند الطلب، وأنا مساعد ذكي مش موظف بشري.",
       "sources": ["Mizan platform identity (src/lib/mizan-persona.ts)"]
     },
     {
@@ -112,15 +182,15 @@
     }
   ],
   "pending_owner_confirmation": [
-    { "field": "opening_hours", "reason": "لم تُنشر ساعات العمل التفصيلية؛ المعلن أيام السبت للخميس فقط." },
+    { "field": "opening_hours", "reason": "لم تُنشر ساعات العمل التفصيلية؛ المعلن أيام السبت للخميس فقط في دليل عام." },
     { "field": "prices", "reason": "لا أسعار منشورة في المصادر المتاحة؛ يجب ألا يخمّنها المساعد." },
     { "field": "payment_arrangements", "reason": "طرق الدفع والمقدمات غير معلنة." },
     { "field": "group_schedules", "reason": "جداول المجموعات تتغير وتُنشر على فيسبوك؛ يلزم جدول معتمد." },
     { "field": "offers", "reason": "لا عروض مؤكدة." },
     { "field": "teachers_full_list", "reason": "أسماء مؤكدة قليلة فقط؛ القائمة الكاملة تحتاج تأكيدًا." },
-    { "field": "official_phone", "reason": "رقم المنشورات 01034273280 مقابل 01010889925 في دليل عام؛ يجب تأكيد الرقم الرسمي." },
-    { "field": "branches", "reason": "منشور عام يذكر فرع سبرباي (أعلى مطعم قبلتك)؛ حالة الفروع غير مؤكدة." },
-    { "field": "official_facebook", "reason": "الرابط المقدم من المالك لم يُمكن فتحه آليًا؛ يلزم تأكيد أنه الصفحة الرسمية." },
+    { "field": "official_phone", "reason": "رقم الصفحة 01034273280 مقابل 01010889925 في دليل عام؛ يجب تأكيد الرقم الرسمي." },
+    { "field": "branches", "reason": "منشورات تذكر فرع سبرباي (أعلى مطعم قبلتك)؛ حالة الفروع غير مؤكدة." },
+    { "field": "official_facebook", "reason": "الصفحة المقدمة هي Knowledge Center | Mansoura؛ يلزم تأكيد أنها الرسمية." },
     { "field": "management_escalation", "reason": "من يستقبل الشكاوى والتصعيد ورقمه غير معروف." },
     { "field": "registration_requirements", "reason": "البيانات المطلوبة للتسجيل والاحتفاظ بالمكان غير مؤكدة." },
     { "field": "crm_authorization", "reason": "ربط Zoho CRM يحتاج موافقة المالك وصلاحيات المنصة." }
