@@ -13,6 +13,7 @@ export type IntegrationAuthKind =
   | 'oauth2_refresh'
   | 'access_token'
   | 'smtp_password'
+  | 'platform_env'
   | 'bot_token'
   | 'meta_page_token'
   | 'platform_api_key'
@@ -22,9 +23,10 @@ export type IntegrationCategory =
   | 'crm' | 'support' | 'bookings' | 'finance' | 'mail'
   | 'files' | 'code' | 'messaging' | 'social' | 'automation';
 
-export type IntegrationState = 'configured' | 'unavailable';
+export type IntegrationState = 'configured' | 'unavailable' | 'unverified';
 export type OperationAccess = 'read' | 'write';
 export type RetryPolicy = 'read_safe' | 'provider_idempotent' | 'no_auto_retry';
+export type IntegrationStorage = 'existing' | 'integration_connections';
 
 export interface IntegrationOperationDefinition {
   id: string;
@@ -43,6 +45,9 @@ export interface IntegrationProviderDefinition {
   auth: IntegrationAuthKind;
   /** Where provider authentication lives, separate from tenant identity. */
   authOwner: 'platform_env' | 'tenant_connection' | 'existing_provider_table';
+  /** True only when this integration API can save, verify and disconnect it. */
+  manageable: boolean;
+  storage: IntegrationStorage;
   scopes: readonly string[];
   operations: readonly IntegrationOperationDefinition[];
   /** Provider-specific setup note shown in API/docs; never a credential. */
@@ -54,6 +59,8 @@ export interface IntegrationStatus {
   label: string;
   category: IntegrationCategory;
   auth: IntegrationAuthKind;
+  authOwner: IntegrationProviderDefinition['authOwner'];
+  manageable: boolean;
   state: IntegrationState;
   configured: boolean;
   verified: boolean;
@@ -75,7 +82,7 @@ export interface IntegrationOperationResult<T = unknown> {
   ok: boolean;
   provider: IntegrationProviderId;
   operation: string;
-  status: 'confirmed' | 'pending' | 'failed';
+  status: 'confirmed' | 'pending' | 'failed' | 'uncertain';
   data?: T;
   receipt?: IntegrationReceipt;
   error?: { code: string; retryable: boolean };

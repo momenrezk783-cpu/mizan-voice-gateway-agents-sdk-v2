@@ -2,6 +2,7 @@ import type { BrowserNodeEnv } from "./browser-node";
 import type { OutboundEnv } from "./owner-outbound";
 import { businessSkillAvailable, businessSkillLabels } from "./business-skills";
 import { customerChannelStatus, customerInboxEnabled, type CustomerChannelAccessEnv, type TenantSubscriptionAccess } from "./customer-messaging/access";
+import { mailProviderConfigured } from "./integrations/status";
 
 export type OwnerRole = "platform_owner" | "tenant_admin" | "employee" | "public_customer";
 export type CapabilityStatus = "implemented" | "configured" | "authorized" | "operational" | "unavailable" | "unverified";
@@ -19,6 +20,20 @@ export interface CapabilityEnv extends CustomerChannelAccessEnv, OutboundEnv, Br
   WHATSAPP_ACCESS_TOKEN?: string;
   WHATSAPP_VERIFY_TOKEN?: string;
   META_APP_SECRET?: string;
+  ENVIRONMENT?: string;
+  ZOHO_SMTP_HOST?: string;
+  ZOHO_SMTP_PORT?: string;
+  ZOHO_SMTP_USER?: string;
+  ZOHO_SMTP_PASSWORD?: string;
+  ZOHO_MAIL_FROM?: string;
+  ZOHO_MAIL_TRANSPORT?: string;
+  ZOHO_MAIL_API_REGION?: string;
+  ZOHO_MAIL_API_CLIENT_ID?: string;
+  ZOHO_MAIL_API_CLIENT_SECRET?: string;
+  ZOHO_MAIL_API_REFRESH_TOKEN?: string;
+  ZOHO_MAIL_API_TEST_RECIPIENT?: string;
+  MIZAN_BUSINESS_MAIL_ENABLED?: string;
+  COMPOSIO_API_KEY?: string;
 }
 
 const catalog: Array<[string, string, string, string]> = [
@@ -39,6 +54,10 @@ const catalog: Array<[string, string, string, string]> = [
   ["zoho_billing", "Zoho Billing", "integration", "مسؤول المنصة يدير الربط؛ أي إجراء مالي يحتاج تفويضًا وإيصالًا."],
   ["zoho_books", "Zoho Books", "integration", "مسؤول المنصة يحدد المنظمة والصلاحيات ويختبر الاتصال."],
   ["zoho_mail", "Zoho Mail", "integration", "مسؤول المنصة يهيئ البريد؛ الإرسال يحتاج تفويضًا."],
+  ["google_drive", "Google Drive", "integration", "اربط حساب Google بصلاحية قراءة البيانات الوصفية فقط."],
+  ["google_sheets", "Google Sheets", "integration", "اربط حساب Google بصلاحية قراءة الجداول فقط."],
+  ["github", "GitHub", "integration", "أضف رمز وصول للقراءة فقط للمستودعات والمشكلات."],
+  ["composio", "Composio", "integration", "اضبط مفتاح المنصة وقائمة الأدوات المسموحة وحساب الاتصال."],
 ];
 
 export function canUseCapability(role: OwnerRole, permission: string): boolean {
@@ -60,6 +79,11 @@ export async function discoverCapabilities(env: CapabilityEnv, slug: string, rol
       WHERE g.tenant_slug=? AND u.role IN ('clinic_admin','super_admin')
       AND (?='dashboard' AND u.id=? OR ?='telegram' AND g.chat_id=?) LIMIT 1`)
       .bind(slug, channel, sender, channel, sender).first()),
+    Promise.resolve().then(() => env.DB.prepare(`SELECT provider,state,account_label,verified_at,
+      secret_enc IS NOT NULL AND length(secret_enc)>0 AS has_credential
+      FROM integration_connections WHERE tenant_slug=? AND state<>'disabled'`).bind(slug).all<{
+        provider: string; state: string; account_label: string | null; verified_at: number | null; has_credential: number;
+      }>()),
   ]) : [];
   const zoho = settings[0]?.status === "fulfilled" ? settings[0].value.results : null;
   const calendar = settings[1]?.status === "fulfilled" ? settings[1].value : undefined;
@@ -67,6 +91,10 @@ export async function discoverCapabilities(env: CapabilityEnv, slug: string, rol
   const metaPage = settings[3]?.status === "fulfilled" ? settings[3].value : undefined;
   const customerChannels = settings[4]?.status === "fulfilled" ? settings[4].value : undefined;
   const telegramGrant = settings[5]?.status === "fulfilled" ? settings[5].value : undefined;
+  const integrationConnections = settings[6]?.status === "fulfilled" ? settings[6].value.results : null;
+  const newIntegrationIds = ["zoho_books", "google_drive", "google_sheets", "github", "instagram", "composio"];
+  const integrationRow = (id: string) => integrationConnections?.find(row => row.provider === id
+    && row.has_credential === 1 && (id !== "composio" || !!env.COMPOSIO_API_KEY));
   const inboxAvailable = privileged && customerInboxEnabled(env);
   const primaryTelegramConfigured = !!(telegram && env.TELEGRAM_BOT_TOKEN && (env.TELEGRAM_WEBHOOK_SECRET || env.TELEGRAM_VERIFY_TOKEN));
   const legacyWhatsAppConfigured = !!(env.COMPANY_OPERATIONS === "enabled" && env.WHATSAPP_TENANT === slug && env.WHATSAPP_PHONE_ID &&
@@ -99,7 +127,10 @@ export async function discoverCapabilities(env: CapabilityEnv, slug: string, rol
       status = env.COMPANY_OPERATIONS !== "enabled" ? "unavailable" : metaPage === undefined ? "unverified" : metaPage ? "configured" : "unavailable";
     else if (id === "whatsapp" && privileged)
       status = inboxLinked || legacyWhatsAppConfigured ? "configured" : !customerChannels ? "unverified" : "unavailable";
-    else if (["zoho_books", "zoho_mail", "instagram"].includes(id)) status = "unavailable";
+    else if (newIntegrationIds.includes(id) && privileged)
+      status = integrationConnections == null ? "unverified" : integrationRow(id) ? "configured" : "unavailable";
+    else if (id === "zoho_mail" && privileged)
+      status = mailProviderConfigured(env) ? "configured" : "unavailable";
     else if (permission === "integration" || id === "voice_calls") status = "unverified";
     return { id, label, permission, setup, visibleToActor, status,
       ...(inbox && { customerInbox: inbox }),
@@ -107,6 +138,14 @@ export async function discoverCapabilities(env: CapabilityEnv, slug: string, rol
       ...(privileged && id === "whatsapp" && { legacyWhatsApp: legacyWhatsAppConfigured ? "configured" : "unavailable" }),
       ...(privileged && id === "facebook" && { publishingConnection: metaPage === undefined ? "unknown" : metaPage ? "configured" : "unavailable", publishingEnabled: env.COMPANY_OPERATIONS === "enabled", supportPublish: false, voicePublish: false }),
       ...(privileged && id === "zoho_mail" && { tenantMailSend: false }),
+      ...(privileged && newIntegrationIds.includes(id) && integrationRow(id) && {
+        integrationConnection: {
+          state: integrationRow(id)?.state ?? "configured",
+          verified: integrationRow(id)?.state === "verified",
+          accountLabel: integrationRow(id)?.account_label ?? null,
+          verifiedAt: integrationRow(id)?.verified_at ?? null,
+        },
+      }),
       ...(privileged && id === "voice_calls" && { subscriptionPolicyAllowsUse: subscription.customerMessagingAllowed }),
     };
   });
