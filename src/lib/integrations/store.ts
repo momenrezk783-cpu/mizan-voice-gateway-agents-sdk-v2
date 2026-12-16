@@ -100,8 +100,12 @@ async function encryptCredentials(
   return encryptPII(payload, { CONTACT_ENC_KEY: encryptKey(env) });
 }
 
-function stripCachedTokens(credentials: Record<string, unknown>): Record<string, unknown> {
+function stripCachedTokens(credentials: Record<string, unknown>, authKind: string): Record<string, unknown> {
   const copy = { ...credentials };
+  // Only OAuth refresh connections cache short-lived access tokens. Other auth
+  // kinds (for example Instagram page tokens) may legitimately use the same key
+  // as their durable credential and must keep it.
+  if (authKind !== 'oauth2_refresh' && authKind !== 'zoho_oauth_refresh') return copy;
   delete copy.access_token;
   delete copy.expires_at;
   delete copy.granted_scopes;
@@ -130,10 +134,10 @@ export async function saveConnection(
   ).bind(slug, input.provider).first<StoredConnection>();
   let credentials: Record<string, unknown> | null = null;
   if (input.credentials !== undefined) {
-    credentials = stripCachedTokens(input.credentials);
+    credentials = stripCachedTokens(input.credentials, input.authKind);
   } else if (existing && existing.state !== 'disabled' && existing.secret_enc) {
     if (existing.auth_kind !== input.authKind) throw new IntegrationError('credentials_required', 400);
-    credentials = stripCachedTokens(await loadCredentials(env, existing));
+    credentials = stripCachedTokens(await loadCredentials(env, existing), existing.auth_kind);
   }
   const secretEnc = credentials ? await encryptCredentials(env, slug, input.provider, credentials) : null;
   const revision = crypto.randomUUID();

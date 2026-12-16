@@ -43,6 +43,17 @@ test('connection credentials are encrypted and bound to tenant and provider', as
   await assert.rejects(() => store.loadCredentials(env(d1), copied), err => err.code === 'credential_scope_mismatch');
 });
 
+test('non-OAuth durable credentials named access_token are preserved', async () => {
+  const d1 = db();
+  const saved = await store.saveConnection(env(d1), TENANT_A, {
+    provider: 'instagram', accountId: 'instagram-grant-1', accountLabel: 'IG',
+    authKind: 'meta_page_token', config: {}, credentials: {access_token: 'IGQVJdurable-page-token-123456'},
+    scopes: ['instagram_business_basic'],
+  });
+  const credentials = await store.loadCredentials(env(d1), saved);
+  assert.deepEqual(credentials, {access_token: 'IGQVJdurable-page-token-123456'});
+});
+
 test('one provider account cannot be attached to two tenants', async () => {
   const d1 = db();
   const base = {provider: 'github', authKind: 'access_token', config: {}, credentials: {token: 'github_pat_example_example12345'}, scopes: ['metadata:read']};

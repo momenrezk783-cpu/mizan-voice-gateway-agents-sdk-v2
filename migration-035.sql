@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS integration_connections (
   provider TEXT NOT NULL CHECK(provider IN ('zoho_books','google_drive','google_sheets','github','instagram','composio')),
   account_id TEXT,
   account_label TEXT,
-  auth_kind TEXT NOT NULL CHECK(auth_kind IN ('oauth2_refresh','access_token','meta_page_token','connected_account')),
+  auth_kind TEXT NOT NULL CHECK(auth_kind IN ('zoho_oauth_refresh','oauth2_refresh','access_token','meta_page_token','connected_account')),
   config_json TEXT NOT NULL DEFAULT '{}',
   secret_enc TEXT,
   scopes_json TEXT NOT NULL DEFAULT '[]',

@@ -10,7 +10,7 @@ const DEFAULT_MAX_BYTES = 256 * 1024;
 const DEFAULT_RETRY_DELAY_MS = 150;
 const MAX_RESPONSE_BYTES = 1024 * 1024;
 
-export interface ProviderRequestOptions extends Omit<RequestInit, 'redirect' | 'signal'> {
+export interface ProviderRequestOptions extends Omit<RequestInit, 'redirect' | 'signal' | 'fetcher'> {
   timeoutMs?: number;
   maxBytes?: number;
   retry?: RetryPolicy;
@@ -61,7 +61,7 @@ async function readBoundedJson(response: Response, maxBytes: number): Promise<un
     offset += part.byteLength;
   }
   try {
-    return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(merged));
+    return JSON.parse(new TextDecoder('utf-8', { fatal: true, ignoreBOM: false }).decode(merged));
   } catch {
     throw new IntegrationError('provider_invalid_response', 502, false);
   }
@@ -96,7 +96,7 @@ export async function providerJson<T = unknown>(url: string, options: ProviderRe
 
   const init: RequestInit = {
     method,
-    headers: options.headers,
+    headers: options.headers === undefined ? undefined : new Headers(options.headers),
     body: options.body,
     cache: options.cache,
   };
@@ -113,7 +113,7 @@ export async function providerJson<T = unknown>(url: string, options: ProviderRe
     try {
       const attemptPromise = (async () => {
         const response = await fetcher(parsed.toString(), { ...init, redirect: 'manual', signal: controller.signal });
-        if (response.type === 'opaqueredirect' || (response.status >= 300 && response.status < 400)) {
+        if ((response.type as string) === 'opaqueredirect' || (response.status >= 300 && response.status < 400)) {
           cancelBody(response);
           throw new IntegrationError('provider_redirect_blocked', 502, false);
         }

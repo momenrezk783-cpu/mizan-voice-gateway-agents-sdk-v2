@@ -53,7 +53,7 @@ async function safe<T>(promise: Promise<T>, fallback: T | undefined): Promise<T 
   try { return await promise; } catch { return fallback; }
 }
 
-function baseStatus(definition: IntegrationProviderDefinition, patch: Partial<IntegrationStatus>): IntegrationStatus {
+function baseStatus(definition: IntegrationProviderDefinition, patch: Partial<IntegrationStatus> = {}): IntegrationStatus {
   return {
     provider: definition.id,
     label: definition.label,
