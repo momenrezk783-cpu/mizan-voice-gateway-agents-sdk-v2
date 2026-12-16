@@ -21,7 +21,8 @@ import { createZohoMailApiMailer, type ZohoMailApiEnv } from "./lib/mail/zoho-ap
 // ============================================================================
 
 import { MizanVoiceAgent, routeAgentRequest, type BackgroundMessage } from "./agent";
-import { resolveTenant, resolveTenantByDomain, getTenantKnowledge, invalidateTenantCache, invalidateGlobalCache, DEFAULT_MIZAN_VOICE_ID } from "./lib/tenant";
+import { resolveTenant, resolveTenantByDomain, getTenantKnowledge, invalidateTenantCache, invalidateGlobalCache } from "./lib/tenant";
+import { createTenant, knowledgeStatement } from "./lib/tenant-creation";
 import { getSessionUser, createSessionResponse, clearSessionCookie, canAccessTenant, hashPassword, verifyPassword } from "./lib/auth";
 import { ensureSupportSchema, listSupportMessages, addSupportMessage, ensureChatSchema, listChatMessages, addChatMessage, chatDailyCount, listSupportThreads, validateSupportBody, generateSupportReply } from "./lib/support";
 import { confirmOutbound, type OutboundEnv } from "./lib/owner-outbound";
@@ -853,10 +854,8 @@ async function portalApi(request: Request, env: Env, url: URL, ctx: ExecutionCon
       return json({ error: "Invalid knowledge entry" }, 400);
     }
     const id = crypto.randomUUID();
-    await env.DB.prepare(
-      `INSERT INTO tenant_knowledge (id, tenant_slug, category, faq_text, updated_at)
-       VALUES (?, ?, ?, ?, unixepoch())`
-    ).bind(id, slug, category || "general", faq_text).run();
+    const statement = knowledgeStatement(id, slug, category || "general", faq_text);
+    await env.DB.prepare(statement.sql).bind(...statement.args).run();
     await invalidateTenantCache(slug, null, env);
     return json({ ok: true, id }, 201);
   }
@@ -1206,18 +1205,12 @@ async function adminApi(request: Request, env: Env, url: URL): Promise<Response>
       industry:text(64,1),domain,plan_tier:oneOf("pilot_14d","production_pbx"),max_concurrent_sessions:integer(1,100),
       theme_color:v=>typeof v === "string" && /^#[0-9a-f]{6}$/iu.test(v),logo_url:logo,system_prompt:text(8000),
       voice_id:v=>typeof v === "string" && /^[A-Za-z0-9_-]{8,128}$/u.test(v)});
-    const tenantId = `c_${body.slug}`;
-    // D1 batch is transactional: avoid an orphan tenant if voice config insertion fails.
-    await env.DB.batch([
-      env.DB.prepare(`INSERT INTO tenants (id, slug, name, industry, domain, plan_tier, max_concurrent_sessions, theme_color, logo_url)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(
-        tenantId, body.slug, body.name, body.industry ?? "general", body.domain ?? null,
-        body.plan_tier ?? "pilot_14d", body.max_concurrent_sessions ?? 1,
-        body.theme_color ?? "#1BA6B8", body.logo_url ?? null
-      ),
-      env.DB.prepare(`INSERT INTO tenant_voice_config (tenant_slug, system_prompt, tenant_customization, voice_id)
-        VALUES (?, ?, ?, ?)`).bind(body.slug, body.system_prompt, body.system_prompt, body.voice_id ?? DEFAULT_MIZAN_VOICE_ID)
-    ]);
+    const tenantId = await createTenant(env.DB, {
+      slug: body.slug, name: body.name, industry: body.industry ?? "general", domain: body.domain ?? null,
+      plan_tier: body.plan_tier ?? "pilot_14d", max_concurrent_sessions: body.max_concurrent_sessions ?? 1,
+      theme_color: body.theme_color ?? "#1BA6B8", logo_url: body.logo_url ?? null,
+      system_prompt: body.system_prompt, voice_id: body.voice_id,
+    });
 
     return json({ ok: true, tenantId }, 201);
   }

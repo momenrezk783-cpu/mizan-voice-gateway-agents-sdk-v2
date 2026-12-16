@@ -64,9 +64,18 @@ English is fully supported.
 ## 3. Provisioning
 
 The existing platform path is the admin tenant API over `tenants`,
-`tenant_voice_config` and `tenant_knowledge`. This mission adds a reusable,
-idempotent provisioning capability (`src/lib/tenant-provisioning.ts` +
-`scripts/provision-tenant.mjs`) that writes exactly those rows.
+`tenant_voice_config` and `tenant_knowledge`. The tenant and voice rows are
+built by `src/lib/tenant-creation.ts`, which the admin API, the client
+knowledge API and the profile provisioning CLI (`src/lib/tenant-provisioning.ts`
++ `scripts/provision-tenant.mjs`) all call. There is no second tenant model and
+no Knowledge-Center-specific SQL: provisioning is the normal creation path plus
+idempotent knowledge import.
+
+The earlier revision of this work duplicated the insert statements inside the
+provisioning module instead of reusing the approved path; that copy omitted
+`tenant_voice_config.voice_id` and used a different conflict policy. The
+duplicate is removed: the admin API is now the shared implementation, and the
+acceptance test compares a normally-created tenant with the center's rows.
 
 Isolated run (SQLite development database, real schema and all migrations):
 
@@ -148,7 +157,10 @@ CLI run above. No model or voice provider was available in this environment.
 Additional verified properties: the center's knowledge is not visible to
 `mizan-hq` or `alpha` (and theirs is not visible to it) in both the prompt
 loader and the tenant-scoped search; the assistant's account block contains only
-the center's facts; provisioning never writes a tenant prompt override.
+the center's facts; provisioning never writes a tenant prompt override. A tenant
+created through the normal path has the same tenant and voice columns
+(including `voice_id`) as the center and appears in the same tenant list;
+provisioning reruns preserve an owner-edited voice configuration.
 
 Recorded results on branch `feat/knowledge-center-mansoura-tenant` (from
 `main`): `npm test` → **197 tests, 194 pass, 3 skipped, 0 fail**;

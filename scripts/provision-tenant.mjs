@@ -69,6 +69,18 @@ if (sqlitePath) {
         async run() { const result = statement().run(...bound); return {meta: {changes: result.changes}}; },
       };
     },
+    async batch(statements) {
+      db.exec('BEGIN');
+      try {
+        const results = [];
+        for (const statement of statements) results.push(await statement.run());
+        db.exec('COMMIT');
+        return results;
+      } catch (error) {
+        db.exec('ROLLBACK');
+        throw error;
+      }
+    },
   };
   const report = await provisionTenant(d1, profile);
   console.log(JSON.stringify(report, null, 2));

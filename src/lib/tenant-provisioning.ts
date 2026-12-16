@@ -1,8 +1,9 @@
 /**
  * Reusable tenant provisioning for the existing Mizan platform.
  *
- * This is not a new application or runtime. It writes the same rows the admin
- * tenant API writes (tenants, tenant_voice_config, tenant_knowledge) and never
+ * This is not a new application or runtime. The tenant and voice rows come
+ * from the same builders the admin tenant API uses (`tenant-creation.ts`), and
+ * knowledge uses the same statement as the client knowledge API. It never
  * touches Mizan's global identity or another tenant's rows. It is idempotent:
  * a rerun creates nothing twice and preserves owner edits.
  *
@@ -10,6 +11,14 @@
  * "pending_owner_confirmation" stay in the profile file so the assistant can
  * never state them as facts.
  */
+import {
+  createTenant, knowledgeStatement, tenantCreationStatements, tenantRowId,
+  type SqlStatement, type TenantCreationInput,
+} from './tenant-creation';
+
+export { tenantRowId };
+export type { SqlStatement };
+
 export const TENANT_PROFILE_CONTRACT = "mizan.tenant-profile.v1" as const;
 export const TENANT_SLUG = /^[a-z0-9][a-z0-9-]{1,62}$/u;
 const KNOWLEDGE_ID = /^[a-z0-9][a-z0-9_-]{1,60}$/u;
@@ -107,40 +116,30 @@ export function parseTenantProfile(raw: unknown): TenantProfile {
   };
 }
 
-export interface SqlStatement { sql: string; args: (string | number | null)[] }
-
-export const tenantRowId = (slug: string) => `c_${slug}`;
 export const knowledgeRowId = (slug: string, entryId: string) => `kc-${slug}-${entryId}`;
+
+/** The profile mapped onto the canonical creation input. No prompt override. */
+export function profileTenantInput(profile: TenantProfile): TenantCreationInput {
+  return {
+    slug: profile.slug, name: profile.name, industry: profile.industry, domain: profile.domain,
+    status: profile.status, plan_tier: profile.plan_tier,
+    max_concurrent_sessions: profile.max_concurrent_sessions,
+    theme_color: profile.theme_color, logo_url: profile.logo_url, system_prompt: '',
+  };
+}
 
 /**
  * The exact statements this provisioning performs. Shared by the D1 path and
- * the CLI so there is one source of truth. Existing tenants are updated only
- * in non-destructive fields; existing voice config and knowledge are kept.
+ * the CLI so there is one source of truth, and built from the same functions
+ * as the admin tenant API and the client knowledge API.
  */
 export function provisionTenantStatements(profile: TenantProfile): SqlStatement[] {
-  const statements: SqlStatement[] = [
-    {
-      sql: `INSERT INTO tenants (id, slug, name, industry, domain, status, plan_tier, max_concurrent_sessions, theme_color, logo_url)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        ON CONFLICT(slug) DO UPDATE SET name = excluded.name, industry = excluded.industry, updated_at = unixepoch()`,
-      args: [tenantRowId(profile.slug), profile.slug, profile.name, profile.industry, profile.domain,
-        profile.status, profile.plan_tier, profile.max_concurrent_sessions, profile.theme_color, profile.logo_url],
-    },
-    {
-      // Legacy compatibility row only: an empty prompt means no tenant prompt
-      // override. Mizan's identity stays in code.
-      sql: `INSERT INTO tenant_voice_config (tenant_slug, system_prompt, tenant_customization)
-        VALUES (?, '', '') ON CONFLICT(tenant_slug) DO NOTHING`,
-      args: [profile.slug],
-    },
-  ];
+  const statements = tenantCreationStatements(profileTenantInput(profile), {idempotent: true});
   for (const entry of profile.knowledge) {
     if (entry.status !== "verified") continue;
-    statements.push({
-      sql: `INSERT OR IGNORE INTO tenant_knowledge (id, tenant_slug, category, faq_text, updated_at)
-        VALUES (?, ?, ?, ?, unixepoch())`,
-      args: [knowledgeRowId(profile.slug, entry.id), profile.slug, entry.category, entry.text],
-    });
+    statements.push(knowledgeStatement(
+      knowledgeRowId(profile.slug, entry.id), profile.slug, entry.category, entry.text, {idempotent: true},
+    ));
   }
   return statements;
 }
@@ -183,7 +182,12 @@ export async function provisionTenant(db: D1Database, profile: TenantProfile): P
     for (const row of rows.results) knowledgeBefore.set(row.id, row.faq_text);
   } catch { /* Pre-migration database: the statements below create what they can. */ }
 
-  for (const statement of provisionTenantStatements(profile)) {
+  await createTenant(db, profileTenantInput(profile), {idempotent: true});
+  for (const entry of profile.knowledge) {
+    if (entry.status !== "verified") continue;
+    const statement = knowledgeStatement(
+      knowledgeRowId(profile.slug, entry.id), profile.slug, entry.category, entry.text, {idempotent: true},
+    );
     await db.prepare(statement.sql).bind(...statement.args).run();
   }
 

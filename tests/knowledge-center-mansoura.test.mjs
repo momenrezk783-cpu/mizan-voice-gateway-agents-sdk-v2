@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import {parseTenantProfile, provisionTenant, provisionTenantStatements, statementsToSql, TenantProfileError} from '../src/lib/tenant-provisioning.ts';
+import {createTenant, tenantCreationStatements} from '../src/lib/tenant-creation.ts';
 import {getTenantKnowledge} from '../src/lib/tenant.ts';
 import {renderAccountBlock} from '../src/lib/mizan-persona.ts';
 import {searchTenantKnowledge} from '../src/lib/company-tools.ts';
@@ -75,6 +76,35 @@ const centerKnowledge = () => db.prepare('SELECT id,faq_text FROM tenant_knowled
 assert.equal(centerKnowledge().length, verified.length);
 assert.ok(centerKnowledge().every(row => row.id.startsWith('kc-knowledge-center-mansoura-')));
 
+// The provisioning path is the normal tenant creation path, not a parallel one:
+// the same statements the admin API builds (including voice_id) create the center.
+const canonicalInput = {
+  slug: profile.slug, name: profile.name, industry: profile.industry, domain: profile.domain,
+  status: profile.status, plan_tier: profile.plan_tier, max_concurrent_sessions: profile.max_concurrent_sessions,
+  theme_color: profile.theme_color, logo_url: profile.logo_url, system_prompt: '',
+};
+assert.deepEqual(provisionTenantStatements(profile).slice(0, 2), tenantCreationStatements(canonicalInput, {idempotent: true}));
+
+// A tenant created the usual way has the same structure and behaves the same.
+await createTenant(d1, {slug: 'ordinary-business', name: 'Ordinary Business', industry: 'general', system_prompt: ''});
+const tenantColumns = 'status, plan_tier, max_concurrent_sessions, theme_color';
+assert.deepEqual(
+  {...db.prepare(`SELECT ${tenantColumns} FROM tenants WHERE slug = ?`).get(profile.slug)},
+  {...db.prepare(`SELECT ${tenantColumns} FROM tenants WHERE slug = ?`).get('ordinary-business')},
+);
+const voiceColumns = 'system_prompt, tenant_customization, voice_id, allow_medical_advice, ttl_seconds';
+assert.deepEqual(
+  {...db.prepare(`SELECT ${voiceColumns} FROM tenant_voice_config WHERE tenant_slug = ?`).get(profile.slug)},
+  {...db.prepare(`SELECT ${voiceColumns} FROM tenant_voice_config WHERE tenant_slug = ?`).get('ordinary-business')},
+);
+const listed = db.prepare('SELECT slug FROM tenants ORDER BY created_at DESC').all().map(row => row.slug);
+assert.ok(listed.includes(profile.slug) && listed.includes('ordinary-business'), 'both tenants appear in the same list');
+
+// Idempotent creation keeps an owner-edited voice configuration.
+db.prepare('UPDATE tenant_voice_config SET voice_id = ? WHERE tenant_slug = ?').run('ownerVoice123456', profile.slug);
+await createTenant(d1, canonicalInput, {idempotent: true});
+assert.equal(db.prepare('SELECT voice_id FROM tenant_voice_config WHERE tenant_slug = ?').get(profile.slug).voice_id, 'ownerVoice123456');
+
 // Rerun imports nothing twice and keeps everything.
 const again = await provisionTenant(d1, profile);
 assert.equal(again.tenant, 'existing');
@@ -113,7 +143,7 @@ assert.equal(await asks('ميعاد مجموعة الصف الثالث'), 0, 'no
 // The same statements drive the SQL-script path used by the CLI.
 const script = statementsToSql(provisionTenantStatements(profile));
 assert.match(script, /INSERT INTO tenants/u);
-assert.match(script, /ON CONFLICT\(slug\) DO UPDATE/u);
+assert.match(script, /ON CONFLICT\(slug\) DO NOTHING/u);
 assert.match(script, /INSERT OR IGNORE INTO tenant_knowledge/u);
 assert.equal((script.match(/INSERT OR IGNORE INTO tenant_knowledge/gu) ?? []).length, verified.length);
 
