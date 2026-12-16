@@ -1010,6 +1010,12 @@ export class MizanVoiceAgent extends Agent<Env> {
               messages,
               temperature,
               reasoning: llmProvider === "workers-ai" && model === DEEPSEEK_VOICE_MODEL && (!actionSpec?.action || this.contactDeclined) ? "none" as const : undefined,
+              // Gemma on Workers AI enables hidden reasoning by default and can spend
+              // hundreds of tokens before the first spoken sentence. The chat template
+              // switch keeps the visible answer while removing that wait.
+              providerOptions: llmProvider === "workers-ai" && /gemma/iu.test(model)
+                ? { cloudflare: { chatTemplateKwargs: { enable_thinking: false } } }
+                : undefined,
               abortSignal: signal,
               maxRetries: 0
             };
