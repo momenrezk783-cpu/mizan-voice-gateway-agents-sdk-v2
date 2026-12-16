@@ -143,6 +143,7 @@ const definitions: IntegrationProviderDefinition[] = [
     authOwner: 'existing_provider_table', manageable: false, storage: 'existing',
     scopes: ['pages_manage_posts', 'pages_read_engagement'],
     operations: [
+      op('page.get', 'Verify the connected Page token and read Page identity fields during setup.', 'read', ['pages_read_engagement'], 'read_safe', ['page_id']),
       op('page.post.publish', 'Publish an approved content task to the connected Facebook Page.', 'write', ['pages_manage_posts'], 'no_auto_retry', ['page_id', 'message']),
     ],
     setup: 'Connect a Page access token in the existing company page settings; publishing stays gated by COMPANY_OPERATIONS.',
