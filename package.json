@@ -25,6 +25,7 @@
     "eval:gradium:ar": "node --import ./tests/ts-register.mjs scripts/eval-gradium-arabic.mjs",
     "test:widget": "node --import ./tests/ts-register.mjs --test tests/widget-script.test.mjs",
     "test:central": "node --import ./tests/ts-register.mjs --test tests/central-auth.test.mjs",
+    "test:crm": "node --import ./tests/ts-register.mjs --test tests/crm-operations.test.mjs",
     "test": "node --import ./tests/ts-register.mjs --test \"tests/*.test.mjs\""
   },
   "dependencies": {
