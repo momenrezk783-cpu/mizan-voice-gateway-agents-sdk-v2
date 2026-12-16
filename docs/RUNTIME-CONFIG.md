@@ -108,6 +108,19 @@ configuration).
 | `ZOHO_BUSINESS_MAIL_CLIENT_ID`, `ZOHO_BUSINESS_MAIL_CLIENT_SECRET`, `ZOHO_BUSINESS_MAIL_REFRESH_TOKEN`, `ZOHO_BUSINESS_MAIL_FROM`, `ZOHO_BUSINESS_MAIL_REGION`, `MIZAN_BUSINESS_MAIL_ENABLED` | optional | owner business mail (requires production + `enabled`) |
 | `ZOHO_MAIL_API_TEST_RECIPIENT` | preview/dev | Zoho Mail API test recipient |
 
+### External integrations
+
+| Name | State | Purpose |
+| --- | --- | --- |
+| `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` | optional secrets | Fallback Google OAuth app for Drive/Sheets tenant connections |
+| `COMPOSIO_API_KEY` | optional secret | Composio platform API key; tenant connected account ids are stored encrypted in D1 |
+| `COMPOSIO_ALLOWED_TOOLS` | optional | Comma-separated allowlist of Composio tool slugs allowed for `tool.execute` |
+
+Provider connection data (not env variables) lives in D1 `integration_connections`
+and the durable write ledger lives in `integration_actions`; see
+[`docs/INTEGRATIONS.md`](INTEGRATIONS.md) and `migration-035.sql`. No values for
+the secrets above belong in this repository.
+
 ### Subscription, observability, learning, browser node
 
 | Name | State | Purpose |

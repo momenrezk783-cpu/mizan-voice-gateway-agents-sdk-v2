@@ -1,0 +1,87 @@
+{
+  "date": "2026-12-16",
+  "branch": "feat/external-integrations-v1",
+  "baseline": "cd6e072cd33fb7335ea7e8a30d00ee5b3f0992fa",
+  "scope": "External integrations v1: provider registry, tenant connection store, bounded provider HTTP, local adapters, tenant/admin API routes, docs and gated smoke script",
+  "checks": [
+    {
+      "command": "npx tsc --noEmit",
+      "exit_code": 0
+    },
+    {
+      "command": "npm run build",
+      "exit_code": 0,
+      "note": "Wrangler deploy --dry-run against wrangler.toml; no deployment performed"
+    },
+    {
+      "command": "node --test tests/integrations-store.test.mjs tests/integrations-http.test.mjs tests/integrations-registry.test.mjs tests/integrations-adapters.test.mjs tests/integrations-api.test.mjs",
+      "exit_code": 0,
+      "files": 5,
+      "tests": 32,
+      "passed": 32,
+      "failed": 0
+    },
+    {
+      "command": "node --test tests/zoho-owner-execution.test.mjs tests/zoho-billing-scope.test.mjs",
+      "exit_code": 0,
+      "files": 2,
+      "tests": 2,
+      "passed": 2,
+      "failed": 0
+    },
+    {
+      "command": "node --check scripts/integrations-smoke.mjs",
+      "exit_code": 0
+    },
+    {
+      "command": "node scripts/integrations-smoke.mjs",
+      "exit_code": 2,
+      "expected": true,
+      "note": "Gated refusal without INTEGRATIONS_SMOKE=1; no provider contacted"
+    },
+    {
+      "command": "npm run config:check",
+      "exit_code": 0
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0
+    }
+  ],
+  "tested_locally": [
+    "15-provider registry completeness, declared operations and least-privilege scopes",
+    "status discovery and capability rows across tenants, including missing migration degradation",
+    "encrypted credential storage with tenant/provider scope binding and non-leak assertions",
+    "single-tenant ownership of provider accounts and revision/secret CAS guards",
+    "bounded provider HTTP: redirect rejection, timeout/size limits, safe error mapping, GET-only retry",
+    "local adapters for Zoho Books, Google Drive/Sheets, GitHub, Instagram and Composio with mocked transport",
+    "Composio allowlist, claim-before-write ledger, replay and ambiguous-outcome no-resend behavior",
+    "tenant and super-admin route authorization, same-origin/CSRF checks, bounded JSON bodies and managed-elsewhere rejection",
+    "connection save/verify/execute/disconnect flows and cross-tenant denial with mocked provider responses",
+    "existing Zoho owner execution and billing scope focused tests"
+  ],
+  "provider_calls": "Mocked provider transport only in automated tests; no live provider requests were made",
+  "live_verification": {
+    "performed": false,
+    "reason": "No sanctioned provider test accounts or credentials were available in the workspace; Worker secrets are write-only and the referenced /build path does not exist locally.",
+    "prepared_path": "scripts/integrations-smoke.mjs",
+    "pending_providers": [
+      "zoho_books",
+      "google_drive",
+      "google_sheets",
+      "github",
+      "instagram",
+      "composio"
+    ],
+    "note": "The smoke script is gated by INTEGRATIONS_SMOKE=1, refuses production hosts unless explicitly allowed, redacts secrets, and disconnects connections in finally blocks. Run only with authorized staging/preview test accounts."
+  },
+  "remote_migrations": false,
+  "deployment": false,
+  "limitations": [
+    "No provider was contacted live; verification/execution of new providers remains local + mocked evidence only.",
+    "Migration-035.sql is additive and tested locally through the in-memory D1 harness; it has not been applied remotely.",
+    "Generic integration API is API-only; no portal settings UI or one-click OAuth consent flow was added.",
+    "Zoho Books, Google Drive, Google Sheets, GitHub and Instagram operations are read-only; only allowlisted Composio tool execution is a write path.",
+    "Existing Zoho/Meta/Telegram/WhatsApp/Mail providers remain managed by their existing flows and are surfaced read-only here."
+  ]
+}

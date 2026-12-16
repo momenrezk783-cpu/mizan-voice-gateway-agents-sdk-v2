@@ -232,7 +232,10 @@ docs/                          internal engineering notes and history
 
 Operational references: [docs/OPERATIONS.md](docs/OPERATIONS.md) (checks, migration status,
 service availability, authorization), [docs/DATABASE.md](docs/DATABASE.md) (authoritative
-migration sequence) and [docs/RUNTIME-CONFIG.md](docs/RUNTIME-CONFIG.md) (bindings).
+migration sequence), [docs/RUNTIME-CONFIG.md](docs/RUNTIME-CONFIG.md) (bindings),
+[docs/INTEGRATIONS.md](docs/INTEGRATIONS.md) (external integrations setup/API) and
+[docs/INTEGRATION-INTERFACES.md](docs/INTEGRATION-INTERFACES.md) (stable interfaces for other
+workstreams).
 
 `docs/` holds historical sprint logs, audit handoffs and upgrade notes written during
 development. They are **not** a description of the current system — this README is. Several of

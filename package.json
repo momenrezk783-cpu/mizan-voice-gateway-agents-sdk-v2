@@ -13,6 +13,7 @@
     "assets:sync": "node scripts/sync-public-pages.mjs && node scripts/sync-ui-assets.mjs",
     "assets:check": "node scripts/sync-public-pages.mjs --check && node scripts/sync-ui-assets.mjs --check",
     "openrouter:smoke": "node --env-file-if-exists=.dev.vars scripts/openrouter-smoke.mjs",
+    "integrations:smoke": "node --env-file-if-exists=.dev.vars scripts/integrations-smoke.mjs",
     "staging:check": "node scripts/check-staging-config.mjs",
     "typecheck": "tsc --noEmit",
     "bundle:check": "node scripts/check-local-bundle.mjs",

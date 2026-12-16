@@ -524,4 +524,23 @@ test('cross-tenant connection access is denied and provider accounts stay single
   ), 200);
   assert.equal(adminB.integration.configured, false);
   assertNoLeak({listA, adminA}, [REFRESH]);
+
+  // Platform admin writes forward the JSON body through the tenant-scoped route
+  // with the same Origin guard and only affect the selected tenant.
+  const ADMIN_TOKEN = 'github_pat_99887766554433221100';
+  const adminCsrf = await api.integrationsAdminApi(request('/api/admin/tenants/tenant-b/integrations/github', {
+    method: 'PUT', body: {config: {}, credentials: {token: ADMIN_TOKEN}}, origin: null,
+  }), env, 'super_admin', fetcher);
+  assert.equal(adminCsrf.status, 403);
+  const adminSave = await api.integrationsAdminApi(request('/api/admin/tenants/tenant-b/integrations/github', {
+    method: 'PUT', body: {config: {}, credentials: {token: ADMIN_TOKEN}},
+  }), env, 'super_admin', fetcher);
+  const savedB = await expectJson(adminSave, 200);
+  assert.equal(savedB.ok, true);
+  assert.equal(savedB.integration.configured, true);
+  assertNoLeak(savedB, [ADMIN_TOKEN]);
+  const tenantAState = await expectJson(await api.integrationsApi(
+    request('/api/client/integrations/github'), env, 'tenant-a', 'clinic_admin', fetcher,
+  ), 200);
+  assert.equal(tenantAState.integration.configured, false);
 });
