@@ -60,6 +60,7 @@ import { runXPayRenewals, xpayWebhook } from './lib/subscriptions/xpay';
 import { customerMessagingApi, customerTelegramWebhook } from './lib/customer-messaging/api';
 import { processCustomerMessage, receiveMetaCustomerMessage, recoverCustomerMessages, type CustomerEnv } from './lib/customer-messaging/messages';
 import { enabledChannel } from './lib/customer-messaging/providers';
+import { integrationsApi, integrationsAdminApi, type IntegrationsApiEnv } from './lib/integrations/api';
 
 // Re-export the Agent class so Wrangler can find it
 export { MizanVoiceAgent };
@@ -77,7 +78,7 @@ import {companyApi,runCompany,runQueuedCompanyTask,type FleetBindings} from './l
 
 import { crmOAuth, crmOAuthPath, zohoOAuthCallbackPage, type ZohoOAuthEnv } from "./lib/zoho/oauth";
 
-interface Env extends BrowserNodeEnv, OutboundEnv, AnalyticsEnv, FleetBindings, ZohoMailApiEnv, ZohoOAuthEnv, CommerceEnv, CustomerEnv {
+interface Env extends BrowserNodeEnv, OutboundEnv, AnalyticsEnv, FleetBindings, ZohoMailApiEnv, ZohoOAuthEnv, CommerceEnv, CustomerEnv, IntegrationsApiEnv {
   META_VERIFY_TOKEN?: string;
   META_GRAPH_VERSION?:string;
   COMPANY_OPERATIONS?:string;
@@ -108,6 +109,10 @@ interface Env extends BrowserNodeEnv, OutboundEnv, AnalyticsEnv, FleetBindings, 
   OPENROUTER_API_KEY?: string;
   OPENROUTER_MODEL?: string;
   OPENROUTER_BASE_URL?: string;
+  COMPOSIO_API_KEY?: string;
+  COMPOSIO_ALLOWED_TOOLS?: string;
+  GOOGLE_OAUTH_CLIENT_ID?: string;
+  GOOGLE_OAUTH_CLIENT_SECRET?: string;
   ENVIRONMENT: string;
   VOICE_DEVICE_TENANTS?: string;
   MESSAGE_RETENTION_DAYS?: string;
@@ -566,6 +571,8 @@ async function portalApi(request: Request, env: Env, url: URL, ctx: ExecutionCon
   if(zoho)return zoho;
   const operation=await operationsApi(request,env,slug,user.role);
   if(operation)return operation;
+  const integration=await integrationsApi(request,env,slug,user.role,fetch);
+  if(integration)return integration;
 
   if (path === "/api/client/support") {
     const member = await env.DB.prepare(`SELECT u.role FROM portal_users u JOIN tenants t ON t.slug = u.tenant_slug
@@ -1091,6 +1098,8 @@ async function adminApi(request: Request, env: Env, url: URL): Promise<Response>
     const mapped=new URL(request.url);mapped.pathname='/api/client/'+opsMatch[2];
     return await operationsApi(new Request(mapped,request),env,opsMatch[1],user.role) ?? json({error:'Not found'},404);
   }
+  const integrationAdmin=await integrationsAdminApi(request,env,user.role,fetch);
+  if(integrationAdmin)return integrationAdmin;
 
   // Telegram: link a chat to a tenant, and register the webhook.
   if (path === "/api/admin/telegram/link" && request.method === "POST") {

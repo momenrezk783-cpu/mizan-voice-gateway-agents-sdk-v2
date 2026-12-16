@@ -59,6 +59,13 @@ export interface RuntimeEnv {
   PRIMARY_LLM?: string;
   FALLBACK_LLM?: string;
   VOICE_WS_BASE?: string;
+  GOOGLE_OAUTH_CLIENT_ID?: string;
+  GOOGLE_OAUTH_CLIENT_SECRET?: string;
+  COMPOSIO_API_KEY?: string;
+  ZOHO_CRM_OAUTH_CLIENT_SECRET?: string;
+  ZOHO_MAIL_API_CLIENT_SECRET?: string;
+  ZOHO_MAIL_API_REFRESH_TOKEN?: string;
+  ZOHO_SMTP_PASSWORD?: string;
   ENVIRONMENT?: string;
 }
 
@@ -206,7 +213,9 @@ export function runtimeDiagnostics(env: RuntimeEnv): Record<string, FeatureStatu
 // Values that must never appear in a diagnostic response or a log line.
 const SECRET_KEYS = ['SESSION_SECRET', 'CONTACT_ENC_KEY', 'ADMIN_PASSKEY_HASH', 'DEEPGRAM_API_KEY',
   'GOOGLE_TTS_API_KEY', 'ELEVENLABS_TTS_KEY', 'GRADIUM_API_KEY', 'MIZAN_HUB_CLIENT_SECRET', 'OPENROUTER_API_KEY', 'TELEGRAM_BOT_TOKEN',
-  'TELEGRAM_WEBHOOK_SECRET', 'TELEGRAM_VERIFY_TOKEN'] as const;
+  'TELEGRAM_WEBHOOK_SECRET', 'TELEGRAM_VERIFY_TOKEN', 'GOOGLE_OAUTH_CLIENT_ID', 'GOOGLE_OAUTH_CLIENT_SECRET',
+  'COMPOSIO_API_KEY', 'ZOHO_CRM_OAUTH_CLIENT_SECRET', 'ZOHO_MAIL_API_CLIENT_SECRET', 'ZOHO_MAIL_API_REFRESH_TOKEN',
+  'ZOHO_SMTP_PASSWORD'] as const;
 
 export function redactedEnvKeys(env: RuntimeEnv): Record<string, boolean> {
   return Object.fromEntries(SECRET_KEYS.map(key => [key, present(env[key])]));

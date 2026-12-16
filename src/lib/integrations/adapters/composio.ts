@@ -92,8 +92,12 @@ export const composioAdapter: TenantAdapter = {
     if (rawConfig.user_id !== undefined) config.user_id = safeId(rawConfig.user_id, USER_ID);
     let credentials: Record<string, unknown> | undefined;
     if (rawCredentials === undefined) {
-      if (!existing || existing.state === 'disabled' || !existing.secret_enc) {
-        throw new IntegrationError('credentials_required', 400);
+      // Composio authentication lives in the platform env and the connected
+      // account id; on first save there is no tenant-held credential to send.
+      if (existing && existing.state !== 'disabled' && existing.secret_enc) {
+        credentials = undefined;
+      } else {
+        credentials = {};
       }
     } else {
       if (!isRecord(rawCredentials)) throw new IntegrationError('invalid_credentials', 400);

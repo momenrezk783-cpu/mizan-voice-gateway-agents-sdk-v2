@@ -53,3 +53,16 @@ ZOHO_MAIL_FROM_NAME=
 # MIZAN_HUB_ORIGIN=https://hub.example.com
 # MIZAN_HUB_CLIENT_ID=
 # MIZAN_HUB_TENANT_MAP={"hub-tenant-id":"voice-tenant-slug"}
+
+# External integrations (optional). Tenant grants for Zoho Books, Google
+# Drive/Sheets, GitHub, Instagram and Composio are saved encrypted through
+# /api/client/integrations; project-level app credentials below go in Worker
+# secrets, never in a committed file.
+# Google OAuth desktop/web client used when a connection omits its own client.
+# GOOGLE_OAUTH_CLIENT_ID=
+# GOOGLE_OAUTH_CLIENT_SECRET=
+# Composio platform key plus comma-separated allowlisted tool slugs.
+# COMPOSIO_API_KEY=
+# COMPOSIO_ALLOWED_TOOLS=
+# Optional Instagram Graph API version override (defaults to v23.0).
+# META_GRAPH_VERSION=v23.0

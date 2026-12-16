@@ -225,3 +225,5 @@ head_sampling_rate = 1
 #   MIZAN_HUB_CLIENT_SECRET — AI Hub OAuth client secret for central sign-in
 #   DEEPGRAM_API_KEY     — Deepgram streaming STT API key
 #   OPENROUTER_API_KEY   — optional OpenRouter key; enables the free LLM path
+#   GOOGLE_OAUTH_CLIENT_ID / GOOGLE_OAUTH_CLIENT_SECRET — optional Google OAuth app for Drive/Sheets connections
+#   COMPOSIO_API_KEY     — Composio platform API key; tenant connected account IDs are stored encrypted in D1
