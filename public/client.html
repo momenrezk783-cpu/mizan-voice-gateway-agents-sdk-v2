@@ -759,7 +759,7 @@ async function loadVoiceDevices() {
     if (!response.ok) throw Error('بيانات الأجهزة غير متاحة لهذا الحساب.');
     const data = await response.json();
     const devices = Array.isArray(data.devices) ? data.devices : [];
-    const date = value => value ? new Date(value * 1000).toLocaleString('ar-EG') : '—';
+    const date = value => whenLabel(value);
     status.textContent = devices.length ? 'عدد الأجهزة: ' + devices.length : 'لا توجد أجهزة مسجلة.';
     for (const d of devices) {
       const row = document.createElement('div');
@@ -911,7 +911,7 @@ function renderClientCalls(calls) {
     tbody.innerHTML = '<tr><td colspan="5" class="sub">'+(callsAvailable?'لا توجد مكالمات مسجلة.':'سجل المكالمات غير متاح.')+'</td></tr>';
     return;
   }
-  tbody.innerHTML = calls.slice(0,6).map(c=>`<tr><td>${new Date(c.started_at*1000).toLocaleString('ar-EG')}</td><td>${escapeHtml(callTopic(c))}</td><td>${callBadge(c)}</td><td class="num" dir="ltr">${callDuration(c)}</td><td><button class="lk" onclick="showPage('calls');loadSessionDetail('${safeId(c.id)}')">عرض التفاصيل</button></td></tr>`).join('');
+  tbody.innerHTML = calls.slice(0,6).map(c=>`<tr><td>${whenTime(c.started_at)}</td><td>${escapeHtml(callTopic(c))}</td><td>${callBadge(c)}</td><td class="num" dir="ltr">${callDuration(c)}</td><td><button class="lk" onclick="showPage('calls');loadSessionDetail('${safeId(c.id)}')">عرض التفاصيل</button></td></tr>`).join('');
 }
 function filterCalls(status, btn) {
   currentCallFilter = status; callPage = 0;
@@ -933,7 +933,7 @@ function renderFullCallsTable() {
     tbody.innerHTML = '<tr><td colspan="7" class="sub">'+(callsAvailable?'لا توجد مكالمات تطابق البحث أو الفلتر.':'سجل المكالمات غير متاح.')+'</td></tr>'; return;
   }
   tbody.innerHTML = list.slice(callPage*15,(callPage+1)*15).map(c=>`<tr>
-    <td>${new Date(c.started_at*1000).toLocaleString('ar-EG')}</td><td>${callDirection(c)}</td>
+    <td>${whenTime(c.started_at)}</td><td>${callDirection(c)}</td>
     <td>${escapeHtml(callTopic(c))}</td><td>${callBadge(c)}</td><td>${escapeHtml(callOutcome(c))}</td>
     <td class="num" dir="ltr">${callDuration(c)}</td><td><button class="lk" onclick="loadSessionDetail('${safeId(c.id)}')">عرض السجل</button></td></tr>`).join('');
 }
@@ -950,7 +950,7 @@ async function loadSessionDetail(sessionId) {
     if(!res.ok) throw Error('Unavailable');
     const data=await res.json(); if(version!==callDetailVersion)return;
     const s=data.session; if(!s||s.id!==sessionId)throw Error('Invalid session');
-    document.getElementById('cd-meta').textContent=[s.caller_name,s.caller_phone,new Date(s.started_at*1000).toLocaleString('ar-EG')].filter(Boolean).join(' · ');
+    document.getElementById('cd-meta').textContent=[shortRef('مكالمة', s.id), s.caller_name, s.caller_phone, whenLabel(s.started_at)].filter(Boolean).join(' · ');
     document.getElementById('cd-status').textContent=callState(s);
     document.getElementById('cd-topic').textContent=callTopic(s);
     document.getElementById('cd-outcome').textContent=callOutcome(s);
@@ -1011,7 +1011,7 @@ function renderClientsTable() {
   if (!contactsLoaded) { tbody.replaceChildren(); return; }
   tbody.innerHTML = visibleContacts().map(contact => `<tr>
     <td>${escapeHtml(contact.name || '—')}</td><td dir="ltr">${escapeHtml(contact.phone || '—')}</td>
-    <td>${Number(contact.total_calls)}</td><td>${contact.last_call_at ? escapeHtml(new Date(contact.last_call_at * 1000).toLocaleString('ar-EG')) : '—'}</td>
+    <td>${Number(contact.total_calls)}</td><td>${contact.last_call_at ? escapeHtml(whenLabel(contact.last_call_at)) : '—'}</td>
   </tr>`).join('') || '<tr><td colspan="4" class="sub">لا يوجد عملاء مطابقون.</td></tr>';
 }
 
@@ -1121,6 +1121,30 @@ async function updateFollowup(id, status, select) {
 // All reads are tenant-scoped server-side; local records stay authoritative
 // even when the native layer or an external sync (Zoho) is unavailable.
 function businessDate(sec) { return sec ? new Date(Number(sec) * 1000).toLocaleString('ar-EG') : '—'; }
+function shortRef(kind, id) {
+  const raw = String(id || '');
+  if (!raw) return kind + ' #—';
+  let hash = 0;
+  for (const ch of raw) hash = (hash * 31 + ch.codePointAt(0)) >>> 0;
+  return kind + ' #' + hash.toString(36).toUpperCase().padStart(4, '0').slice(0, 4);
+}
+const RELATIVE_TIME = new Intl.RelativeTimeFormat('ar-EG', { numeric: 'auto' });
+function whenLabel(value) {
+  const sec = Number(value);
+  if (!Number.isFinite(sec) || sec <= 0) return '—';
+  const date = new Date(sec * 1000);
+  const diff = Math.round((date.getTime() - Date.now()) / 1000), abs = Math.abs(diff);
+  if (abs < 3600) return RELATIVE_TIME.format(Math.round(diff / 60), 'minute');
+  if (abs < 86400) return RELATIVE_TIME.format(Math.round(diff / 3600), 'hour');
+  if (abs < 7 * 86400) return RELATIVE_TIME.format(Math.round(diff / 86400), 'day');
+  return date.toLocaleDateString('ar-EG', { day: 'numeric', month: 'short', year: date.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
+}
+function whenTime(value) {
+  const sec = Number(value);
+  if (!Number.isFinite(sec) || sec <= 0) return '—';
+  const full = new Date(sec * 1000).toLocaleString('ar-EG');
+  return `<time datetime="${new Date(sec * 1000).toISOString()}" title="${escapeHtml(full)}">${escapeHtml(whenLabel(sec))}</time>`;
+}
 async function loadBusiness() {
   const feedback = document.getElementById('business-feedback');
   try {
@@ -1152,7 +1176,7 @@ function renderBusinessOpportunities(items) {
   const tbody = document.createElement('tbody');
   for (const o of items) {
     const row = document.createElement('tr');
-    for (const v of [o.title, o.stage, o.value_egp != null ? String(o.value_egp) + ' ج.م' : '—', businessDate(o.created_at)]) {
+    for (const v of [o.title, o.stage, o.value_egp != null ? String(o.value_egp) + ' ج.م' : '—', whenLabel(o.created_at)]) {
       const cell = document.createElement('td'); cell.textContent = String(v); row.append(cell);
     }
     const cell = document.createElement('td');
@@ -1185,7 +1209,7 @@ function renderBusinessTasks(items) {
   const tbody = document.createElement('tbody');
   for (const t of items) {
     const row = document.createElement('tr');
-    for (const v of [t.title, t.status, businessDate(t.due_at), t.assignee || '—']) {
+    for (const v of [t.title, t.status, whenLabel(t.due_at), t.assignee || '—']) {
       const cell = document.createElement('td'); cell.textContent = String(v); row.append(cell);
     }
     tbody.append(row);
@@ -1206,21 +1230,21 @@ async function loadCustomerProfile() {
     document.getElementById('cp-name').textContent = customer?.name ? String(customer.name) : 'عميل مسجل';
     document.getElementById('cp-meta').textContent = [
       customer?.total_calls != null ? `مكالمات: ${Number(customer.total_calls)}` : '',
-      customer?.last_call_at ? `آخر مكالمة: ${businessDate(customer.last_call_at)}` : '',
+      customer?.last_call_at ? `آخر مكالمة: ${whenLabel(customer.last_call_at)}` : '',
       customer?.last_summary ? String(customer.last_summary) : '',
     ].filter(Boolean).join(' · ') || 'لا توجد بيانات اتصال محفوظة لهذا الرقم بعد.';
     const timeline = document.getElementById('cp-timeline'); timeline.replaceChildren();
     const addRows = (label, rows, textFn) => {
       for (const r of rows || []) { const p = document.createElement('p'); p.textContent = `${label}: ${textFn(r)}`; timeline.append(p); }
     };
-    addRows('طلب', profile.requests, r => `${r.subject || ''} — ${r.status || ''} (${businessDate(r.created_at)})`);
-    addRows('فرصة', profile.opportunities, r => `${r.title || ''} — ${r.stage || ''} (${businessDate(r.created_at)})`);
-    addRows('مهمة', profile.tasks, r => `${r.title || ''} — ${r.status || ''}${r.due_at ? ' · ' + businessDate(r.due_at) : ''}`);
+    addRows('طلب', profile.requests, r => `${r.subject || ''} — ${r.status || ''} (${whenLabel(r.created_at)})`);
+    addRows('فرصة', profile.opportunities, r => `${r.title || ''} — ${r.stage || ''} (${whenLabel(r.created_at)})`);
+    addRows('مهمة', profile.tasks, r => `${r.title || ''} — ${r.status || ''}${r.due_at ? ' · ' + whenLabel(r.due_at) : ''}`);
     addRows('مستند', profile.documents, r => `${r.title || ''} — ${r.kind || ''}`);
     if (!timeline.children.length) timeline.textContent = 'لا توجد طلبات أو فرص أو مهام مرتبطة بهذا الرقم بعد.';
     const calls = document.getElementById('cp-calls'); calls.replaceChildren();
     for (const c of profile.related_calls || []) {
-      const p = document.createElement('p'); p.textContent = `مكالمة ${c.id} — ${c.call_status || ''} (${businessDate(c.started_at)})`; calls.append(p);
+      const p = document.createElement('p'); p.textContent = `${shortRef('مكالمة', c.id)} — ${c.call_status || ''} (${whenLabel(c.started_at)})`; p.title = String(c.id || ''); calls.append(p);
     }
     if (!calls.children.length) calls.textContent = 'لا توجد مكالمات مرتبطة بعد.';
   } catch {
@@ -1333,7 +1357,7 @@ async function loadCallFeedback() {
       const action = event.action==='CRM' ? 'تصدير لـ CRM' : event.action==='Desk' ? 'فتح تذكرة Desk' : 'متابعة المكالمة';
       const result = event.status==='confirmed' ? 'اكتمل — وصل تأكيد من الخدمة' :
         event.status==='pending' ? 'معلّق — مستنيين تأكيد الخدمة' : 'مفيش تصدير مؤكّد لـ CRM أو Desk';
-      row.textContent = action+' · '+result+' · '+new Date(event.time*1000).toLocaleString('ar-EG');
+      row.textContent = action+' · '+result+' · '+whenLabel(event.time); row.title = event.time ? new Date(event.time*1000).toLocaleString('ar-EG') : '';
       return row;
     });
     container.replaceChildren(...rows);
