@@ -33,6 +33,10 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"></path></svg>
         المكالمات
       </a>
+      <a class="nv" data-page="my-quotes" href="#page-my-quotes" onclick="showPage('my-quotes', this); return false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h10a2 2 0 0 1 2 2v16l-7-4-7 4V5a2 2 0 0 1 2-2z"></path></svg>
+        طلباتي
+      </a>
       <a class="nv" data-page="activity" href="#page-activity" onclick="showPage('activity', this); return false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-7 4 14 2.5-7h5"></path></svg>
         سجل النشاط
@@ -284,6 +288,12 @@
           <p id="cd-outcome"></p>
           <details id="cd-transcript"><summary>تفاصيل الحوار المحمية</summary><div id="cd-turns" style="max-height:28rem;overflow:auto"></div></details>
         </div>
+      </div>
+
+      <div id="page-my-quotes" class="page" hidden>
+        <div class="hd"><div><h1>طلباتي</h1><p>طلبات عرض السعر المرسلة من الموقع بنفس بريد حسابك.</p></div><button type="button" class="btn o" onclick="loadMyQuotes()">تحديث</button></div>
+        <p id="my-quotes-status" class="sub" role="status"></p>
+        <div id="my-quotes-list"></div>
       </div>
 
       <!-- AGENT ACTIVITY: workspace executions + Glass Box execution evidence -->
@@ -678,6 +688,7 @@ function showPage(name, navEl, updateLocation = true) {
 
   if (name === 'overview' || name === 'calls' || name === 'clients' || name === 'performance') loadOverview();
   if (name === 'clients') { loadContacts(); loadFollowups(); loadBusiness(); }
+  if (name === 'my-quotes') loadMyQuotes();
   if (name === 'activity') window.MizanExecutions?.load();
   if (name === 'analytics') window.MizanWorkspace?.loadAnalytics();
   if (name === 'billing') { loadBillingUsage(); window.MizanProduct?.loadSubscription(); window.MizanProduct?.loadXPay(); }
@@ -797,6 +808,29 @@ async function loadVoiceDevices() {
   } catch (err) { status.textContent = err.message || 'تعذر الاتصال.'; }
 }
 
+const MY_QUOTE_STATUS = {new:'جديد',contacting:'جارٍ التواصل',closed:'مغلق'};
+const MY_QUOTE_SERVICE = {'voice-start':'Mizan Voice بداية','voice-growth':'Mizan Voice نمو','voice-private':'Mizan Voice Private',engineering:'البرمجة والذكاء الاصطناعي',automation:'الأتمتة والتكامل',legaltech:'LegalTech وإدارة المعرفة',cloud:'البنية السحابية والأمن',general:'احتياج عام'};
+async function loadMyQuotes() {
+  const status = document.getElementById('my-quotes-status'), list = document.getElementById('my-quotes-list');
+  if (!status || !list) return;
+  status.textContent = 'جاري التحميل...'; list.replaceChildren();
+  try {
+    const response = await fetch('/api/client/quote-requests', {credentials:'same-origin',cache:'no-store'});
+    if (!response.ok) throw Error('تعذر تحميل طلباتك الآن.');
+    const { requests } = await response.json();
+    if (!requests.length) { status.textContent = 'لا توجد طلبات عرض سعر مرتبطة ببريد حسابك بعد.'; return; }
+    status.textContent = 'عدد الطلبات: ' + requests.length;
+    for (const r of requests) {
+      const card = document.createElement('div'); card.className = 'card';
+      const head = document.createElement('p');
+      head.innerHTML = '<b>' + escapeHtml(MY_QUOTE_SERVICE[r.service] || r.service || 'احتياج عام') + '</b> · <span class="bd ' + (r.status === 'new' ? 'wip' : r.status === 'contacting' ? 'bl' : 'ok') + '">' + escapeHtml(MY_QUOTE_STATUS[r.status] || r.status) + '</span>';
+      const meta = document.createElement('small');
+      meta.textContent = shortRef('طلب', r.id) + ' · أُرسل ' + whenLabel(r.createdAt) + (r.updatedAt && r.updatedAt !== r.createdAt ? ' · آخر تحديث ' + whenLabel(r.updatedAt) : '');
+      meta.title = String(r.id || '');
+      card.append(head, meta); list.append(card);
+    }
+  } catch (error) { status.textContent = error.message || 'تعذر التحميل.'; }
+}
 async function loadOverview() {
   const version = ++callLoadVersion;
   const feedback = document.getElementById('calls-load-status');

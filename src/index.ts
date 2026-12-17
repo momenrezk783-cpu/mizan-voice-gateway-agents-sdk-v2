@@ -45,7 +45,7 @@ import {CENTRAL_LEGAL, centralLegalTarget} from "./lib/central-legal";
 import { widgetScript } from "./lib/widget-script";
 import { centralAuthStart, centralAuthCallback } from "./lib/central-auth";
 import { httpsOnlyResponse } from "./lib/https-only";
-import {submitQuote,listQuotes,updateQuote} from "./lib/quote-requests";
+import {submitQuote,listQuotes,updateQuote,syncQuoteOpportunity,listClientQuotes} from "./lib/quote-requests";
 import {readCallContact} from "./lib/private-contact";
 import { processBackgroundMessage } from "./lib/background";
 import { isCallJob, stageCallJob, finishCallJob, recoverCallJobs } from "./lib/background-outbox";
@@ -728,6 +728,11 @@ async function portalApi(request: Request, env: Env, url: URL, ctx: ExecutionCon
     return found ? json({ ok: true }) : json({ error: "Request not found" }, 404);
   }
 
+  // Owner tracking for website quote requests linked by the account email.
+  if (path === "/api/client/quote-requests" && request.method === "GET") {
+    return json({requests:await listClientQuotes(env,user.email)});
+  }
+
   // Native business management (migration 025): customers, pipeline, tasks.
   // All tenant-scoped; local records are authoritative even when Zoho sync is
   // unavailable — sync state is never presented as local persistence state.
@@ -1205,8 +1210,12 @@ async function adminApi(request: Request, env: Env, url: URL): Promise<Response>
   if (path === "/api/admin/quote-requests" && request.method === "GET") return json({requests:await listQuotes(env,url.searchParams.get("status") || undefined)});
   const quoteMatch=path.match(/^\/api\/admin\/quote-requests\/([a-f0-9-]{36})$/u);
   if (quoteMatch && request.method === "PATCH") {
-    const body=await request.json<{status?:unknown}>();
-    return await updateQuote(env.DB,quoteMatch[1],body.status) ? json({ok:true}) : json({error:"Request not found"},404);
+    const body=await request.json<{status?:unknown;opportunityStage?:unknown}>();
+    if (!await updateQuote(env.DB,quoteMatch[1],body.status)) return json({error:"Request not found"},404);
+    // Mirror the operator-visible status on the linked opportunity. Closing a
+    // quote has no automatic won/lost meaning; pass opportunityStage explicitly.
+    const opportunity=await syncQuoteOpportunity(env,quoteMatch[1],String(body.status),typeof body.opportunityStage==='string'?body.opportunityStage:undefined);
+    return json({ok:true,opportunity});
   }
   if (path === "/api/admin/search" && request.method === "GET") {
     const params = parseSearchInput(url, ["all"]);

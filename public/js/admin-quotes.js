@@ -2,6 +2,10 @@
   const table=document.getElementById('quote-requests-body'),status=document.getElementById('quotes-status'),filter=document.getElementById('quote-status-filter');
   if(!table)return;
   const labels={new:'جديد',contacting:'جارٍ التواصل',closed:'مغلق'};
+  const badge=document.getElementById('quotes-new-count');
+  function setBadge(count){ if(!badge)return; badge.hidden=!count; badge.textContent=count+' جديد'; }
+  fetch('/api/admin/quote-requests?status=new',{credentials:'same-origin',cache:'no-store'})
+    .then(r=>r.ok?r.json():null).then(d=>d&&setBadge((d.requests||[]).length)).catch(()=>{});
   async function load(){
     status.textContent='جاري تحميل الطلبات...';table.replaceChildren();
     try {
@@ -19,6 +23,7 @@
         select.addEventListener('change',async()=>{select.disabled=true;try{const changed=await fetch('/api/admin/quote-requests/'+encodeURIComponent(request.id),{method:'PATCH',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({status:select.value})});if(!changed.ok)throw new Error('save');request.status=select.value;status.textContent='تم تحديث الحالة.';}catch{select.value=request.status;status.textContent='لم تُحفظ الحالة؛ حاول مجددًا.';}finally{select.disabled=false;}});
         cell.appendChild(select);row.appendChild(cell);table.appendChild(row);
       }
+      if(!filter.value)setBadge(requests.filter(r=>r.status==='new').length);
       status.textContent=requests.length?'عروض الأسعار مجانية؛ راجع الطلبات وتواصل مع أصحابها عبر البيانات المعروضة.':'لا توجد طلبات تطابق الفلتر.';
     }catch{status.textContent='تعذر تحميل الطلبات. تحقق من الجلسة وصلاحية المدير العام وتطبيق الترحيل المطلوب.';}
   }
