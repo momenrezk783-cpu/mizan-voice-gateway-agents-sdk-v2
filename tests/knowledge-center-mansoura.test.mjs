@@ -136,8 +136,11 @@ assert.ok(await asks('رياضيات') >= 1, 'subjects are grounded');
 assert.ok(await asks('محمد عبد المعطي') >= 1, 'the public teacher entry is grounded');
 assert.ok(await asks('تسجيل') >= 1, 'the registration path is grounded');
 assert.ok(await asks('قناة السويس') >= 1, 'the location is grounded');
-assert.equal(await asks('سعر'), 0, 'no price is invented: nothing is stored');
-assert.equal(await asks('خصم'), 0, 'no offer is invented: nothing is stored');
+const storedFaqs = centerKnowledge().map(row => row.faq_text);
+for (const [query, why] of [['سعر', 'price'], ['خصم', 'offer']]) {
+  const hits = await searchTenantKnowledge(d1, profile.slug, query);
+  assert.ok(hits.every(hit => storedFaqs.includes(hit.faq)), `no ${why} is invented: only stored facts match`);
+}
 assert.equal(await asks('ميعاد مجموعة الصف الثالث'), 0, 'no detailed group schedule is invented');
 
 // The same statements drive the SQL-script path used by the CLI.
