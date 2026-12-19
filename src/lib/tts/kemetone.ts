@@ -1,23 +1,34 @@
 import { pcm16ToWav } from "./wav";
+import { shapeKemetoneText } from "./kemetone-text";
 
-export const KEMETONE_MODEL = "strict-weights-v2";
-const BASE = "https://mizan-egyptian-tts-10139126775.development.catalystappsail.com";
+export const KEMETONE_MODEL = "kemetone-onnx-int8-v1";
+export const KEMETONE_BASE_URL = "https://mizan-egyptian-tts-10139126775.development.catalystappsail.com";
 const MAX_BYTES = 8 * 1024 * 1024;
 const workerFetch: typeof fetch = (input, init) => globalThis.fetch(input, init);
+
+function resolveBaseUrl(baseUrl?: string): string {
+  return (baseUrl?.trim() || KEMETONE_BASE_URL).replace(/\/+$/u, "");
+}
 
 // KemeTone has no Latin or numeric phoneme support. Preserve the existing
 // multilingual provider for these replies rather than silently dropping words.
 export function kemetoneCanSpeak(text: string, language: "ar" | "en"): boolean {
-  return language === "ar" && text.length <= 1200 &&
-    /\p{Script=Arabic}/u.test(text) &&
-    !/[\p{Script=Latin}\p{N}]/u.test(text) &&
-    text.split(/(?<=[.!؟،؛\n])\s*/u).every(part => part.trim().length <= 180);
+  const shaped = shapeKemetoneText(text);
+  return language === "ar" && shaped.length <= 1200 &&
+    /\p{Script=Arabic}/u.test(shaped) &&
+    !/[\p{Script=Latin}\p{N}]/u.test(shaped) &&
+    shaped.split(/(?<=[.!؟،؛\n])\s*/u).every(part => part.trim().replace(/[.!؟،؛]+$/u, "").length <= 180);
 }
 
 // A single request per admitted call: no perpetual keep-warm traffic.
-export async function warmKemetone(fetcher: typeof fetch = workerFetch): Promise<void> {
+export async function warmKemetone(
+  fetcherOrOptions: typeof fetch | { fetcher?: typeof fetch; baseUrl?: string } = workerFetch,
+  baseUrl?: string
+): Promise<void> {
+  const fetcher = typeof fetcherOrOptions === "function" ? fetcherOrOptions : (fetcherOrOptions.fetcher ?? workerFetch);
+  const resolvedBase = typeof fetcherOrOptions === "function" ? baseUrl : fetcherOrOptions.baseUrl;
   try {
-    const res = await fetcher(BASE + "/health", { signal: AbortSignal.timeout(8000), redirect: "error" });
+    const res = await fetcher(resolveBaseUrl(resolvedBase) + "/health", { signal: AbortSignal.timeout(8000), redirect: "error" });
     await res.body?.cancel();
   } catch { /* cold start is best-effort */ }
 }
@@ -25,11 +36,13 @@ export async function warmKemetone(fetcher: typeof fetch = workerFetch): Promise
 export async function streamKemetoneSpeech(
   text: string,
   apiKey: string,
-  options: { firstAudioTimeoutMs: number; timeoutMs: number; idleTimeoutMs?: number; signal?: AbortSignal },
+  options: { firstAudioTimeoutMs: number; timeoutMs: number; idleTimeoutMs?: number; signal?: AbortSignal; baseUrl?: string },
   onAudio: (wav: ArrayBuffer) => void | Promise<void>,
   fetcher: typeof fetch = workerFetch
 ): Promise<{bytes: number; chunks: number}> {
-  if (!apiKey.trim() || !kemetoneCanSpeak(text,"ar")) throw new Error("KemeTone unavailable for this text");
+  const shaped = shapeKemetoneText(text);
+  if (!apiKey.trim() || !kemetoneCanSpeak(shaped,"ar")) throw new Error("KemeTone unavailable for this text");
+  const base = resolveBaseUrl(options.baseUrl);
   const controller = new AbortController();
   const signal = options.signal ? AbortSignal.any([options.signal,controller.signal]) : controller.signal;
   const totalTimer = setTimeout(() => controller.abort(), options.timeoutMs);
@@ -42,10 +55,10 @@ export async function streamKemetoneSpeech(
   };
   let bytes = 0, chunks = 0, carry: number | undefined;
   try {
-    const requestAudio = () => fetcher(BASE + "/v1/tts", {
+    const requestAudio = () => fetcher(base + "/v1/tts", {
       method:"POST", redirect:"error", signal,
       headers: {"Content-Type":"application/json","Accept":"application/octet-stream","Authorization":"Bearer "+apiKey.trim()},
-      body:JSON.stringify({text,stream:true})
+      body:JSON.stringify({text: shaped,stream:true})
     });
     let res = await requestAudio();
     // AppSail can answer 503 while loading weights. Retry only before any PCM

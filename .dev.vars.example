@@ -65,3 +65,9 @@ ZOHO_MAIL_FROM_NAME=
 # COMPOSIO_ALLOWED_TOOLS=
 # Optional Instagram Graph API version override (defaults to v23.0).
 # META_GRAPH_VERSION=v23.0
+
+# Optional KemeTone Egyptian Arabic voice service.
+# KEMETONE_API_KEY is a Worker secret; put the key there with
+# `wrangler secret put KEMETONE_API_KEY`.
+# KEMETONE_API_KEY=
+# KEMETONE_BASE_URL=https://mizan-egyptian-tts-10139126775.development.catalystappsail.com

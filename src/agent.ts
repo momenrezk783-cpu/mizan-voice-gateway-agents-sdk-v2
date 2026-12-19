@@ -105,6 +105,7 @@ export interface Env extends TracingEnv {
   GRADIUM_MODEL?: string;
   GRADIUM_OUTPUT_FORMAT?: string;
   KEMETONE_API_KEY?: string;
+  KEMETONE_BASE_URL?: string;
   GOOGLE_TTS_VOICE?: string;
   GOOGLE_TTS_STREAM_MODEL?: string;
   GOOGLE_CHIRP_URL?: string;
@@ -434,7 +435,7 @@ export class MizanVoiceAgent extends Agent<Env> {
     if(this.sessionClosed)return;
     if(!this.aiPaused)this.startStt(connection);
     if (!this.aiPaused && !this.cellularGateway && this.env.KEMETONE_API_KEY?.trim()) {
-      this.ctx.waitUntil(warmKemetone());
+      this.ctx.waitUntil(warmKemetone({ baseUrl: this.env.KEMETONE_BASE_URL }));
     }
     this.operationsTimer=setInterval(()=>{void this.syncOperations(connection).catch(()=>{
       this.aiPaused=true;this.stopStt();
@@ -1448,7 +1449,7 @@ export class MizanVoiceAgent extends Agent<Env> {
         try {
           const stats = await voiceTrace.step("stream-speech", "span", () =>
             provider === "kemetone"
-              ? streamKemetoneSpeech(reply, kemetoneKey, {firstAudioTimeoutMs, timeoutMs: KEMETONE_COMPLETION_TIMEOUT_MS, idleTimeoutMs: KEMETONE_IDLE_TIMEOUT_MS, signal: speechAbort.signal}, forward)
+              ? streamKemetoneSpeech(reply, kemetoneKey, {firstAudioTimeoutMs, timeoutMs: KEMETONE_COMPLETION_TIMEOUT_MS, idleTimeoutMs: KEMETONE_IDLE_TIMEOUT_MS, signal: speechAbort.signal, baseUrl: this.env.KEMETONE_BASE_URL}, forward)
               : provider === "gradium"
               ? streamGradiumSpeech(reply, gradiumKey, {voiceId: gradiumVoice, model: gradiumModel, outputFormat: this.env.GRADIUM_OUTPUT_FORMAT, firstAudioTimeoutMs, timeoutMs: GRADIUM_COMPLETION_TIMEOUT_MS, idleTimeoutMs: GRADIUM_IDLE_TIMEOUT_MS, signal: speechAbort.signal}, forward)
               : provider === "elevenlabs" && elevenConfig

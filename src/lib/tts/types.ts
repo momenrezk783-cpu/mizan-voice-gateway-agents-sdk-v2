@@ -26,6 +26,8 @@ export interface TtsEnv {
   GRADIUM_VOICE_ID?: string;
   GRADIUM_MODEL?: string;
   GRADIUM_OUTPUT_FORMAT?: string;
+  KEMETONE_API_KEY?: string;
+  KEMETONE_BASE_URL?: string;
   TTS_PROVIDER?: string;
   TTS_FALLBACK_PROVIDER?: string;
 }

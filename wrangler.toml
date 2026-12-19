@@ -125,6 +125,8 @@ GRADIUM_VOICE_ID = "OBGuDWadgJGq6KaG"
 # GOOGLE_TTS_API_KEY and GRADIUM_API_KEY are Worker secrets, never values here.
 TTS_PROVIDER = "google"
 TTS_FALLBACK_PROVIDER = "gradium"
+# KemeTone Egyptian Arabic ONNX AppSail. KEMETONE_API_KEY is a Worker secret.
+KEMETONE_BASE_URL = "https://mizan-egyptian-tts-onnx-10139126775.development.catalystappsail.com"
 GOOGLE_TTS_STREAM_MODEL = "gemini-3.8-flash-lite-tts"
 LANGFUSE_BASE_URL = "https://cloud.langfuse.com"
 
@@ -229,6 +231,7 @@ head_sampling_rate = 1
 #   ELEVENLABS_TTS_KEY   — ElevenLabs TTS API key (voice ID 2DkHmQavK9V2UzTYrMYT)
 #   GOOGLE_TTS_API_KEY  — Gemini speech synthesis API key
 #   GRADIUM_API_KEY     — Gradium cloud voice key; stays in the Worker, never on Android
+#   KEMETONE_API_KEY    — KemeTone AppSail bearer key
 #   MIZAN_HUB_CLIENT_SECRET — AI Hub OAuth client secret for central sign-in
 #   DEEPGRAM_API_KEY     — Deepgram streaming STT API key
 #   OPENROUTER_API_KEY   — optional OpenRouter key; enables the free LLM path

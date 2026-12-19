@@ -83,7 +83,8 @@ configuration).
 | `ELEVENLABS_TTS_KEY` / `ELEVENLABS_API_KEY`, `ELEVENLABS_TTS_ENABLED` | optional | ElevenLabs path (disabled in production) |
 | `TTS_PROVIDER`, `TTS_FALLBACK_PROVIDER`, `TTS_STREAM_ONLY`, `VOICE_STREAM_FIRST_SENTENCE` | optional | TTS selection and streaming behavior |
 | `GOOGLE_CHIRP_URL`, `MIZAN_CHIRP_TOKEN` | optional | separate Chirp 3 service |
-| `KEMETONE_API_KEY` | optional | Kemetone voice provider |
+| `KEMETONE_API_KEY` | optional | Kemetone voice provider (enables KemeTone before Google for eligible Arabic) |
+| `KEMETONE_BASE_URL` | optional | KemeTone AppSail base URL override |
 
 ### Channels and inbox
 
