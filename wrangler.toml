@@ -172,6 +172,13 @@ name = "COMPANY_CODE"
 class_name = "OpenCodeAgent"
 script_name = "opencode-harness-example"
 
+# Durable Object — Company Pi harness, deployed separately as `mizan-company`
+# (class `CompanyPi`, see wrangler.company.toml). Cross-script binding.
+[[durable_objects.bindings]]
+name = "COMPANY_PI"
+class_name = "CompanyPi"
+script_name = "mizan-company"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["MizanVoiceAgent"]

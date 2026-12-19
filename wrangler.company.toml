@@ -1,0 +1,34 @@
+# Company task executor: the Think/Pi Durable Objects defined by
+# src/company-worker.ts. Deployed separately as `mizan-company`; the voice
+# gateway binds them by script_name, so it needs no migration for them.
+name = "mizan-company"
+main = "src/company-worker.ts"
+compatibility_date = "2026-11-08"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = false
+
+[vars]
+COMPANY_OPERATIONS = "enabled"
+COMPANY_MODEL = "@cf/google/gemma-4-26b-a4b-it"
+
+[ai]
+binding = "AI"
+
+# Reuses the existing production D1 (no new database): company_tasks are
+# written there by the voice gateway, so the executor must read the same one.
+[[d1_databases]]
+binding = "DB"
+database_name = "mizan-portal-db"
+database_id = "04efb171-e903-4f16-b9c2-9ab7a0f7c9a6"
+
+[[durable_objects.bindings]]
+name = "COMPANY_THINK"
+class_name = "CompanyThink"
+
+[[durable_objects.bindings]]
+name = "COMPANY_PI"
+class_name = "CompanyPi"
+
+[[migrations]]
+tag = "company-v1"
+new_sqlite_classes = ["CompanyThink", "CompanyPi"]
