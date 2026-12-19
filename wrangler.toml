@@ -165,6 +165,13 @@ id = "86c3e5359a874940aa6fd73a56b1edaf"
 name = "MIZAN_VOICE_AGENT"
 class_name = "MizanVoiceAgent"
 
+# Durable Object — Engineering harness, deployed separately as `opencode-harness-example`
+# (class `OpenCodeAgent`). Cross-script binding: no migration of its own is needed here.
+[[durable_objects.bindings]]
+name = "COMPANY_CODE"
+class_name = "OpenCodeAgent"
+script_name = "opencode-harness-example"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["MizanVoiceAgent"]
