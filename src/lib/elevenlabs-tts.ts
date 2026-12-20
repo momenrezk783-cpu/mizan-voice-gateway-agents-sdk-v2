@@ -18,7 +18,7 @@ export interface StreamAudioOptions {
 
 // language_code is only accepted by the models that support it; the others
 // auto-detect and a stray parameter is refused by the API.
-const SUPPORTS_LANGUAGE_CODE = /^(eleven_(flash|turbo)_v2|eleven_v4)/u;
+const SUPPORTS_LANGUAGE_CODE = /^eleven_(flash|turbo)_v2/u;
 
 /**
  * Streams speech from POST /v1/text-to-speech/{voice_id}/stream and forwards
