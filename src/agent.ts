@@ -101,6 +101,7 @@ export interface Env extends TracingEnv {
   ELEVENLABS_TTS_ENABLED?: string;
   ELEVENLABS_TTS_KEY?: string;
   ELEVENLABS_API_KEY?: string;
+  ELEVENLABS_MODEL?: string;
   GOOGLE_TTS_API_KEY?: string;
   GRADIUM_API_KEY?: string;
   GRADIUM_VOICE_ID?: string;
@@ -1489,7 +1490,7 @@ export class MizanVoiceAgent extends Agent<Env> {
         (streamOnly || (!isLibraryOnly(this.env) && resolveProviderOrder(this.env)[0] === "google"));
       const preferredModel = this.env.GOOGLE_TTS_STREAM_MODEL?.trim() || DEFAULT_GOOGLE_TTS_MODEL;
       const elevenConfig = streamOnly && elevenKey && this.elevenLabsConfig?.voice_id
-        ? { ...this.elevenLabsConfig, model_id: "eleven_v4_turbo" }
+        ? { ...this.elevenLabsConfig, model_id: this.env.ELEVENLABS_MODEL?.trim() || "eleven_flash_v2_5" }
         : null;
       const chirpUrl = this.env.GOOGLE_CHIRP_URL?.trim();
       const chirpToken = this.env.MIZAN_CHIRP_TOKEN?.trim();

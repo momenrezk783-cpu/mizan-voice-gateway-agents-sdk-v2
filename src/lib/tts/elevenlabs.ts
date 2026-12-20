@@ -6,7 +6,7 @@
 // for everything else, three retries on retryable status codes, and a hard
 // twelve second ceiling per attempt.
 
-import { receiveDialogueAudio, synthesizeDialogueAudio } from "../elevenlabs-tts";
+import { receiveDialogueAudio, receiveHttpStreamAudio, synthesizeDialogueAudio } from "../elevenlabs-tts";
 import type { TtsVoiceConfig } from "./types";
 import { pcm16ToWav } from "./wav";
 
@@ -29,26 +29,32 @@ export async function streamElevenLabsSpeech(
   const packetBytes = sampleRate * 2 / 5;
   let chunks = 0;
   let carry: number | undefined;
-  const bytes = await receiveDialogueAudio(text, apiKey, config, language, {
-    outputFormat: "pcm_24000",
+  const forwardPcm = (pcm: Uint8Array) => {
+    if (carry !== undefined) {
+      const aligned = new Uint8Array(pcm.length + 1);
+      aligned[0] = carry;
+      aligned.set(pcm, 1);
+      pcm = aligned;
+    }
+    const alignedLength = pcm.length - pcm.length % 2;
+    carry = alignedLength === pcm.length ? undefined : pcm[alignedLength];
+    for (let offset = 0; offset < alignedLength; offset += packetBytes) {
+      onAudio(pcm16ToWav(pcm.subarray(offset, Math.min(offset + packetBytes, alignedLength)), sampleRate));
+      chunks++;
+    }
+  };
+  const options = {
+    outputFormat: "pcm_24000" as const,
     timeoutMs: 30_000,
     firstAudioTimeoutMs,
     signal,
-    onChunk(pcm) {
-      if (carry !== undefined) {
-        const aligned = new Uint8Array(pcm.length + 1);
-        aligned[0] = carry;
-        aligned.set(pcm, 1);
-        pcm = aligned;
-      }
-      const alignedLength = pcm.length - pcm.length % 2;
-      carry = alignedLength === pcm.length ? undefined : pcm[alignedLength];
-      for (let offset = 0; offset < alignedLength; offset += packetBytes) {
-        onAudio(pcm16ToWav(pcm.subarray(offset, Math.min(offset + packetBytes, alignedLength)), sampleRate));
-        chunks++;
-      }
-    },
-  }, fetcher);
+    onChunk: forwardPcm,
+  };
+  // The dialogue WebSocket serves eleven_v4_turbo only; every other model
+  // streams from the HTTP endpoint with the same PCM packetisation.
+  const bytes = config.model_id === "eleven_v4_turbo"
+    ? await receiveDialogueAudio(text, apiKey, config, language, options, fetcher)
+    : await receiveHttpStreamAudio(text, apiKey, config, language, options, fetcher);
   if (carry !== undefined) throw new Error("ElevenLabs stream ended with an incomplete PCM sample");
   return { bytes, chunks };
 }
