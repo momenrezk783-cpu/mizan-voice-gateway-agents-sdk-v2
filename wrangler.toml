@@ -112,17 +112,17 @@ FALLBACK_LLM = "@cf/daily-co/phonellm-mini-alpha-2"
 DEEPGRAM_LANGUAGE = "multi"
 TTS_STREAM_ONLY = "true"
 VOICE_STREAM_FIRST_SENTENCE = "true"
-ELEVENLABS_TTS_ENABLED = "false"
+ELEVENLABS_TTS_ENABLED = "true"
 # Gradium cloud voice. Mizan's voice is Egyptian Arabic; any ar-eg voice from the
 # live catalog may replace this ID (GET https://api.gradium.ai/api/voices/?include_catalog=true&language=ar).
 # The product has no gender identity, so the voice is swappable within ar-eg.
 # GRADIUM_API_KEY is a Worker secret, never a value here.
 GRADIUM_VOICE_ID = "OBGuDWadgJGq6KaG"
-# Google TTS (Gemini TTS via AI Studio key) is the primary voice provider.
-# Gradium remains the first fallback; ElevenLabs stays available when enabled.
+# ElevenLabs (the caller's own voice) is the primary voice provider.
+# Google TTS (Gemini TTS via AI Studio key) is the fallback, Gradium third.
 # GOOGLE_TTS_API_KEY and GRADIUM_API_KEY are Worker secrets, never values here.
-TTS_PROVIDER = "google"
-TTS_FALLBACK_PROVIDER = "gradium"
+TTS_PROVIDER = "elevenlabs"
+TTS_FALLBACK_PROVIDER = "google"
 GOOGLE_TTS_STREAM_MODEL = "gemini-3.8-flash-lite-tts"
 LANGFUSE_BASE_URL = "https://cloud.langfuse.com"
 
