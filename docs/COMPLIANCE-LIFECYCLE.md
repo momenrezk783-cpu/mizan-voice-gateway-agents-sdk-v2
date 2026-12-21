@@ -119,7 +119,6 @@ person from every store yet.
 | Google (Gemini TTS via AI Studio key) | primary speech synthesis | reply text |
 | Gradium | speech synthesis fallback | reply text |
 | ElevenLabs | speech synthesis when enabled | reply text |
-| KemeTone (self-hosted ONNX service) | Arabic speech synthesis | reply text, kept in the deployment |
 | OpenRouter | optional LLM provider | prompt text |
 | Meta (WhatsApp, Messenger) | customer messaging | message content |
 | Telegram | operator and customer messaging | message content |

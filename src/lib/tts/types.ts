@@ -5,7 +5,7 @@
 // directly. Adding a provider means adding one file here, not editing
 // agent.ts.
 
-export type TtsProviderId = "elevenlabs" | "google" | "library" | "kemetone" | "gradium";
+export type TtsProviderId = "elevenlabs" | "google" | "library" | "gradium";
 
 /** The voice settings a provider needs. ElevenLabs fields are ignored by Google. */
 export interface TtsVoiceConfig {

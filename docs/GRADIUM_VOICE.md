@@ -17,7 +17,7 @@ Official references: <https://docs.gradium.ai/guides/text-to-speech>,
   `synthesizeSpeech`). `TTS_PROVIDER` / `TTS_FALLBACK_PROVIDER` override the
   order; providers without credentials are skipped.
 - **Adapters**: ElevenLabs (`src/lib/tts/elevenlabs.ts`), Google
-  (`src/lib/tts/google.ts`), KemeTone (`src/lib/tts/kemetone.ts`), library
+  (`src/lib/tts/google.ts`), library
   clips (`src/lib/clips/`).
 - **Streaming playback**: `src/agent.ts` `playVoicePart`, which tries
   providers in order under a recovery budget and forwards WAV packets to the

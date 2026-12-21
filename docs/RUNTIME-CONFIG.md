@@ -83,7 +83,6 @@ configuration).
 | `ELEVENLABS_TTS_KEY` / `ELEVENLABS_API_KEY`, `ELEVENLABS_TTS_ENABLED`, `ELEVENLABS_MODEL` | optional | ElevenLabs path (disabled in production); `ELEVENLABS_MODEL` picks the streaming model (default `eleven_v4`; `eleven_v4_turbo` uses the dialogue WebSocket) |
 | `TTS_PROVIDER`, `TTS_FALLBACK_PROVIDER`, `TTS_STREAM_ONLY`, `VOICE_STREAM_FIRST_SENTENCE` | optional | TTS selection and streaming behavior |
 | `GOOGLE_CHIRP_URL`, `MIZAN_CHIRP_TOKEN` | optional | separate Chirp 3 service |
-| `KEMETONE_API_KEY` | optional | Kemetone voice provider |
 
 ### Channels and inbox
 
