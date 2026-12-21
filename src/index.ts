@@ -1831,18 +1831,18 @@ async function handlePublicVoicePage(request: Request, env: Env, slug: string, e
     // Device voices are only listed after the first getVoices() call on some
     // mobile browsers (iOS in particular), so warm the list at page load.
     try{if(window.speechSynthesis)window.speechSynthesis.getVoices()}catch{}
-    // Caller break-in gate. Opt in per visit with ?gate=1 on the call page.
+    // Caller break-in gate. On by default; disable per visit with ?gate=0.
     // While the agent is talking the microphone is already not being sent up, so
     // today a caller who starts speaking loses their opening words. The gate
     // keeps the last half second in memory on the phone and, on confirmed loud
     // speech, stops playback and sends that half second up so nothing is lost.
-    // It is off by default because on a phone speaker the echo canceller can
-    // leak, and a leaking gate makes the agent interrupt itself.
-    const GATE_ENABLED=new URLSearchParams(location.search).get('gate')==='1';
+    // A 500 ms grace period plus AGC off keep a leaking echo canceller from
+    // making the agent interrupt itself.
+    const GATE_ENABLED=new URLSearchParams(location.search).get('gate')!=='0';
     const GATE_THRESHOLD=Math.max(400,Number(new URLSearchParams(location.search).get('gateThr'))||1000);
     const GATE_BUFFER_FRAMES=8;   // 8 x 64 ms = ~512 ms kept for the flush
-    const GATE_ARM_MS=250;        // ignore the start of playback while AEC settles
-    const GATE_CONFIRM_FRAMES=3;  // ~192 ms of sustained speech before cutting
+    const GATE_ARM_MS=500;        // grace period: the first half second of playback is not interruptible
+    const GATE_CONFIRM_FRAMES=4;  // ~256 ms of sustained speech before cutting
     let gateBuffer=[],gateLoudFrames=0,gateArmedAt=0,gateWasGated=false;
     // A phone hands the audio session to the device voice when it speaks, and on
     // iOS our AudioContext is interrupted and does not resume by itself. That
@@ -2034,7 +2034,7 @@ async function handlePublicVoicePage(request: Request, env: Env, slug: string, e
         let workletReady=Promise.resolve();
         if(!useText){
         if(!navigator.mediaDevices?.getUserMedia)throw Object.assign(new Error('المتصفح لا يدعم الوصول إلى الميكروفون أو أن الصفحة ليست عبر HTTPS'),{name:'NotSupportedError'});
-        const acquiredStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,sampleRate:16000,channelCount:1}});
+        const acquiredStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:false,sampleRate:16000,channelCount:1}});
         if(attempt!==callAttempt){acquiredStream.getTracks().forEach(t=>t.stop());return}
         stream=acquiredStream;
         const micSettings=stream.getAudioTracks()[0]?.getSettings?.()||{};
@@ -2252,7 +2252,7 @@ async function handlePublicVoicePage(request: Request, env: Env, slug: string, e
       // a wall-clock epoch about 1.7e12 ms larger, so a Date.now() value here
       // makes every later frame look like it arrived mid-playback and the
       // microphone silently stops sending for the rest of the page's life.
-      playbackBusy=false;playbackResumeAt=performance.now()+120;
+      playbackBusy=false;playbackResumeAt=performance.now()+150;
       if(playbackUnderruns){console.info('Playback underruns this reply:',playbackUnderruns);playbackUnderruns=0}
       document.getElementById('interruptBtn').hidden=true;
       if(document.getElementById('call-phase').textContent==='ميزان بيرد')document.getElementById('call-phase').textContent='';
