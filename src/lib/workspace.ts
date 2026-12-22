@@ -279,7 +279,13 @@ async function readExecution(db: D1Database, tenant: string, kind: WorkspaceKind
 
 async function workspaceExecution(env: WorkspaceEnv, user: SessionUser, url: URL, id: string) {
   assertParams(url, []);
-  const parsed = parseWorkspaceId(id);
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(id);
+  } catch {
+    throw new InputError("Invalid execution id", 400);
+  }
+  const parsed = parseWorkspaceId(decoded);
   if (!parsed) throw new InputError("Invalid execution id", 400);
   const now = Math.floor(Date.now() / 1000);
   let result: DetailResult;

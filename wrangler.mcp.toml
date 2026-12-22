@@ -1,0 +1,20 @@
+name = "mizan-mcp"
+main = "src/mcp/standalone.ts"
+compatibility_date = "2026-11-08"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = false
+
+[vars]
+MIZAN_MCP_TENANT = "mizan-hq"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "mizan-portal-db"
+database_id = "04efb171-e903-4f16-b9c2-9ab7a0f7c9a6"
+
+[[routes]]
+pattern = "mizanconsult.com/mcp"
+zone_name = "mizanconsult.com"
+
+[observability]
+enabled = true

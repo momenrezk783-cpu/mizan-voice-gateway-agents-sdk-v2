@@ -1,0 +1,11 @@
+{
+  "name": "mizan",
+  "description": "Read-only access to a Mizan HQ business workspace from Claude.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Mizan Consult"
+  },
+  "homepage": "https://mizanconsult.com",
+  "license": "UNLICENSED",
+  "keywords": ["mizan", "business", "crm", "knowledge", "egypt"]
+}

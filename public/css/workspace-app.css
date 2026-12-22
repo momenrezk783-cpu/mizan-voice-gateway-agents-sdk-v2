@@ -382,19 +382,24 @@
 .empty-state strong { display: block; color: var(--ws-ink); margin-block-end: 4px; }
 
 .alert { border: 1px solid var(--ws-danger); background: var(--ws-danger-soft); color: var(--ws-danger); border-radius: var(--ws-radius-md); padding: 12px 14px; font-size: var(--ws-text-sm); display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.alert[data-tone="warn"] { border-color: var(--ws-warn); background: var(--ws-warn-soft); color: var(--ws-warn); }
 
 .app-toast {
   position: fixed;
-  inset-block-end: 18px;
+  inset-block-start: max(72px, calc(env(safe-area-inset-top) + 12px));
   inset-inline-start: 50%;
   transform: translateX(-50%);
-  z-index: 80;
+  z-index: 90;
+  max-width: min(92vw, 30rem);
   background: var(--ws-ink);
   color: var(--ws-bg);
   border-radius: var(--ws-radius-full);
-  padding: 9px 18px;
+  padding: 10px 18px;
   font-size: var(--ws-text-sm);
+  line-height: 1.5;
   box-shadow: var(--ws-shadow-2);
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 .app-toast[data-tone="danger"] { background: var(--ws-danger); color: #fff; }
 .app-toast[data-tone="ok"] { background: var(--ws-ok); color: #fff; }
@@ -428,12 +433,18 @@
   }
   .app-sidebar.open { display: flex; }
   .app-menu { display: inline-flex; }
-  .app-top-actions .ws-btn[data-i18n="portal"] { display: none; }
+  .app-top-actions { gap: 4px; }
+  .app-top-actions .ws-btn[data-i18n="portal"] { display: inline-flex; min-height: 44px; }
   .app-main { padding: 14px; }
   .chat-layout { height: calc(100dvh - 61px - 28px); min-height: 380px; }
 }
 
 @media (max-width: 640px) {
+  .app-topbar { gap: 6px; padding-inline: 10px; }
+  .app-brand-name span { display: none; }
+  .app-top-actions { gap: 2px; }
+  .app-top-actions #tenant-badge { display: none; }
+  .app-top-actions .ws-btn { padding-inline: 8px; }
   .search-form { grid-template-columns: minmax(0, 1fr); }
   .kv { grid-template-columns: minmax(0, 1fr); gap: 2px 0; }
   .kv dt { margin-block-start: 8px; font-size: var(--ws-text-2xs); }
@@ -446,7 +457,10 @@
 
 @media (hover: none) and (pointer: coarse) {
   .app-nav button,
-  .conversation-list button { min-height: 44px; }
+  .conversation-list button,
+  .execution-item,
+  .app-menu,
+  .app-top-actions .ws-btn { min-height: 44px; }
   .field input, .field select, .field textarea, .composer textarea { min-height: 44px; }
   .list-item .ws-btn, .ws-toolbar .ws-btn, .artifacts-actions .ws-btn { min-height: 44px; }
 }

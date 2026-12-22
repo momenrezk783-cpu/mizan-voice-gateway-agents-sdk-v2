@@ -67,6 +67,7 @@
     composerPlaceholder: ["اكتب طلبك… مثال: عميل اسمه أحمد عايز يعرف مواعيد العمل ويسجل طلب متابعة.", "Type your request… e.g. A customer named Ahmed wants opening hours and a follow-up request."],
     sendHint: ["Ctrl+Enter للإرسال", "Ctrl+Enter to send"],
     cancelRun: ["إيقاف التنفيذ", "Stop run"],
+    cancelRequested: ["طُلب الإيقاف", "Stop requested"],
     runAgain: ["متابعة الحالة", "Check status"],
     reconnect: ["إعادة الاتصال", "Reconnect"],
     "status.streaming": ["ميزان ينفّذ…", "Mizan is working…"],
@@ -198,12 +199,15 @@
     "knowledge.updated": ["تم حفظ التعديل.", "Knowledge entry updated."],
     "knowledge.editing": ["تعديل البند", "Editing entry"],
     "knowledge.limits": ["الحذف ورفع المستندات غير مدعومين في واجهة مساحة العمل الحالية؛ استخدم البوابة لإدارة الملفات.", "Deleting entries and uploading documents are not supported in this Workspace UI; use the Portal for file management."],
+    "knowledge.duplicatePricing": ["تنبيه: يوجد أكثر من بند في تصنيف pricing؛ دمجها في بند واحد يمنع إجابات متضاربة. استخدم بيانات المنشأة في البوابة.", "Warning: more than one entry uses the pricing category; merging them into one entry prevents conflicting answers. Use tenant data in the Portal."],
     "knowledge.loadError": ["تعذر تحميل قاعدة المعرفة لهذا الحساب.", "The knowledge base could not be loaded for this account."],
     "knowledge.roleUnavailable": ["قاعدة المعرفة غير متاحة لدور حسابك الحالي.", "The knowledge base is not available for your current account role."],
 
     "agent.select": ["الوكيل", "Agent"],
     "agent.current": ["الوكيل الحالي", "Current agent"],
-    "agent.runtimeNote": ["كل الوكلاء على نفس تشغيل ميزان وهويته. يُحفظ اختيار الوكيل على المحادثة؛ الدور الحالي ينفّذه تشغيل ميزان المشترك.", "All agents share the same Mizan runtime and identity. The agent choice is stored on the conversation; the current turn executes on the shared Mizan runtime."],
+    "agent.runtimeNote": ["كل الوكلاء على تشغيل ميزان المشترك وهويته. اختيار الوكيل يوجّه مسؤولية الدور الحالي في التشغيل؛ الصلاحيات والأدوات الفعلية تبقى كما هي.", "All agents run on the shared Mizan runtime and identity. The agent choice directs the current turn's responsibility; actual permissions and tools stay unchanged."],
+    "agents.start": ["ابدأ محادثة مع الوكيل", "Start chat with agent"],
+    "agents.startPrompt": ["ابدأ العمل بصفتك هذا الوكيل وساعدني في المطلوب.", "Work as this agent and help me with the task."],
     "agent.unavailableInCatalog": ["تعذر قراءة قائمة الوكلاء الآن؛ الوكيل الافتراضي متاح.", "The agent catalog could not be loaded; the default agent is available."],
     "agent.unknown": ["وكيل غير معروف", "Unknown agent"],
     "agent.reason.unknown_agent": ["وكيل غير معروف.", "Unknown agent."],
@@ -256,6 +260,7 @@
     "runError.member_unavailable": ["عضوية المستخدم غير متاحة.", "The user membership is unavailable."],
     "runError.conversation_missing": ["المحادثة المرتبطة غير موجودة.", "The linked conversation is missing."],
     "runError.cancelled": ["تم إيقاف التنفيذ.", "The run was stopped."],
+    "runError.agent_unavailable": ["الوكيل المختار غير متاح الآن لهذا الحساب.", "The selected agent is not available to this account now."],
     "runError.unknown": ["سبب الفشل غير معروف.", "The failure reason is unknown."],
 
     "event.run.started": ["بدأ التنفيذ", "Run started"],
@@ -281,6 +286,49 @@
     "tasks.runsFilter": ["تصفية حالة التنفيذ", "Filter run state"],
     "tasks.allStates": ["كل الحالات", "All states"],
     "tasks.status": ["حالة التشغيل", "Run state"],
+    "execution.meaning": ["ماذا تعني هذه الحالة؟", "What does this status mean?"],
+    "execution.nextAction": ["الخطوة التالية", "Next action"],
+    "execution.receiptTitle": ["الإيصال الموثق", "Verified receipt"],
+    "execution.noReceipt": ["لا يوجد إيصال موثق لهذا التنفيذ. لا نعتبره ناجحًا أو مسلَّمًا بدون إيصال.", "No verified receipt exists for this execution. It is not treated as succeeded or delivered without a receipt."],
+    "execution.receiptKind": ["نوع الإيصال", "Receipt type"],
+    "execution.receiptSource": ["المصدر", "Source"],
+    "execution.receiptVerified": ["متحقق", "Verified"],
+    "execution.receiptMeaning": ["معنى الإيصال", "What the receipt proves"],
+    "receipt.provider_receipt": ["إيصال مزوّد", "Provider receipt"],
+    "receipt.delivery_receipt": ["إيصال تسليم", "Delivery receipt"],
+    "receipt.calendar_confirmation": ["تأكيد تقويم", "Calendar confirmation"],
+    "receipt.crm_export": ["تصدير CRM", "CRM export"],
+    "receipt.desk_export": ["تصدير Desk", "Desk export"],
+    "execution.technical": ["تفاصيل تقنية", "Technical details"],
+    "execution.updated": ["آخر تحديث", "Last updated"],
+    "execution.originalStatus": ["الحالة الأصلية", "Original status"],
+    "execution.statusSource": ["مصدر الحالة", "Status source"],
+    "execution.semanticsRaw": ["شرح الحالة من الخادم", "Server status semantics"],
+    "execution.eventsEmpty": ["لا توجد أحداث محفوظة لهذا التنفيذ.", "No stored events for this execution."],
+    "execution.eventsUnavailable": ["سجل الأحداث غير متاح الآن.", "Event history is unavailable now."],
+    "execution.eventsNoneRetained": ["لم يُحفظ سجل أحداث لهذا النوع من التنفيذ.", "Event history is not retained for this execution kind."],
+    "execution.eventsStatus": ["حالة سجل الأحداث", "Event history status"],
+    "execution.events.available": ["متاح", "Available"],
+    "execution.events.truncated": ["معروض جزئيًا", "Partially shown"],
+    "execution.events.not_retained": ["غير محفوظ", "Not retained"],
+    "execution.events.unavailable": ["غير متاح", "Unavailable"],
+    "execution.note.queued": ["التنفيذ مسجل وينتظر بدء المنفذ.", "The execution is recorded and waiting for an executor."],
+    "execution.note.running": ["المنفذ يعمل على التنفيذ الآن.", "An executor is working on it now."],
+    "execution.note.awaiting_approval": ["النتيجة جاهزة وتنتظر قرارًا بشريًا بالاعتماد أو الرفض. لا يتم التسليم قبل هذا القرار. تُراجع المهام من صفحة تشغيل الفريق بحساب الإدارة.", "The result is ready and waiting for a human approval or rejection decision. Nothing is delivered before that decision. Tasks are reviewed from the Team Operations page with an admin account."],
+    "execution.pendingApprovals": ["بانتظار الموافقة", "Awaiting approval"],
+    "execution.pendingHint": ["راجع المهام التالية واعتمدها أو ارفضها من صفحة تشغيل الفريق.", "Review the tasks below and approve or reject them from Team Operations."],
+    "execution.reviewInCompany": ["فتح صفحة تشغيل الفريق", "Open Team Operations"],
+    "execution.note.awaiting_delivery": ["تمت الموافقة محليًا، لكن لا يوجد دليل بعد على التسليم الخارجي.", "Approved locally, but there is no proof of external delivery yet."],
+    "execution.note.succeeded": ["نجح التنفيذ مع إيصال موثق. الإيصال يثبت قبول المزوّد أو التسجيل، ولا يعني بالضرورة أن العميل استلم النتيجة.", "The execution succeeded with a verified receipt. The receipt proves provider acceptance or recording; it does not necessarily mean the customer received the result."],
+    "execution.note.failed": ["فشل التنفيذ ولم تُسجَّل نتيجة مؤكدة.", "The execution failed and no verified result was recorded."],
+    "execution.note.cancelled": ["أُلغي التنفيذ أو رُفض قبل الاكتمال.", "The execution was cancelled or rejected before completion."],
+    "execution.note.uncertain": ["النتيجة غير مؤكدة وتحتاج تحققًا من المزوّد قبل أي إعادة.", "The outcome is uncertain and needs provider reconciliation before any retry."],
+    "execution.note.blocked": ["التنفيذ متوقف لحين إصلاح إعداد أو إدخال مطلوب.", "The execution is blocked until a required setup or input is fixed."],
+    "execution.note.closed": ["أُغلق التنفيذ محليًا؛ لا دليل على تسليم خارجي.", "The execution was closed locally; external delivery is not proven."],
+    "execution.next.none": ["لا إجراء مطلوب", "No action required"],
+    "execution.next.review": ["مراجعة واعتماد أو رفض", "Review and approve or reject"],
+    "execution.next.reconcile": ["تحقق من النتيجة لدى المزوّد", "Reconcile the outcome with the provider"],
+    "execution.next.follow_up": ["متابعة العائق", "Follow up on the blocker"],
     "errors.forbidden": ["هذا الحساب لا يملك صلاحية الوصول إلى مساحة العمل.", "This account does not have access to the Workspace."],
 
     "tools.title": ["الأدوات والتكاملات", "Tools & integrations"],
@@ -294,6 +342,9 @@
 
     "skills.title": ["المهارات", "Skills"],
     "skills.subtitle": ["المهارات المتاحة فعليًا لهذه المنشأة حسب الإعداد والصلاحيات.", "Skills actually available to this tenant by configuration and role."],
+    "skills.start": ["ابدأ المهارة في محادثة", "Start skill in chat"],
+    "skills.startHint": ["يفتح محادثة جديدة بنص طلب مُعبأ؛ راجع النص وأرسله عندما تكون جاهزًا.", "Opens a new chat with a prefilled request; review it and send when ready."],
+    "skills.unavailableHint": ["هذه المهارة غير متاحة الآن لهذا الحساب.", "This skill is not available to this account right now."],
     "agents.title": ["الوكلاء المتخصصون", "Specialized agents"],
     "agents.subtitle": ["مسؤوليات مختلفة على نفس تشغيل ميزان وهويته. التفويض عبر عقد المهام الحالي.", "Different responsibilities on the same Mizan runtime and identity. Delegation uses the existing task contract."],
     "agents.runtime": ["التشغيل", "Runtime"],
@@ -319,6 +370,27 @@
     "memory.shared": ["تم نشر التعلّم العام.", "Global learning published."],
     "memory.empty": ["لا توجد عناصر في هذا النطاق.", "No entries in this scope."],
     "memory.privateNote": ["ذاكرة المالك لا تظهر لأي منشأة. ذاكرة منشأة لا تظهر لمنشأة أخرى.", "Owner memory is never shown to a tenant. One tenant's memory is never shown to another."],
+    "memory.policyTitle": ["كيف تعمل الذاكرة؟", "How memory works"],
+    "memory.policyIntro": ["الذاكرة سياق للنموذج وليست صلاحية: الأدوات تعيد فحص صلاحياتها. النطاقات منفصلة ولا تُخلط، والذاكرة الخاصة بالعميل لا تُحقن تلقائيًا في المحادثات.", "Memory is model context, not permission: tools re-check their own permissions. Scopes are separate and never mixed, and customer-scope memory is never auto-injected into conversation prompts."],
+    "memory.scope.globalDesc": ["هوية المنصة وتعلّمات عامة منقّحة. يقرأها أي عضو نشط، ويكتبها مالك المنصة فقط.", "Platform identity and sanitized global learnings. Readable by any active member; writable only by the platform owner."],
+    "memory.scope.ownerDesc": ["سياق خاص بمالك المنصة. لا يظهر لأي منشأة.", "Owner-private context. Never visible to any tenant."],
+    "memory.scope.tenantDesc": ["معرفة خاصة بمنشأة واحدة. يقرأها ويكتبها مديرو هذه المنشأة فقط.", "Knowledge for one tenant only. Read and written only by that tenant's admins."],
+    "memory.scope.customerDesc": ["بيانات عميل نهائي داخل منشأة واحدة. لا تظهر لمنشأة أخرى ولا تُحقن تلقائيًا في المحادثة.", "One end customer inside one tenant. Never visible to another tenant and never auto-injected into a conversation."],
+    "memory.scope.taskDesc": ["ملاحظات تنفيذ مرتبطة بمحادثة واحدة ومالكها فقط.", "Execution notes for one conversation and its owner only."],
+    "memory.policyPrecedence": ["ترتيب الأولوية عند التعارض", "Precedence when memories conflict"],
+    "memory.policyRetention": ["مدة الاحتفاظ تختلف حسب نوع الذاكرة، والإيصال يثبت الحذف الفعلي بينما تنتهي النسخ الاحتياطية بجدولها.", "Retention depends on memory class; a receipt proves live deletion while backups expire on their own schedule."],
+    "memory.policyUnavailable": ["سياسة الذاكرة غير متاحة الآن؛ تظل النطاقات المذكورة أعلاه مطبقة على الخادم.", "The memory policy is unavailable now; the scopes above still apply server-side."],
+    "memory.classLabel": ["نوع الذاكرة", "Memory class"],
+    "memory.needsRevalidation": ["يحتاج إعادة تحقق", "Needs revalidation"],
+    "memory.retentionDays": ["أيام الاحتفاظ", "Retention days"],
+    "memory.revalidateAfter": ["إعادة تحقق", "Revalidate after"],
+    "memoryClass.conversation_state": ["حالة محادثة", "Conversation state"],
+    "memoryClass.task_context": ["سياق مهمة", "Task context"],
+    "memoryClass.preference_inferred": ["تفضيل مستنتج", "Inferred preference"],
+    "memoryClass.long_term": ["طويل الأمد", "Long-term"],
+    "memoryClass.preference_explicit": ["تفضيل صريح", "Explicit preference"],
+    "memoryClass.tenant_knowledge": ["معرفة منشأة", "Tenant knowledge"],
+    "memoryClass.platform_policy": ["سياسة منصة", "Platform policy"],
 
     "voice.title": ["الصوت", "Voice"],
     "voice.subtitle": ["مكالمات ميزان تعمل على تشغيل الصوت الحالي نفسه؛ لا تُعاد بناؤه هنا.", "Mizan calls use the existing voice runtime; it is not rebuilt here."],
@@ -422,6 +494,7 @@
     memory: null,
     memoryBefore: null,
     selectedAgent: "mizan",
+    chatPrefill: null,
     pendingSend: null,
     latestRun: null,
     runActive: false,
@@ -445,6 +518,16 @@
     } catch { return String(seconds); }
   };
   const statusLabel = status => DICT["status." + status] ? t("status." + status) : String(status ?? "");
+  const executionStatusNote = status => DICT["execution.note." + status] ? t("execution.note." + status) : "";
+  const executionNextLabel = next => DICT["execution.next." + next] ? t("execution.next." + next) : String(next ?? "");
+  const receiptKindLabel = kind => DICT["receipt." + kind] ? t("receipt." + kind) : String(kind ?? "");
+  const executionEventLabel = type => {
+    const raw = String(type || "");
+    const state = raw.replace(/^execution\./u, "");
+    if (state !== raw) return statusLabel(state);
+    return DICT["event." + raw] ? t("event." + raw) : raw;
+  };
+  const eventsStatusLabel = value => DICT["execution.events." + value] ? t("execution.events." + value) : String(value ?? "");
   const tone = status => {
     if (["succeeded", "available", "configured", "operational", "implemented", "registered", "complete", "verified", "accepted"].includes(status)) return "ok";
     if (["failed", "unavailable", "blocked"].includes(status)) return "danger";
@@ -470,6 +553,7 @@
   const runErrorLabel = code => DICT["runError." + code] ? t("runError." + code) : t("runError.unknown");
   const deliveryStateLabel = value => DICT["delivery." + value] ? t("delivery." + value) : String(value ?? "");
   const agentReasonLabel = reason => DICT["agent.reason." + reason] ? t("agent.reason." + reason) : String(reason ?? "");
+  const memoryClassLabel = value => DICT["memoryClass." + value] ? t("memoryClass." + value) : String(value ?? "");
   const taskStateLabel = task => task?.state && DICT["taskState." + task.state] ? t("taskState." + task.state) : (task?.stateLabel || task?.state || "");
   const taskFailureLabel = task => !task?.failure_code ? "" : (state.lang === "ar" && task.failure_detail) ? task.failure_detail : DICT["taskFailure." + task.failure_code] ? t("taskFailure." + task.failure_code) : (task.failureLabel || task.failure_code);
   const artifactKindLabel = kind => DICT["artifact." + kind] ? t("artifact." + kind) : String(kind || t("artifact.other"));
@@ -979,6 +1063,12 @@
     $("#archive-conversation").addEventListener("click", archiveConversation);
   }
 
+  function startPrefilledChat(text, agentId) {
+    if (agentId) state.selectedAgent = agentId;
+    state.chatPrefill = text;
+    navigate("chat");
+  }
+
   async function showChat(rawId, token) {
     const id = rawId ? safeDecode(rawId) : null;
     setMain(token, skeleton());
@@ -1001,6 +1091,16 @@
       state.taskActions = {};
       state.pendingSend = null;
       renderChatLayout();
+      const draft = state.chatPrefill;
+      state.chatPrefill = null;
+      if (draft) {
+        const input = $("#composer-input");
+        if (input) {
+          input.value = draft;
+          input.focus();
+          input.setSelectionRange(draft.length, draft.length);
+        }
+      }
       return;
     }
     try {
@@ -1416,6 +1516,7 @@
           <div class="row"><button class="ws-btn" data-variant="primary" type="submit">${esc(t("knowledge.add"))}</button></div>
         </form>
         <p class="notice">${esc(t("knowledge.limits"))}</p>
+        ${entries.filter(entry => String(entry.category || "").trim().toLowerCase() === "pricing").length > 1 ? `<p class="notice" role="status" data-tone="warn">${esc(t("knowledge.duplicatePricing"))}</p>` : ""}
         <h2 class="section-title">${esc(t("knowledge.entries"))}</h2>
         <div class="list" id="knowledge-list">${entries.length ? entries.map(entry => {
           if (entry.id === editingId) return entryForm(entry);
@@ -1597,8 +1698,9 @@
   // --- Executions ---------------------------------------------------------
 
   function runItemHtml(run) {
+    const active = ["queued", "running"].includes(run.state);
     return `<article class="list-item run-item">
-      <div class="li-head"><h3>${esc(run.conversation_title || t("newConversation"))}</h3><div class="row">${run.cancel_requested ? `<span class="ws-chip">${esc(t("cancelRun"))}</span>` : ""}${badge(run.state, statusLabel(run.state))}</div></div>
+      <div class="li-head"><h3>${esc(run.conversation_title || t("newConversation"))}</h3><div class="row">${active && run.cancel_requested ? `<span class="ws-chip">${esc(t("cancelRequested"))}</span>` : ""}${badge(run.state, statusLabel(run.state))}</div></div>
       <p>${esc(t("run.agent"))}: ${esc(agentLabel(run.conversation_agent))} · ${esc(fmtTime(run.created_at))}${run.finished_at ? " → " + esc(fmtTime(run.finished_at)) : ""}</p>
       ${run.state === "failed" ? `<p class="run-error">${esc(t("run.errorCode"))}: <span class="mono ltr">${esc(run.error_code || "—")}</span> · ${esc(runErrorLabel(run.error_code))}</p>` : ""}
       <p class="mono ltr">${esc(run.id)}</p>
@@ -1660,6 +1762,10 @@
     state.workspaceRuns = Array.isArray(runsData?.runs) ? runsData.runs : [];
     state.taskRun = null;
     const executions = execData?.executions;
+    const pendingApprovals = Array.isArray(executions) ? executions.filter(execution => execution.status === "awaiting_approval").length : 0;
+    const approvalBanner = pendingApprovals
+      ? `<div class="alert" role="status" data-tone="warn" style="margin-block-end:12px"><span><strong>${esc(t("execution.pendingApprovals"))}: ${esc(String(pendingApprovals))}</strong> — ${esc(t("execution.pendingHint"))}</span>${state.user?.role === "super_admin" ? `<a class="ws-btn" data-size="sm" data-variant="secondary" href="/company">${esc(t("execution.reviewInCompany"))}</a>` : ""}</div>`
+      : "";
     setMain(token, `
       ${pageHead(t("tasks.title"), t("tasks.subtitle"))}
       <section class="tasks-section" aria-labelledby="tasks-runs-title">
@@ -1672,6 +1778,7 @@
       </section>
       <section class="tasks-section" aria-labelledby="tasks-executions-title">
         <h2 id="tasks-executions-title" class="section-title">${esc(t("tasks.executions"))}</h2>
+        ${approvalBanner}
         ${execData ? `<div class="row" style="margin-block-end:12px">${badge(execData.source_status || "unavailable")}${Object.entries(execData.sources || {}).map(([kind, status]) => `<span class="ws-chip" aria-pressed="false">${esc(kind)}: ${esc(status === "available" ? t("status.available") : t("status.unavailable"))}</span>`).join("")}</div><div class="list" id="execution-list">${!Array.isArray(executions) ? emptyState(t("glassbox.unavailable")) : executions.length ? executions.map(executionItem).join("") : emptyState(t("empty"))}</div>${execData.next_before ? `<div class="older-row" style="margin-block-start:12px"><button class="ws-btn" data-size="sm" data-variant="ghost" id="executions-more">${esc(t("loadMore"))}</button></div>` : ""}` : errorBox(t("glassbox.unavailable"), "tasks")}
         <div id="execution-detail" style="margin-block-start:16px"></div>
       </section>`);
@@ -1765,9 +1872,10 @@
   }
 
   function executionItem(execution) {
+    const meaning = executionStatusNote(execution.status) || execution.status_semantics || "";
     return `<button class="execution-item" type="button" data-execution="${esc(execution.id)}">
       <span class="ex-head"><strong>${esc(execution.kind)}</strong>${badge(execution.status, statusLabel(execution.status))}</span>
-      <span class="ex-semantics">${esc(execution.status_semantics || "")}</span>
+      <span class="ex-semantics">${esc(meaning)}</span>
       <span class="ex-id ltr">${esc(execution.id)}</span>
       <span class="ex-id">${esc(fmtTime(execution.updated_at))}${execution.receipt ? ` · ${esc(t("receipt"))}: ${esc(execution.receipt.id)}` : ` · ${esc(t("receipt"))}: ${esc(t("none"))}`}</span>
     </button>`;
@@ -1780,19 +1888,50 @@
     try {
       const data = await api("/api/client/workspace/executions/" + encodeURIComponent(id));
       const execution = data.execution;
+      const meaning = executionStatusNote(execution.status) || execution.status_semantics || "";
+      const nextAction = execution.next_action ? executionNextLabel(execution.next_action) : t("execution.next.none");
+      const approvedHint = execution.status === "awaiting_approval" && state.user?.role === "super_admin"
+        ? `<p class="muted small"><a href="/company">${esc(t("execution.note.awaiting_approval"))}</a></p>` : "";
+      const receipt = execution.receipt
+        ? `<dl class="kv">
+            <dt>${esc(t("execution.receiptKind"))}</dt><dd>${esc(receiptKindLabel(execution.receipt.kind))}</dd>
+            <dt>${esc(t("execution.receiptSource"))}</dt><dd>${esc(execution.receipt.source || "—")}</dd>
+            <dt>${esc(t("execution.receiptVerified"))}</dt><dd>${execution.receipt.verified === true ? esc(t("status.verified")) : esc(t("status.unverified"))}</dd>
+            <dt>${esc(t("execution.receiptMeaning"))}</dt><dd>${esc(execution.receipt.meaning || "—")}</dd>
+            <dt>ID</dt><dd class="mono ltr">${esc(execution.receipt.id)}</dd>
+          </dl>`
+        : `<p class="muted">${esc(t("execution.noReceipt"))}</p>`;
+      const events = Array.isArray(data.events) ? data.events : [];
+      const eventsHtml = events.length
+        ? `<ol class="timeline">${events.map(event => `<li data-tone="${tone(event.native_state || "info")}"><strong>${esc(executionEventLabel(event.type))}</strong><small>${esc(fmtTime(event.occurred_at))}</small></li>`).join("")}</ol>`
+        : `<p class="muted">${esc(data.events_status === "unavailable" ? t("execution.eventsUnavailable") : data.events_status === "not_retained" ? t("execution.eventsNoneRetained") : t("execution.eventsEmpty"))}</p>`;
+      const technical = `<details class="ws-card"><summary>${esc(t("execution.technical"))}</summary>
+        <dl class="kv" style="margin-block-start:12px">
+          <dt>ID</dt><dd class="mono ltr">${esc(execution.id)}</dd>
+          <dt>${esc(t("execution.originalStatus"))}</dt><dd class="mono ltr">${esc(execution.native_status || "—")}</dd>
+          <dt>${esc(t("execution.statusSource"))}</dt><dd class="mono ltr">${esc(execution.status_source || "—")}</dd>
+          <dt>${esc(t("execution.semanticsRaw"))}</dt><dd>${esc(execution.status_semantics || "—")}</dd>
+          <dt>${esc(t("execution.eventsStatus"))}</dt><dd>${esc(eventsStatusLabel(data.events_status) || "—")}</dd>
+        </dl>
+      </details>`;
       detail.innerHTML = `<article class="ws-card stack">
         <div class="row" style="justify-content:space-between"><h3 style="margin:0">${esc(t("tasks.detail"))}</h3>${badge(execution.status, statusLabel(execution.status))}</div>
+        <p class="muted">${esc(meaning)}</p>
+        ${approvedHint}
         <dl class="kv">
           <dt>ID</dt><dd class="mono ltr">${esc(execution.id)}</dd>
-          <dt>native_status</dt><dd class="mono ltr">${esc(execution.native_status)}</dd>
-          <dt>status_source</dt><dd class="mono ltr">${esc(execution.status_source)}</dd>
-          <dt>${esc(t("receipt"))}</dt><dd>${execution.receipt ? `${esc(execution.receipt.kind)} · <span class="mono ltr">${esc(execution.receipt.id)}</span><br><span class="muted">${esc(execution.receipt.meaning)}</span>` : esc(t("none"))}</dd>
-          <dt>${esc(t("tasks.events"))}</dt><dd>${esc(data.events_status)}</dd>
+          <dt>${esc(t("execution.nextAction"))}</dt><dd>${esc(nextAction)}</dd>
+          <dt>${esc(t("tasks.links"))}</dt><dd>${execution.links?.parent_execution_id ? `<span class="mono ltr">${esc(execution.links.parent_execution_id)}</span>` : esc(t("none"))}</dd>
+          <dt>${esc(t("execution.updated"))}</dt><dd>${esc(fmtTime(execution.updated_at))}</dd>
         </dl>
-        <p class="muted">${esc(execution.status_semantics || "")}</p>
-        <ol class="timeline">${(data.events || []).length ? data.events.map(event => `<li data-tone="info"><strong>${esc(event.type)}</strong><small>${esc(event.native_state)} · ${esc(fmtTime(event.occurred_at))} · ${esc(event.event_id)}</small></li>`).join("") : `<li data-tone="info">${esc(t("tasks.noEvents"))}</li>`}</ol>
+        <h4 class="section-title">${esc(t("execution.receiptTitle"))}</h4>
+        ${receipt}
+        <h4 class="section-title">${esc(t("tasks.history"))}</h4>
+        ${eventsHtml}
+        ${technical}
       </article>`;
-    } catch (error) { detail.innerHTML = errorBox(error.message, "tasks"); }
+      detail.dataset.executionLoaded = execution.id;
+    } catch (error) { detail.innerHTML = errorBox(errorMessage(error), "tasks"); }
   }
 
   // --- Glass Box ----------------------------------------------------------
@@ -2150,25 +2289,56 @@
     setMain(token, skeleton());
     const catalog = await loadCatalog();
     if (token !== state.routeToken) return;
-    setMain(token, `${pageHead(t("skills.title"), t("skills.subtitle"))}<div class="list">${(catalog.skills || []).length ? catalog.skills.map(skill => `<article class="list-item"><div class="li-head"><h3>${esc(skill.label)}</h3>${badge(skill.available ? "available" : skill.status)}</div><p class="mono ltr">${esc(skill.id)}</p></article>`).join("") : emptyState(t("empty"))}</div>`);
+    const skills = Array.isArray(catalog.skills) ? catalog.skills : [];
+    setMain(token, `${pageHead(t("skills.title"), t("skills.subtitle"))}<div class="list">${skills.length ? skills.map(skill => `<article class="list-item"><div class="li-head"><h3>${esc(skill.label)}</h3><div class="row">${badge(skill.available ? "available" : skill.status)}${skill.available ? `<button class="ws-btn" data-size="sm" data-variant="secondary" type="button" data-start-skill="${esc(skill.id)}" data-skill-label="${esc(skill.label)}">${esc(t("skills.start"))}</button>` : ""}</div></div><p class="mono ltr">${esc(skill.id)}</p><p class="muted small">${esc(skill.available ? t("skills.startHint") : t("skills.unavailableHint"))}</p></article>`).join("") : emptyState(t("empty"))}</div>`);
+    main().querySelectorAll("[data-start-skill]").forEach(button => button.addEventListener("click", () => {
+      const label = button.dataset.skillLabel || button.dataset.startSkill || "";
+      const prompt = state.lang === "ar"
+        ? `ابدأ مهارة «${label}» وساعدني في تنفيذها.`
+        : `Start the "${label}" skill and help me run it.`;
+      startPrefilledChat(prompt);
+    }));
   }
 
   async function showAgents(_arg, token) {
     setMain(token, skeleton());
     const catalog = await loadCatalog();
     if (token !== state.routeToken) return;
-    setMain(token, `${pageHead(t("agents.title"), t("agents.subtitle"))}<div class="card-grid">${(catalog.agents || []).map(agent => `<article class="ws-card"><div class="row" style="justify-content:space-between"><h3>${esc(agent.label[state.lang] || agent.label.ar)}</h3>${badge(agent.status, agent.status === "available" ? t("status.available") : t("status.unavailable"))}</div><p>${esc(agent.purpose[state.lang] || agent.purpose.ar)}</p><dl class="kv" style="margin-block-start:10px"><dt>${esc(t("agents.runtime"))}</dt><dd class="mono ltr">${esc(agent.runtime)}</dd><dt>${esc(t("agents.delegation"))}</dt><dd class="mono ltr">${esc(agent.delegation)}</dd>${agent.reason ? `<dt>${esc(t("status.unavailable"))}</dt><dd>${esc(agentReasonLabel(agent.reason))} · <span class="mono ltr">${esc(agent.reason)}</span></dd>` : ""}</dl></article>`).join("")}</div>`);
+    const agents = Array.isArray(catalog.agents) ? catalog.agents : [];
+    setMain(token, `${pageHead(t("agents.title"), t("agents.subtitle"))}<div class="card-grid">${agents.map(agent => `<article class="ws-card"><div class="row" style="justify-content:space-between"><h3>${esc(agent.label[state.lang] || agent.label.ar)}</h3>${badge(agent.status, agent.status === "available" ? t("status.available") : t("status.unavailable"))}</div><p>${esc(agent.purpose[state.lang] || agent.purpose.ar)}</p><dl class="kv" style="margin-block-start:10px"><dt>${esc(t("agents.runtime"))}</dt><dd class="mono ltr">${esc(agent.runtime)}</dd><dt>${esc(t("agents.delegation"))}</dt><dd class="mono ltr">${esc(agent.delegation)}</dd>${agent.reason ? `<dt>${esc(t("status.unavailable"))}</dt><dd>${esc(agentReasonLabel(agent.reason))} · <span class="mono ltr">${esc(agent.reason)}</span></dd>` : ""}</dl>${agent.status === "available" ? `<div class="row" style="margin-block-start:10px"><button class="ws-btn" data-size="sm" data-variant="secondary" type="button" data-start-agent="${esc(agent.id)}" data-agent-label="${esc(agent.label[state.lang] || agent.label.ar)}">${esc(t("agents.start"))}</button></div>` : ""}</article>`).join("")}</div>`);
+    main().querySelectorAll("[data-start-agent]").forEach(button => button.addEventListener("click", () => {
+      const label = button.dataset.agentLabel || button.dataset.startAgent || "";
+      const prompt = state.lang === "ar"
+        ? `${t("agents.startPrompt")} (${label})`
+        : `${t("agents.startPrompt")} (${label})`;
+      startPrefilledChat(prompt, button.dataset.startAgent);
+    }));
   }
 
   // --- Memory -------------------------------------------------------------
 
   async function showMemory(_arg, token) {
     setMain(token, skeleton());
-    const [conversations] = await Promise.all([api("/api/client/workspace/conversations?limit=50")]);
+    const [conversations, policy] = await Promise.all([
+      api("/api/client/workspace/conversations?limit=50"),
+      api("/api/client/workspace/memory/policy").catch(() => null),
+    ]);
     if (token !== state.routeToken) return;
     const owner = state.user?.role === "super_admin";
+    const scopes = ["global", "owner", "tenant", "customer", "task"];
+    const classNames = classes => (Array.isArray(classes) ? classes.map(value => memoryClassLabel(value)).join("، ") : "—");
+    const policyHtml = policy && Array.isArray(policy.classes)
+      ? `<p class="muted">${esc(t("memory.policyIntro"))}</p>
+        <dl class="kv">${scopes.map(scope => `<dt>${esc(t("memory." + scope))}</dt><dd>${esc(t("memory.scope." + scope + "Desc"))}<br><span class="faint">${esc(classNames(policy.classes.filter(item => Array.isArray(item.scopes) && item.scopes.includes(scope)).map(item => item.class)))}</span></dd>`).join("")}</dl>
+        <h4 class="section-title" style="margin-block-start:14px">${esc(t("memory.policyPrecedence"))}</h4>
+        <p class="small">${esc((Array.isArray(policy.precedence) ? policy.precedence : []).map(value => memoryClassLabel(value)).join(" ← "))}</p>
+        <h4 class="section-title" style="margin-block-start:14px">${esc(t("memory.classLabel"))}</h4>
+        <dl class="kv">${policy.classes.map(item => `<dt>${esc(memoryClassLabel(item.class))}</dt><dd>${esc(t("memory.retentionDays"))}: ${esc(item.retention_days == null ? "—" : String(item.retention_days))}${item.revalidate_after_days != null ? ` · ${esc(t("memory.revalidateAfter"))}: ${esc(String(item.revalidate_after_days))}` : ""}</dd>`).join("")}</dl>
+        <p class="faint" style="margin-block-start:12px">${esc(t("memory.policyRetention"))}</p>`
+      : `<p class="muted">${esc(t("memory.policyUnavailable"))}</p>`;
     setMain(token, `
       ${pageHead(t("memory.title"), t("memory.subtitle"))}
+      <details class="ws-card" style="margin-block-end:12px"><summary>${esc(t("memory.policyTitle"))}</summary><div style="margin-block-start:12px">${policyHtml}</div></details>
       <form class="ws-card form-grid" id="memory-form">
         <label class="field">${esc(t("memory.scope"))}<select name="scope" id="memory-scope">
           ${["tenant", "customer", "task", "owner", "global"].filter(scope => owner || !["owner", "global"].includes(scope)).map(scope => `<option value="${scope}">${esc(t("memory." + scope))}</option>`).join("")}
@@ -2235,7 +2405,7 @@
       const data = await api("/api/client/workspace/memory?" + params);
       state.memory = reset ? data.memories : [...(state.memory || []), ...data.memories];
       state.memoryBefore = data.next_before;
-      list.innerHTML = state.memory.length ? state.memory.map(memory => `<article class="list-item"><div class="li-head"><h3>${esc(t("memory." + memory.scope))}</h3><div class="row">${badge(memory.scope === "global" ? "available" : "neutral", memory.scope)}<button class="ws-btn" data-size="sm" data-variant="danger" type="button" data-memory-delete="${esc(memory.id)}">${esc(t("delete"))}</button></div></div><p>${esc(memory.content)}</p><p class="mono ltr">${esc(memory.id)} · ${esc(memory.kind)} · ${esc(fmtTime(memory.updated_at))}</p></article>`).join("") : emptyState(t("memory.empty"));
+      list.innerHTML = state.memory.length ? state.memory.map(memory => `<article class="list-item"><div class="li-head"><h3>${esc(t("memory." + memory.scope))}</h3><div class="row">${badge(memory.scope === "global" ? "available" : "neutral", memory.scope)}<button class="ws-btn" data-size="sm" data-variant="danger" type="button" data-memory-delete="${esc(memory.id)}">${esc(t("delete"))}</button></div></div><p>${esc(memory.content)}</p><p class="muted small">${esc(memoryClassLabel(memory.memory_class))}${memory.needs_revalidation ? ` · ${esc(t("memory.needsRevalidation"))}` : ""} · ${esc(fmtTime(memory.updated_at))}</p><p class="mono ltr">${esc(memory.id)} · ${esc(memory.kind)}</p></article>`).join("") : emptyState(t("memory.empty"));
       $("#memory-more").hidden = !state.memoryBefore;
       list.querySelectorAll("[data-memory-delete]").forEach(button => button.addEventListener("click", async () => {
         if (!confirm(t("confirmDelete"))) return;

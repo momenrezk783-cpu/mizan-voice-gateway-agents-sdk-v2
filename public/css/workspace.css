@@ -1885,12 +1885,14 @@ body:is([data-tour-context="client"],[data-tour-context="admin"]) dialog::backdr
 
 .ws-toast-region {
   position: fixed;
-  inset-block-end: max(16px, env(safe-area-inset-bottom));
-  inset-inline-start: 16px;
+  inset-block-start: max(74px, calc(env(safe-area-inset-top) + 16px));
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
   z-index: var(--ws-z-toast);
   display: grid;
   gap: var(--ws-2);
-  max-width: min(380px, calc(100vw - 32px));
+  width: min(420px, calc(100vw - 32px));
+  max-width: min(420px, calc(100vw - 32px));
   pointer-events: none;
 }
 

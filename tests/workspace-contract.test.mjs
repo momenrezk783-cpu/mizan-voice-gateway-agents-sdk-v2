@@ -209,6 +209,10 @@ assert.equal(message.body.execution.receipt.id, 'r-1');
 assert.equal((await call('/api/client/workspace/executions/task:t3')).status, 404, 'cross-tenant id is not found');
 assert.equal((await call('/api/client/workspace/executions/bad')).status, 400);
 assert.equal((await call('/api/client/workspace/executions/task:t1?tenant=beta')).status, 400);
+const encodedTask = await call('/api/client/workspace/executions/' + encodeURIComponent('task:t1'));
+assert.equal(encodedTask.status, 200, 'a URL-encoded execution id resolves to the same execution');
+assert.equal(encodedTask.body.execution.id, 'task:t1');
+assert.equal((await call('/api/client/workspace/executions/%E0%A4%A')).status, 400, 'malformed URL encoding is rejected');
 
 // --- Authorization is rechecked live ------------------------------------
 assert.equal((await call('/api/client/workspace', user('ue', 'alpha', 'employee'))).status, 403);
