@@ -27,9 +27,9 @@ const env = {
   MIZAN_VOICE_AGENT: /name\s*=\s*"MIZAN_VOICE_AGENT"/u.test(active) ? {} : undefined,
   AUDIO_BUCKET: hasBinding('AUDIO_BUCKET') ? {} : undefined,
   VOICE_METRICS: hasBinding('VOICE_METRICS') ? {} : undefined,
-  COMPANY_THINK: hasBinding('COMPANY_THINK') ? {} : undefined,
-  COMPANY_PI: hasBinding('COMPANY_PI') ? {} : undefined,
-  COMPANY_CODE: hasBinding('COMPANY_CODE') ? {} : undefined,
+  COMPANY_THINK: /name\s*=\s*"COMPANY_THINK"/u.test(active) ? {} : undefined,
+  COMPANY_PI: /name\s*=\s*"COMPANY_PI"/u.test(active) ? {} : undefined,
+  COMPANY_CODE: /name\s*=\s*"COMPANY_CODE"/u.test(active) ? {} : undefined,
   // Secrets are supplied at runtime (`wrangler secret`), never in this file.
   SESSION_SECRET: undefined,
   CONTACT_ENC_KEY: undefined,

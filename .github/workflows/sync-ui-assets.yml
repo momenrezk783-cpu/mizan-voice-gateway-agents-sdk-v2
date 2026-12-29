@@ -20,7 +20,7 @@ jobs:
           persist-credentials: true
       - uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "24"
       - name: Regenerate exact embedded UI bundle
         run: node scripts/sync-ui-assets.mjs
       - name: Commit only changed generated UI asset
