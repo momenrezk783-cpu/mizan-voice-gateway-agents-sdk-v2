@@ -65,3 +65,8 @@ ZOHO_MAIL_FROM_NAME=
 # COMPOSIO_ALLOWED_TOOLS=
 # Optional Instagram Graph API version override (defaults to v23.0).
 # META_GRAPH_VERSION=v23.0
+
+# Public contact details injected at runtime (not committed anywhere else).
+# MIZAN_CONTACT_EMAIL=
+# MIZAN_CONTACT_PHONE=
+# MIZAN_CONTACT_PHONE_DISPLAY=

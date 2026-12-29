@@ -18,7 +18,7 @@ const root = resolve(import.meta.dirname, '..');
 const args = process.argv.slice(2);
 const flag = name => args.includes(name);
 const valueOf = name => { const index = args.indexOf(name); return index >= 0 ? args[index + 1] : undefined; };
-const profilePath = resolve(root, args.find((arg, index) => !arg.startsWith('--') && args[index - 1] !== '--sqlite') ?? 'tenants/knowledge-center-mansoura/profile.json');
+const profilePath = resolve(root, args.find((arg, index) => !arg.startsWith('--') && args[index - 1] !== '--sqlite') ?? 'tenants/mizan-hq/profile.json');
 const sqlitePath = valueOf('--sqlite');
 const dryRun = flag('--dry-run');
 const remote = flag('--remote');

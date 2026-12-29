@@ -1,25 +1,29 @@
 # Mizan Voice Gateway
 
-A multi-tenant voice agent for **Egyptian Arabic** phone-style conversations, running entirely on
-Cloudflare Workers and Durable Objects. Each call is a stateful agent that listens, understands,
-books or escalates, and speaks back — with tenant isolation enforced from a signed session, not
-from a URL parameter.
+An Egyptian business assistant for **individuals, freelancers, sole proprietors and companies**,
+with Egyptian Arabic voice conversations, a workspace, business tools and MCP access. The service
+runs on Cloudflare Workers and Durable Objects, with tenant isolation enforced from signed sessions
+or an explicitly configured MCP workspace, not from a URL or model-supplied tenant argument.
 
 Live deployment: [www.mizanconsult.com](https://www.mizanconsult.com)
 
-> The agent speaks **Egyptian colloquial Arabic**, not Modern Standard Arabic. That constraint is
-> enforced in code (dialect guards, honorific stripping, MSA detection), not just in the prompt.
+> Voice defaults to **Egyptian colloquial Arabic**, with English on request. Prompt and output
+> guards support dialect behavior without hard-coding business scripts or mandatory stages.
 
 ---
 
 ## What it actually is
 
-This is a **production application**, not a general-purpose SDK. It runs one business
-(Mizan Consult) and onboards additional tenants through its own admin API. There is no
-plugin system, no npm package, and no drop-in library.
+This is a **production multi-tenant application**, not a general-purpose SDK. Workspaces can be
+created through self-serve account, paid-subscription or admin flows. The repository also packages a
+**Claude plugin** (`claude-plugin/mizan/`) that connects to the public MCP calculators and, when
+configured with a private bearer token, read-only workspace tools. The same public calculator tools
+are available at `/mcp/public` and anonymously at `/mcp`; a valid credential adds private tools and
+does not duplicate the public ones.
 
-If you are looking for a reusable voice-agent toolkit, this repo is a worked example of one
-approach — read it, borrow from it, but expect to change the Arabic-specific layers.
+Inference and speech services are cloud provider paths (Workers AI, Deepgram, ElevenLabs/Google
+TTS and optional providers). This repository does not implement a fully local or Android Auto
+STT + LLM + TTS pipeline.
 
 ---
 
@@ -34,18 +38,23 @@ Worker (src/index.ts)  ── validates single-use signed call ticket
    ▼
 MizanVoiceAgent  (Durable Object, one instance per call: "<slug>:<sessionId>")
    │
-   ├─ Deepgram nova-3 streaming STT   (ar, endpointing 300 ms, utterance end 1000 ms)
-   ├─ Conversation Manager            (state machine, slot filling, confirmation guards)
-   ├─ Workers AI LLM                  (primary + fallback, non-streaming generateText)
-   └─ Google TTS                      (streaming PCM → WAV packets, with buffered fallback)
+   ├─ Deepgram nova-3 streaming STT   (configured language, endpointing and utterance end)
+   ├─ Conversation/runtime manager     (verified role, tools, memory and confirmation guards)
+   ├─ Workers AI LLM                  (configured primary + fallback)
+   └─ TTS provider resolver            (ElevenLabs primary by config, Google/Gemini fallback,
+                                         optional Gradium and Chirp paths)
    │
    ▼
 D1 (tenants, sessions, turns, CRM)  ·  KV (tenant config cache)
 Queue (non-blocking turn writes)    ·  Analytics Engine (per-tenant latency)
 ```
 
-**Turn lifecycle:** audio → Deepgram final transcript → conversation manager ingestion →
-LLM reply → output guard (dialect, honorifics, false-claim blocking) → TTS → browser playback.
+**Turn lifecycle:** audio → Deepgram final transcript → conversation runtime → LLM reply →
+output guard → configured TTS with provider fallback → browser playback.
+
+Separate MCP Worker routes are configured in `wrangler.mcp.toml`: `/mcp/public` serves public
+calculator tools, and `/mcp` serves the same public tools anonymously or private read-only workspace
+tools with a valid bearer credential.
 
 ---
 
@@ -75,12 +84,13 @@ type stripping.
 | `GOOGLE_TTS_API_KEY` | Google path | Gemini speech synthesis |
 | `ELEVENLABS_TTS_KEY` | ElevenLabs path | Alternative speech synthesis |
 | `LANGFUSE_PUBLIC_KEY` / `_SECRET_KEY` / `_BASE_URL` | optional | Turn tracing (disabled until all three are set) |
+| `MIZAN_CONTACT_EMAIL` / `MIZAN_CONTACT_PHONE` / `MIZAN_CONTACT_PHONE_DISPLAY` | optional | Public contact email/phone injected at runtime into `/`, `/about`, `/c/mizan-hq`, and HQ facts (kept out of git) |
 
 The complete variable inventory (required, optional, development, preview and production-only
 names, without values) is in [docs/RUNTIME-CONFIG.md](docs/RUNTIME-CONFIG.md).
 
 Live voice requires Deepgram and a configured TTS provider. Set `TTS_PROVIDER` to select the
-primary provider explicitly. By default, Google is preferred when its key is present.
+primary provider explicitly; provider fallback order is resolved by the TTS runtime.
 
 
 ### Optional Google Cloud Chirp 3 service
@@ -146,7 +156,7 @@ npm run assets:check # optional public/embedded asset consistency check
 
 ### Release validation
 
-The owner retired the previous automated test suite on 2026-12-09. Git history retains the old files; they are not active requirements. CI checks the production Wrangler bundle without deploying or contacting production during validation. The production release job retains the read-only schema readiness check and the actual Wrangler deployment. Cloudflare Workers Builds may also deploy directly through its existing integration.
+The owner retired the previous automated test suite as a release requirement on 2026-12-09. Existing files under `tests/` remain in the repository for reference and targeted checks, but they are not active CI/release gates. CI checks the production Wrangler bundle without deploying or contacting production during validation. The production release job retains the read-only schema readiness check and the actual Wrangler deployment. Cloudflare Workers Builds may also deploy directly through its existing integration.
 
 A successful build is not proof of a working call, integration, payment or customer journey. Verify actual functionality with authorized accounts and measured outcomes. New targeted tests should address concrete defects or measurable product requirements, rather than exact dialogue or marketing text. Do not make new tests deployment blockers without owner approval.
 
@@ -177,7 +187,8 @@ test, and no per-tenant rate limit on the LLM path.
 - **Telephony / SIP.** `src/lib/telephony/` is a lab-only BYON adapter. It is not a working SIP
   trunk, and `release.config.json` keeps `sip: false`.
 - **Payments and invoicing.** `/api/client/billing/usage` reports estimated consumption only.
-  `release.config.json` keeps `billing: false`; no charge is ever created.
+  Subscription/payment adapters (`src/lib/subscriptions/`, Paymob and XPay webhooks) are wired in
+  `src/index.ts` and are gated by runtime provider credentials rather than `release.config.json`.
 
 ## Voice latency
 
@@ -194,12 +205,11 @@ test, and no per-tenant rate limit on the LLM path.
   WAV packet and the call page keeps routine activity in its microphone visualizer. If the
   stream is unavailable or incomplete, the caller sees a retry message. Diagnostic deployments
   may omit this flag to use the clip and buffered-provider fallbacks.
-- A turn that produces no audio at all is never left silent. The worker sends the reply text as
-  `localCue` on the `audio_unavailable` status and the call page speaks it with the phone's own
-  voice, preferring an on-device voice in the caller's language. The cue is trimmed to one short
-  answer (~280 characters), because a device voice reading a long paragraph is worse than a short
-  one. This is the free-tier safety net: when Google refuses the request, the caller still hears
-  an answer instead of silence.
+- When a turn produces no audio, the worker sends the reply text as `localCue` on the
+  `audio_unavailable` status. The server allows a cue up to roughly 280 characters; the browser
+  speaks it with a device/network speech voice only when it is at most 120 characters and may
+  select a same-language network voice. Longer cues are shown as text only. This is a fallback, not
+  a guarantee that every turn is audible or local.
 - Caller break-in is opt-in per visit with `?gate=1` on the call page (`&gateThr=1200` raises the
   loudness floor). While the agent speaks, microphone frames are deliberately not sent upstream,
   so a caller who starts talking loses their opening words. With the gate on, the page keeps the
@@ -207,11 +217,13 @@ test, and no per-tenant rate limit on the LLM path.
   (~192 ms) it stops playback, tells the worker to abort the reply, and sends the kept frames so
   the first syllable is not lost. It is off by default: on a phone speaker the echo canceller can
   leak, and a leaking gate makes the agent interrupt itself.
-- Production prefers `gemini-3.8-flash-lite-tts` through the stateless
+- TTS provider selection is configurable. The tracked production configuration sets
+  `TTS_PROVIDER = "elevenlabs"` and `ELEVENLABS_TTS_ENABLED = "true"`, while Google/Gemini remains
+  the fallback path through the stateless
   [Google Interactions streaming API](https://aistudio.google.com/docs/speech-generation).
-  If the stream fails before audio begins, Gemini 3.8 Flash can stream the approved reply.
-  The current production configuration sets `ELEVENLABS_TTS_ENABLED = "false"`. Startup attempts share a 12-second
-  budget. An interrupted stream retains the audio already delivered and shows a retry message.
+  Provider startup attempts share a bounded budget. An interrupted stream retains audio already
+  delivered and shows a retry message. Evaluate provider latency and Egyptian Arabic pronunciation
+  on your own deployment before enabling or changing providers.
 
 ---
 
@@ -246,4 +258,7 @@ documentation.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+PolyForm Noncommercial License 1.0.0 — see [LICENSE](LICENSE).
+
+Free to use, modify, and share for **noncommercial purposes** only. Any
+commercial use or resale requires a separate written license from Mizan Consult.
