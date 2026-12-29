@@ -6,7 +6,6 @@ import { glassboxApi } from './lib/glassbox';
 import { createWorkspaceApp } from './lib/workspace-app';
 import { expireGlassboxEvents } from './lib/glassbox-events';
 import { analyticsApi, type AnalyticsEnv } from './lib/analytics';
-import { createZohoMailApiMailer, type ZohoMailApiEnv } from "./lib/mail/zoho-api";
 // ============================================================================
 // Mizan Voice Gateway — Worker Entry Point (Agents SDK v2)
 // ============================================================================
@@ -40,7 +39,6 @@ import { Observability, type ObservabilitySnapshot } from "./lib/observability";
 import { evaluateAlerts, type Alert } from "./lib/alerts";
 import { TenantRateLimiter } from "./lib/rate-limit";
 import {operationsApi,runOperationsCron} from './lib/operations';
-import {zohoApi} from './lib/zoho/api';
 import { isRequestStatus, listTenantRequests, updateTenantRequestStatus } from "./lib/crm";
 import { businessSummary, createOpportunity, getBusinessReceipt, getCustomerProfile, listOpportunities, listTasks, scheduleTask, updateOpportunity, updateTaskStatus } from "./lib/business-core";
 import { MIZAN_PROFILE, resolveMizanContact, type MizanContactEnv } from "./lib/mizan-profile";
@@ -58,7 +56,11 @@ import { recoverExternalActions } from "./lib/integrations/durable";
 import { recoverLearningObservations } from "./lib/learning-observation";
 import { learningReviewApi, learningReviewKeyPath } from "./lib/learning-review";
 import { getTenantMonthlyUsage, getUtcMonthBounds } from "./lib/billing";
-import { zohoMailer } from './lib/mail/zoho';
+import { connect } from 'cloudflare:sockets';
+import { createSmtpMailer, type SmtpSocket } from './lib/mail/smtp';
+import { smtpMailConfig } from './lib/mail/smtp-config';
+import { unconfiguredMailer } from './lib/mail/unconfigured';
+import type { Mailer } from './lib/mail/types';
 import { cleanAccountLinks } from './lib/subscriptions/accounts';
 import { cleanRegistrations } from './lib/registration';
 import { paymobWebhook, publicAccountApi, subscriptionApi, type CommerceEnv } from './lib/subscriptions/api';
@@ -87,9 +89,8 @@ import {whatsappWebhook} from './lib/whatsapp';
 import {recoverMetaOutbound} from './lib/meta-outbound';
 import {companyApi,runCompany,runQueuedCompanyTask,type FleetBindings} from './lib/company';
 
-import { crmOAuth, crmOAuthPath, zohoOAuthCallbackPage, type ZohoOAuthEnv } from "./lib/zoho/oauth";
 
-interface Env extends BrowserNodeEnv, OutboundEnv, AnalyticsEnv, FleetBindings, ZohoMailApiEnv, ZohoOAuthEnv, CommerceEnv, CustomerEnv, IntegrationsApiEnv, MizanContactEnv {
+interface Env extends BrowserNodeEnv, OutboundEnv, AnalyticsEnv, FleetBindings, CommerceEnv, CustomerEnv, IntegrationsApiEnv, MizanContactEnv {
   META_VERIFY_TOKEN?: string;
   META_GRAPH_VERSION?:string;
   COMPANY_OPERATIONS?:string;
@@ -135,8 +136,10 @@ const tenantLearningRoute = new RegExp(`^/api/client/learning${learningReviewKey
 const adminLearningRoute = new RegExp(`^/api/admin/tenants/([a-z0-9][a-z0-9-]{1,62})/learning${learningReviewKeyPath}$`, 'u');
 
 
-const accountMailer = (env: Env) => env.ENVIRONMENT === 'production' && env.MIZAN_ACCOUNT_MAIL_TRANSPORT === 'zoho_api'
-  ? createZohoMailApiMailer(env, fetch, true) : zohoMailer(env);
+const accountMailer = (env: Env): Mailer => {
+  const config = smtpMailConfig(env);
+  return config ? createSmtpMailer(config, (address, options) => connect(address, options) as unknown as SmtpSocket) : unconfiguredMailer;
+};
 
 // ---------------------------------------------------------------------------
 // Main Entry Point
@@ -158,7 +161,6 @@ export default {
       return Response.redirect(target.href, 301);
     }
 
-    if (url.pathname === crmOAuthPath + '/callback' && request.method === 'GET') return zohoOAuthCallbackPage(url);
 
     const paymentHook = url.pathname.match(/^\/webhooks\/paymob\/(sandbox|live)\/(transaction|subscription)$/u);
     if (paymentHook) return paymobWebhook(request, env, paymentHook[1] === 'live' ? 'live' : 'sandbox', paymentHook[2]);
@@ -612,7 +614,7 @@ async function portalApi(request: Request, env: Env, url: URL, ctx: ExecutionCon
   if (path === "/api/client/whatsapp-personal") return personalWhatsAppApi(request, env, user);
   if (path === "/api/client/telegram-personal") return personalTelegramApi(request, env, user);
   if (user.role === "employee" && path !== "/api/client/support" && !path.startsWith("/api/client/artifacts")) return json({ error: "Forbidden" }, 403);
-  const artifactResponse = await artifactsApi(request, env, url, user, () => zohoMailer(env));
+  const artifactResponse = await artifactsApi(request, env, url, user, () => unconfiguredMailer);
   if (artifactResponse) return artifactResponse;
   if (path === "/api/client/glassbox" || path.startsWith("/api/client/glassbox/")) return glassboxApi(request,env,user,false);
   if (path === "/api/client/workspace" || path.startsWith("/api/client/workspace/")) return createWorkspaceApp(user).fetch(request, env, ctx);
@@ -629,14 +631,7 @@ async function portalApi(request: Request, env: Env, url: URL, ctx: ExecutionCon
         WHERE u.id=? AND u.tenant_slug=? AND u.role IN ('clinic_admin','super_admin') AND t.status <> 'suspended'`)
         .bind(user.id,slug).first();
       if (!member) return json({error:"Forbidden"},403,headers);
-      const {results} = await env.DB.prepare(`SELECT
-        CASE e.service WHEN 'crm' THEN 'CRM' WHEN 'desk' THEN 'Desk' ELSE 'call' END AS action,
-        CASE WHEN e.status='confirmed' AND length(trim(e.external_id))>0 THEN 'confirmed'
-             WHEN e.status IS NOT NULL THEN 'pending' ELSE 'no_receipt' END AS status,
-        coalesce(e.updated_at,c.ended_at,c.started_at) AS time
-        FROM call_sessions c LEFT JOIN zoho_exports e ON e.tenant_slug=c.tenant_slug AND e.session_id=c.id
-        WHERE c.tenant_slug=? ORDER BY time DESC,c.id,e.service LIMIT 50`).bind(slug).all();
-      return json({events:results},200,headers);
+      return json({events:[]},200,headers);
     } catch { return json({error:"Feedback unavailable"},503,headers); }
   }
   if (path === "/api/client/telephony/capabilities" && request.method === "GET") {
@@ -647,9 +642,6 @@ async function portalApi(request: Request, env: Env, url: URL, ctx: ExecutionCon
   const learning = path.match(tenantLearningRoute);
   if (learning) return learningReviewApi(request,env.DB,slug,user,
     learning[1] ? {version:learning[1],fingerprint:learning[2]} : null);
-  if (path === crmOAuthPath + "/start" || path === crmOAuthPath + "/complete" || path === crmOAuthPath + "/status") return crmOAuth(request,env,user);
-  const zoho=await zohoApi(request,env,slug,user.role,fetch,user.id);
-  if(zoho)return zoho;
   const operation=await operationsApi(request,env,slug,user.role);
   if(operation)return operation;
   const integration=await integrationsApi(request,env,slug,user.role,fetch,user.id);
@@ -828,7 +820,7 @@ async function portalApi(request: Request, env: Env, url: URL, ctx: ExecutionCon
   }
 
   // Native business management (migration 025): customers, pipeline, tasks.
-  // All tenant-scoped; local records are authoritative even when Zoho sync is
+  // All tenant-scoped; local records are authoritative.
   // unavailable — sync state is never presented as local persistence state.
   if (path.startsWith("/api/client/business/")) {
     const bizEnv = { DB: env.DB, CONTACT_ENC_KEY: env.CONTACT_ENC_KEY };
@@ -1152,19 +1144,6 @@ async function adminApi(request: Request, env: Env, url: URL): Promise<Response>
   }
   if (path === "/api/admin/glassbox" || path.startsWith("/api/admin/glassbox/")) return glassboxApi(request,env,user,true);
   if (path === "/api/admin/analytics") return analyticsApi(request, env, user, "admin");
-  if (path === "/api/admin/preview/zoho-mail/test") {
-    if (!["preview", "staging"].includes(env.ENVIRONMENT ?? "") || env.ZOHO_MAIL_TRANSPORT !== "api") {
-      return json({ error: "Not found" }, 404);
-    }
-    if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
-    if (request.headers.get("Origin") !== url.origin) return json({ error: "Forbidden" }, 403);
-    const result = await createZohoMailApiMailer(env).send({
-      to: env.ZOHO_MAIL_API_TEST_RECIPIENT ?? "",
-      subject: "Mizan Voice Preview — Zoho Mail test",
-      text: "This synthetic message verifies the Zoho Mail API transport in Mizan Preview.",
-    });
-    return json(result, result.ok ? 200 : result.code === "not_configured" ? 503 : 502);
-  }
   if (path === "/api/admin/voice-devices") {
     if (request.method === "GET") {
       const tenant = url.searchParams.get("tenant") || undefined;
@@ -1213,12 +1192,6 @@ async function adminApi(request: Request, env: Env, url: URL): Promise<Response>
     }
   }
   const opsMatch=path.match(/^\/api\/admin\/tenants\/([a-z0-9][a-z0-9-]{1,62})\/(billing|usage|metrics|reports\/weekly)$/u);
-  const zohoMatch=path.match(/^\/api\/admin\/tenants\/([a-z0-9][a-z0-9-]{1,62})\/(integrations\/zoho\/(?:crm|desk|bookings|billing)(?:\/(?:verify|availability|scope))?|integrations\/zoho\/exports|sessions\/[\w-]{1,128}\/zoho\/(?:crm|desk|billing)(?:\/(?:reconcile|review|approve|reject))?)$/u);
-  if(zohoMatch){
-    if(!await env.DB.prepare('SELECT 1 FROM tenants WHERE slug=?').bind(zohoMatch[1]).first())return json({error:'Tenant not found'},404);
-    const mapped=new URL(request.url);mapped.pathname='/api/client/'+zohoMatch[2];
-    return await zohoApi(new Request(mapped,request),env,zohoMatch[1],user.role,fetch,user.id) ?? json({error:'Not found'},404);
-  }
   if(opsMatch){
     if(!await env.DB.prepare('SELECT 1 FROM tenants WHERE slug=?').bind(opsMatch[1]).first())return json({error:'Tenant not found'},404);
     const mapped=new URL(request.url);mapped.pathname='/api/client/'+opsMatch[2];

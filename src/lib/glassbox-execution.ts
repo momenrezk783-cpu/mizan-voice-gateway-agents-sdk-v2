@@ -4,7 +4,7 @@
 // event envelope. It is a read projection, not a second execution engine:
 // every event is derived from an existing source of truth
 // (company_tasks/company_audit, voice_background_outbox/background_events,
-// owner_business_actions/zoho_exports) and tenant scope always comes from the
+// owner_business_actions and tenant scope always comes from the
 // signed session.
 //
 // It never projects model reasoning, system prompts, tool arguments,
@@ -502,18 +502,15 @@ function integrationActionState(state: string, externalId: string | null): TaskS
 
 async function toolEvents(db: D1Database, tenant: string, before: number, limit: number): Promise<{ events: ExecutionEvent[]; integrationAvailable: boolean }> {
   const now = Math.floor(Date.now() / 1000);
-  const actions = (await db.prepare(`SELECT a.id,a.session_id,a.conversation_id,a.service,a.state,a.external_id,a.expires_at,a.updated_at,
-      z.status AS export_status, z.external_id AS export_external_id
+  const actions = (await db.prepare(`SELECT a.id,a.session_id,a.conversation_id,a.service,a.state,a.external_id,a.expires_at,a.updated_at
     FROM owner_business_actions a
-    LEFT JOIN zoho_exports z ON z.tenant_slug=a.tenant_slug AND z.session_id=a.session_id AND z.service=a.service AND z.connection_revision=a.connection_revision
     WHERE a.tenant_slug=? AND a.updated_at<=? ORDER BY a.updated_at DESC,a.id DESC LIMIT ?`).bind(tenant, before, limit).all<Row>()).results;
   const events: ExecutionEvent[] = [];
   for (const row of actions) {
     const occurred = iso(row.updated_at);
     if (!occurred || !['crm', 'desk'].includes(String(row.service))) continue;
-    const exportId = row.export_status === 'confirmed' && typeof row.export_external_id === 'string' && RECEIPT_ID.test(row.export_external_id) ? row.export_external_id : null;
-    const state = toolState(String(row.state), typeof row.expires_at === 'number' && row.expires_at <= now, row.export_status === null ? null : String(row.export_status), exportId, typeof row.external_id === 'string' ? row.external_id : null);
-    const receipt = state.receipt === 'confirmed' && exportId ? exportId : null;
+    const state = toolState(String(row.state), typeof row.expires_at === 'number' && row.expires_at <= now, null, null, typeof row.external_id === 'string' ? row.external_id : null);
+    const receipt = null;
     events.push({
       schema_version: EXECUTION_SCHEMA_VERSION,
       event_id: await stableId('evt', 'tool', tenant, String(row.id), String(row.state), String(row.updated_at)),
@@ -531,42 +528,8 @@ async function toolEvents(db: D1Database, tenant: string, before: number, limit:
       occurred_at: occurred,
       evidence: state.evidence,
       attempt: null,
-      provider: receipt
-        ? { provider: 'zoho_' + String(row.service), receipt_id: receipt, state: 'confirmed' }
-        : state.receipt === 'unverified' || state.receipt === 'unavailable'
-          ? { provider: 'zoho_' + String(row.service), receipt_id: null, state: state.receipt }
-          : null,
-      result_refs: receipt ? [receipt] : [],
-      artifact_ids: [],
-      redactions: [],
-    });
-  }
-  const exports = (await db.prepare(`SELECT service,session_id,status,external_id,updated_at FROM zoho_exports
-    WHERE tenant_slug=? AND updated_at<=? ORDER BY updated_at DESC,session_id DESC LIMIT ?`).bind(tenant, before, limit).all<Row>()).results;
-  for (const row of exports) {
-    const occurred = iso(row.updated_at);
-    if (!occurred || !['crm', 'desk'].includes(String(row.service))) continue;
-    const confirmed = row.status === 'confirmed';
-    const receipt = confirmed && typeof row.external_id === 'string' && RECEIPT_ID.test(row.external_id) ? row.external_id : null;
-    events.push({
-      schema_version: EXECUTION_SCHEMA_VERSION,
-      event_id: await stableId('evt', 'export', tenant, String(row.service), String(row.session_id), String(row.status), String(row.updated_at)),
-      trace_id: await stableId('trc', 'tool', tenant, String(row.session_id)),
-      parent_event_id: null,
-      execution_id: null,
-      tenant_scope: tenant,
-      customer_scope: opaque(row.session_id),
-      product: 'voice',
-      kind: 'tool',
-      operation: 'tool.' + String(row.service) + '.export',
-      status: confirmed ? (receipt ? 'succeeded' : 'uncertain') : 'running',
-      outcome_code: confirmed ? (receipt ? 'receipt_confirmed' : 'receipt_missing') : 'export_pending',
-      recovery: confirmed ? (receipt ? 'not_applicable' : 'manual_review') : 'unknown',
-      occurred_at: occurred,
-      evidence: confirmed && receipt ? 'complete' : 'partial',
-      attempt: null,
-      provider: { provider: 'zoho_' + String(row.service), receipt_id: receipt, state: confirmed ? (receipt ? 'confirmed' : 'unverified') : 'unverified' },
-      result_refs: receipt ? [receipt] : [],
+      provider: null,
+      result_refs: [],
       artifact_ids: [],
       redactions: [],
     });

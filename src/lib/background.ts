@@ -4,7 +4,6 @@ import { callEventId } from './background-outbox';
 import { redactPII } from './crypto';
 import {updateCallSessionOutcome} from "./conversation-manager/db";
 import {settleCallContact} from "./private-contact";
-import {syncSessionContact} from './zoho/api';
 import {releaseVoiceCall} from './voice-access';
 import {processLearningObservation} from './learning-observation';
 import { Observability } from './observability';
@@ -116,8 +115,6 @@ export async function processBackgroundMessage(msg: Exclude<BackgroundMessage, {
       (async()=>{
         if(!contactKey)return;
         await settleCallContact(env.DB,msg.tenantSlug,msg.sessionId,contactKey,occurredAt);
-        const sync=await syncSessionContact({DB:env.DB,CONTACT_ENC_KEY:contactKey},msg.tenantSlug,msg.sessionId);
-        if(sync?.status==='pending'&&!sync.replayed)console.warn('zoho_auto_sync_pending',msg.tenantSlug,msg.sessionId,sync.error??'reconciliation_required');
       })()
     ]);
     if(results.some(result=>result.status==='rejected'))throw Error('call_close_followup_incomplete');

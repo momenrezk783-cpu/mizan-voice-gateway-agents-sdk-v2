@@ -1,7 +1,6 @@
 // Shared public types for external integration adapters and APIs.
 
 export const INTEGRATION_PROVIDER_IDS = [
-  'zoho_crm', 'zoho_desk', 'zoho_bookings', 'zoho_books', 'zoho_billing', 'zoho_mail',
   'google_drive', 'google_sheets', 'github',
   'telegram', 'whatsapp', 'facebook', 'messenger', 'instagram',
   'composio',
@@ -9,7 +8,6 @@ export const INTEGRATION_PROVIDER_IDS = [
 export type IntegrationProviderId = typeof INTEGRATION_PROVIDER_IDS[number];
 
 export type IntegrationAuthKind =
-  | 'zoho_oauth_refresh'
   | 'oauth2_refresh'
   | 'access_token'
   | 'smtp_password'

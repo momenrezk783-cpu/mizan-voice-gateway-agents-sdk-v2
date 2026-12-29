@@ -2,7 +2,6 @@ import type { BrowserNodeEnv } from "./browser-node";
 import type { OutboundEnv } from "./owner-outbound";
 import { businessSkillAvailable, businessSkillLabels } from "./business-skills";
 import { customerChannelStatus, customerInboxEnabled, type CustomerChannelAccessEnv, type TenantSubscriptionAccess } from "./customer-messaging/access";
-import { mailProviderConfigured } from "./integrations/status";
 
 export type OwnerRole = "platform_owner" | "tenant_admin" | "employee" | "public_customer";
 export type CapabilityStatus = "implemented" | "configured" | "authorized" | "operational" | "unavailable" | "unverified";
@@ -21,17 +20,6 @@ export interface CapabilityEnv extends CustomerChannelAccessEnv, OutboundEnv, Br
   WHATSAPP_VERIFY_TOKEN?: string;
   META_APP_SECRET?: string;
   ENVIRONMENT?: string;
-  ZOHO_SMTP_HOST?: string;
-  ZOHO_SMTP_PORT?: string;
-  ZOHO_SMTP_USER?: string;
-  ZOHO_SMTP_PASSWORD?: string;
-  ZOHO_MAIL_FROM?: string;
-  ZOHO_MAIL_TRANSPORT?: string;
-  ZOHO_MAIL_API_REGION?: string;
-  ZOHO_MAIL_API_CLIENT_ID?: string;
-  ZOHO_MAIL_API_CLIENT_SECRET?: string;
-  ZOHO_MAIL_API_REFRESH_TOKEN?: string;
-  ZOHO_MAIL_API_TEST_RECIPIENT?: string;
   MIZAN_BUSINESS_MAIL_ENABLED?: string;
   COMPOSIO_API_KEY?: string;
 }
@@ -48,20 +36,14 @@ const catalog: Array<[string, string, string, string]> = [
   ["messenger", "ماسنجر", "integration", "راجع اتصال Messenger وصندوق الرسائل من إدارة قنوات المنشأة."],
   ["facebook", "فيسبوك", "integration", "جهّز مسودة وراجعها قبل النشر من حساب الصفحة."],
   ["instagram", "إنستجرام", "integration", "جهّز مسودة وراجعها قبل النشر من حساب النشاط."],
-  ["zoho_crm", "Zoho CRM", "integration", "مسؤول المنصة يدير الاتصال؛ راجع حالة التنفيذ والإيصالات."],
-  ["zoho_desk", "Zoho Desk", "integration", "مسؤول المنصة يهيئ منظمة وقسم الخدمة ويختبر الاتصال."],
-  ["zoho_bookings", "Zoho Bookings", "integration", "مسؤول المنصة يهيئ الخدمة؛ التوفر والحجز يحتاجان تحققًا."],
-  ["zoho_billing", "Zoho Billing", "integration", "مسؤول المنصة يدير الربط؛ أي إجراء مالي يحتاج تفويضًا وإيصالًا."],
-  ["zoho_books", "Zoho Books", "integration", "مسؤول المنصة يحدد المنظمة والصلاحيات ويختبر الاتصال."],
-  ["zoho_mail", "Zoho Mail", "integration", "مسؤول المنصة يهيئ البريد؛ الإرسال يحتاج تفويضًا."],
   ["google_drive", "Google Drive", "integration", "اربط حساب Google بصلاحية قراءة البيانات الوصفية فقط."],
   ["google_sheets", "Google Sheets", "integration", "اربط حساب Google بصلاحية قراءة الجداول فقط."],
   ["github", "GitHub", "integration", "أضف رمز وصول للقراءة فقط للمستودعات والمشكلات."],
   ["composio", "Composio", "integration", "اضبط مفتاح المنصة وقائمة الأدوات المسموحة وحساب الاتصال."],
-  ["cash_flow", "توقع الكاش", "workflow", "اربط Zoho Books أو ارفع CSV من بوابة المنشأة؛ الرصيد الافتتاحي يُطلب من المالك ولا يُفترض."],
+  ["cash_flow", "توقع الكاش", "workflow", "ارفع CSV من بوابة المنشأة؛ الرصيد الافتتاحي يُطلب من المالك ولا يُفترض."],
   ["ad_manager", "إدارة الإعلانات", "workflow", "ارفع CSV من إدارة إعلانات Meta أو TikTok؛ ميزان لا يربط حساب إعلانات ولا يغيّر ميزانية بدون مهمة موافقة."],
   ["payroll", "المرتبات", "workflow", "ارفع كشف المرتبات والورديات أو استخدم بيانات HR في D1؛ النسب من نسخة جدول يعتمدها المحاسب، والدفع عبر بوابة R4 فقط."],
-  ["call_list", "قائمة المكالمات", "crm", "رتّب الفرص والطلبات المفتوحة بالأولوية واعرض مين تتصل بيه؛ الحجز في Zoho Bookings بعد اعتمادك."],
+  ["call_list", "قائمة المكالمات", "crm", "رتّب الفرص والطلبات المفتوحة بالأولوية واعرض مين تتصل بيه؛ تصدير قائمة المكالمات إلى فريق المنشأة."],
 ];
 
 export function canUseCapability(role: OwnerRole, permission: string): boolean {
@@ -72,7 +54,6 @@ export function canUseCapability(role: OwnerRole, permission: string): boolean {
 export async function discoverCapabilities(env: CapabilityEnv, slug: string, role: OwnerRole, channel: string, sender: string, subscription: TenantSubscriptionAccess) {
   const privileged = canUseCapability(role, "integration");
   const settings = privileged ? await Promise.allSettled([
-    Promise.resolve().then(() => env.DB.prepare("SELECT service, enabled, secret_enc IS NOT NULL AS has_credential FROM zoho_integrations WHERE tenant_slug = ?").bind(slug).all<{ service: string; enabled: number; has_credential: number }>()),
     Promise.resolve().then(() => env.DB.prepare("SELECT enabled FROM calendar_integrations WHERE tenant_slug = ?").bind(slug).first<{ enabled: number }>()),
     Promise.resolve().then(() => env.DB.prepare("SELECT 1 FROM telegram_links WHERE tenant_slug = ? LIMIT 1").bind(slug).first()),
     Promise.resolve().then(() => env.DB.prepare("SELECT 1 FROM company_settings WHERE tenant_slug = ? AND page_id IS NOT NULL AND token_enc IS NOT NULL").bind(slug).first()),
@@ -89,14 +70,13 @@ export async function discoverCapabilities(env: CapabilityEnv, slug: string, rol
         provider: string; state: string; account_label: string | null; verified_at: number | null; has_credential: number;
       }>()),
   ]) : [];
-  const zoho = settings[0]?.status === "fulfilled" ? settings[0].value.results : null;
-  const calendar = settings[1]?.status === "fulfilled" ? settings[1].value : undefined;
-  const telegram = settings[2]?.status === "fulfilled" ? settings[2].value : undefined;
-  const metaPage = settings[3]?.status === "fulfilled" ? settings[3].value : undefined;
-  const customerChannels = settings[4]?.status === "fulfilled" ? settings[4].value : undefined;
-  const telegramGrant = settings[5]?.status === "fulfilled" ? settings[5].value : undefined;
-  const integrationConnections = settings[6]?.status === "fulfilled" ? settings[6].value.results : null;
-  const newIntegrationIds = ["zoho_books", "google_drive", "google_sheets", "github", "instagram", "composio"];
+  const calendar = settings[0]?.status === "fulfilled" ? settings[0].value : undefined;
+  const telegram = settings[1]?.status === "fulfilled" ? settings[1].value : undefined;
+  const metaPage = settings[2]?.status === "fulfilled" ? settings[2].value : undefined;
+  const customerChannels = settings[3]?.status === "fulfilled" ? settings[3].value : undefined;
+  const telegramGrant = settings[4]?.status === "fulfilled" ? settings[4].value : undefined;
+  const integrationConnections = settings[5]?.status === "fulfilled" ? settings[5].value.results : null;
+  const newIntegrationIds = ["google_drive", "google_sheets", "github", "instagram", "composio"];
   const integrationRow = (id: string) => integrationConnections?.find(row => row.provider === id
     && row.has_credential === 1 && (id !== "composio" || !!env.COMPOSIO_API_KEY));
   const inboxAvailable = privileged && customerInboxEnabled(env);
@@ -124,8 +104,6 @@ export async function discoverCapabilities(env: CapabilityEnv, slug: string, rol
     if (channel === id && id === "dashboard") status = "operational";
     else if (id === "telegram" && privileged) status = inboxLinked || primaryTelegramConfigured ? "configured" : telegram === undefined || !customerChannels ? "unverified" : "unavailable";
     else if (id === "bookings" && privileged) status = calendar === undefined ? "unverified" : calendar?.enabled ? "configured" : "unavailable";
-    else if (["zoho_crm", "zoho_desk", "zoho_bookings", "zoho_billing"].includes(id) && privileged)
-      status = zoho == null ? "unverified" : zoho.some(row => row.service === id.slice(5) && row.enabled === 1 && row.has_credential === 1) ? "configured" : "unavailable";
     else if (id === "messenger" && privileged) status = inboxLinked ? "configured" : !customerChannels ? "unverified" : "unavailable";
     else if (id === "facebook" && privileged)
       status = env.COMPANY_OPERATIONS !== "enabled" ? "unavailable" : metaPage === undefined ? "unverified" : metaPage ? "configured" : "unavailable";
@@ -133,15 +111,12 @@ export async function discoverCapabilities(env: CapabilityEnv, slug: string, rol
       status = inboxLinked || legacyWhatsAppConfigured ? "configured" : !customerChannels ? "unverified" : "unavailable";
     else if (newIntegrationIds.includes(id) && privileged)
       status = integrationConnections == null ? "unverified" : integrationRow(id) ? "configured" : "unavailable";
-    else if (id === "zoho_mail" && privileged)
-      status = mailProviderConfigured(env) ? "configured" : "unavailable";
     else if (permission === "integration" || id === "voice_calls") status = "unverified";
     return { id, label, permission, setup, visibleToActor, status,
       ...(inbox && { customerInbox: inbox }),
       ...(privileged && id === "telegram" && { primaryBot: telegram === undefined ? "unknown" : primaryTelegramConfigured ? "configured" : "unavailable", primaryBotOwnerGrant: telegramGrant === undefined ? null : !!telegramGrant }),
       ...(privileged && id === "whatsapp" && { legacyWhatsApp: legacyWhatsAppConfigured ? "configured" : "unavailable" }),
       ...(privileged && id === "facebook" && { publishingConnection: metaPage === undefined ? "unknown" : metaPage ? "configured" : "unavailable", publishingEnabled: env.COMPANY_OPERATIONS === "enabled", supportPublish: false, voicePublish: false }),
-      ...(privileged && id === "zoho_mail" && { tenantMailSend: false }),
       ...(privileged && newIntegrationIds.includes(id) && integrationRow(id) && {
         integrationConnection: {
           state: integrationRow(id)?.state ?? "configured",
@@ -157,21 +132,21 @@ export async function discoverCapabilities(env: CapabilityEnv, slug: string, rol
     if (!privileged) break;
     const inboxSkill = id.startsWith("inbox-");
     const setup = id === "proposal-builder" ? "جهّز قائمة أسعار معتمدة واربط الفرصة قبل بناء العرض؛ الإرسال يحتاج اعتماد المالك."
-      : id === "lead-finder" ? "اربط Zoho Books أو ارفع قائمة عملاء، وسجّل العملاء والفرص في سجل المنشأة."
-      : id === "content-strategy" ? "ارفع تصدير المبيعات CSV أو اربط Zoho Books؛ الخطة مسودة والنشر بعد اعتماد المالك."
-      : id === "report-builder" ? "اربط Zoho Books أو ارفع CSV؛ التقرير بيقرأ بيانات منشأتك بس، وتعريفه بيتحفظ عندك وتقدر تشغله تاني."
+      : id === "lead-finder" ? "ارفع قائمة عملاء CSV، وسجّل العملاء والفرص في سجل المنشأة."
+      : id === "content-strategy" ? "ارفع تصدير المبيعات CSV؛ الخطة مسودة والنشر بعد اعتماد المالك."
+      : id === "report-builder" ? "ارفع CSV؛ التقرير بيقرأ بيانات منشأتك بس، وتعريفه بيتحفظ عندك وتقدر تشغله تاني."
       : id === "report-pack" ? "احفظ حزمة من تقاريرك المحفوظة؛ التشغيل فوري، والتذكير مهمة بتاريخ لأن مفيش تشغيل تلقائي مجدول، والتسليم للبوابة وبالاعتماد للبريد أو تيليجرام."
       : id === "review-reputation" ? "الصق نص التقييمات أو ملف التصدير؛ الردود مسودات تحتاج اعتمادك، ومفيش نشر تلقائي."
-      : id === "reactivate" ? "الصق كشف فواتير العملاء (CSV) أو اربط Zoho Books؛ رسائل الاسترجاع مسودات لكل عميل تحتاج اعتمادك، ومفيش إرسال تلقائي."
+      : id === "reactivate" ? "الصق كشف فواتير العملاء (CSV)؛ رسائل الاسترجاع مسودات لكل عميل تحتاج اعتمادك، ومفيش إرسال تلقائي."
       : id === "vat-eta" ? "جهّز كشف المبيعات والمشتريات للفترة وبيانات الممول؛ الإقرار يقدمه المحاسب من بوابة المصلحة، وميزان لا يرسل شيئًا."
-      : id === "call-list" ? "القائمة بتتقرأ من الفرص والطلبات والمهام المسجلة؛ حجز وقت المكالمة عبر Zoho Bookings بعد اعتماد المالك."
-      : id === "month-end-prep" ? "ارفع كشف الدفتر وكشف البنك والإيصالات؛ ميزان بيعلّم الفروق والتكرار والناقص، ومابيصلحش ومابيكتبش في Zoho."
+      : id === "call-list" ? "القائمة بتتقرأ من الفرص والطلبات والمهام المسجلة؛ حجز وقت المكالمة بيعتمد على المالك."
+      : id === "month-end-prep" ? "ارفع كشف الدفتر وكشف البنك والإيصالات؛ ميزان بيعلّم الفروق والتكرار والناقص، ومابيصلحش ومابيكتبش في أي نظام خارجي."
       : id === "close-month" ? "جهّز فترة الإقفال والدفتر والكشف والكاش وطلب التقرير وكشف الضريبة؛ ميزان بيجمّع الباكيت وبيسجله بعد اعتمادك، ومابيعدلش في الدفتر ولا يرسل للمصلحة."
-      : id === "ap-processor" ? "ابعت فواتير الموردين نصًا أو CSV أو صورة مقروءة، واربط Zoho Books للقراءة أو ارفع تصدير Daftra؛ القيد والدفع محتاجين موافقتك، وميزان ما بيدفعش."
+      : id === "ap-processor" ? "ابعت فواتير الموردين نصًا أو CSV أو صورة مقروءة، أو ارفع تصدير Daftra؛ القيد والدفع محتاجين موافقتك، وميزان ما بيدفعش."
       : id === "contract-review" ? "الصق نص العقد أو ارفعه نصًا؛ ميزان بيعلّم المخاطر بمستواها مع اقتباس البند حرفيًا والحمايات الناقصة، والمراجعة مسودة للمالك مش استشارة قانونية، والتوقيع عبر مزود مرخص من ITIDA."
-      : id === "inventory-planner" ? "ارفع تصدير المبيعات (Daftra أو Zoho Books أو POS) وجرد المخزون بتاريخه؛ الأصناف اللي تاريخها أقل من 28 يوم تظهر «بيانات غير كافية»، وأوامر الشراء مسودات تحتاج اعتمادك، ومفيش إرسال."
+      : id === "inventory-planner" ? "ارفع تصدير المبيعات (Daftra أو POS) وجرد المخزون بتاريخه؛ الأصناف اللي تاريخها أقل من 28 يوم تظهر «بيانات غير كافية»، وأوامر الشراء مسودات تحتاج اعتمادك، ومفيش إرسال."
       : id === "pay-the-bills" ? "هات الفواتير المعتمدة من مذكرة القيد أو CSV، ومعاها رصيد الحساب أو لمحة الكاش؛ اعتماد الدفعة واعتماد التنفيذ حاجتين منفصلتين، والتحويل منك من البنك أو إنستاباي، وميزان ما بيدفعش."
-      : id === "restock" ? "ارفع قائمة الشراء (CSV من مخطط المخزون أو نقاط البيع)؛ أمر الشراء لكل مورد ومذكرة القيد بيتجهزوا للمراجعة، والإرسال من Zoho Mail والدفع من البنك أو إنستاباي بعد اعتمادك."
+      : id === "restock" ? "ارفع قائمة الشراء (CSV من مخطط المخزون أو نقاط البيع)؛ أمر الشراء لكل مورد ومذكرة القيد بيتجهزوا للمراجعة، والإرسال والدفعة بعد المراجعة من البنك أو إنستاباي بعد اعتمادك."
       : id === "business-profile" ? "قول لميزان معلومات نشاطك مرة واحدة (القطاع، الفريق، المشاكل، الأدوات) أو الصقها من ملف؛ الملف يتكتب بعد اعتمادك، وكل مهارة تستخدمه بعد كده."
       : inboxSkill ? "افتح صندوق الرسائل أو الصق نص الإيميل؛ الردود مسودات تحتاج اعتمادك." : "";
     all.push({ id, label, permission: id === "proposal-builder" || id === "crm-autopilot" ? "crm" : "workflow", setup, visibleToActor: true,

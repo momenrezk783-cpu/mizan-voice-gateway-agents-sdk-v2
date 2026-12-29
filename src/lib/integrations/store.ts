@@ -112,7 +112,7 @@ function stripCachedTokens(credentials: Record<string, unknown>, authKind: strin
   // Only OAuth refresh connections cache short-lived access tokens. Other auth
   // kinds (for example Instagram page tokens) may legitimately use the same key
   // as their durable credential and must keep it.
-  if (authKind !== 'oauth2_refresh' && authKind !== 'zoho_oauth_refresh') return copy;
+  if (authKind !== 'oauth2_refresh') return copy;
   delete copy.access_token;
   delete copy.expires_at;
   delete copy.granted_scopes;

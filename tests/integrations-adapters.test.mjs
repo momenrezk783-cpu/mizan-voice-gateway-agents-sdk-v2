@@ -47,16 +47,6 @@ function mock(routes) {
 
 test('prepare validation enforces provider-specific inputs and stores scopes server-side', async () => {
   const {env} = database();
-  const zoho = adapters.getTenantAdapter('zoho_books');
-  await assert.rejects(() => zoho.prepare(env, {region: 'xx', org_id: '123'}, undefined, null),
-    err => err.code === 'invalid_input' || err.code === 'invalid_credentials');
-  await assert.rejects(() => zoho.prepare(env, {region: 'eu', org_id: 'abc'}, undefined, null),
-    err => err.code === 'invalid_input');
-  const goodZoho = await zoho.prepare(env, {region: 'eu', org_id: '12345'}, {
-    client_id: 'zoho-client-id-123', client_secret: 'zoho-client-secret-123', refresh_token: 'zoho-refresh-token-123',
-  }, null);
-  assert.equal(goodZoho.accountId, 'eu:12345');
-  assert.deepEqual([...goodZoho.scopes], ['ZohoBooks.invoices.READ', 'ZohoBooks.contacts.READ']);
 
   const github = adapters.getTenantAdapter('github');
   await assert.rejects(() => github.prepare(env, {}, undefined, null), err => err.code === 'credentials_required');
@@ -82,102 +72,6 @@ test('prepare validation enforces provider-specific inputs and stores scopes ser
     provider: 'google_drive', accountId: prepared.accountId, accountLabel: 'Drive B', authKind: prepared.authKind,
     config: prepared.config, credentials: prepared.credentials, scopes: prepared.scopes,
   }), err => err.code === 'provider_account_already_connected');
-});
-
-test('Zoho Books reads are region-pinned, token-cached, scoped and sanitized', async () => {
-  const {d1, env} = database();
-  const adapter = adapters.getTenantAdapter('zoho_books');
-  await connect(env, 'tenant-a', 'zoho_books', {
-    config: {region: 'eu', org_id: '12345'},
-    credentials: {client_id: 'zoho-client-id-123', client_secret: 'zoho-client-secret-123', refresh_token: 'zoho-refresh-token-123'},
-  });
-  let row = await store.getConnection(env, 'tenant-a', 'zoho_books');
-
-  const {fetcher, calls} = mock([
-    ['https://accounts.zoho.eu/oauth/v2/token', () => jsonRes({
-      access_token: 'zoho-access-token-12345', expires_in: 3600, token_type: 'Bearer', api_domain: 'https://www.zohoapis.eu',
-    })],
-    [/^https:\/\/www\.zohoapis\.eu\/books\/v3\/invoices\?/, url => {
-      const parsed = new URL(url);
-      assert.equal(parsed.searchParams.get('organization_id'), '12345');
-      assert.equal(calls[1].init.headers.get('Authorization'), 'Zoho-oauthtoken zoho-access-token-12345');
-      assert.equal(String(url).includes('zoho-access-token'), false);
-      return jsonRes({
-        code: 0,
-        invoices: [{
-          invoice_id: '123', invoice_number: 'INV-1', status: 'sent', customer_name: 'Test Customer',
-          total: 100, balance: 50, currency_code: 'USD', provider_secret_field: 'DO_NOT_RETURN',
-        }],
-        page_context: {page: 1, per_page: 25, has_more_page: false},
-      });
-    }],
-    [/^https:\/\/www\.zohoapis\.eu\/books\/v3\/invoices\/123\?/, () => jsonRes({
-      code: 0, invoice: {invoice_id: '123', invoice_number: 'INV-1', extra_nested: {secret: 'x'}},
-    })],
-  ]);
-
-  const verified = await adapter.verify(env, row, fetcher);
-  assert.equal(verified.accountId, 'eu:12345');
-  assert.equal(verified.accountLabel, 'Zoho Books 12345 (eu)');
-  assert.equal(calls.length, 2);
-  const tokenCall = calls[0];
-  assert.equal(tokenCall.init.redirect, 'manual');
-  const tokenBody = new URLSearchParams(String(tokenCall.init.body));
-  assert.equal(tokenBody.get('grant_type'), 'refresh_token');
-  assert.equal(tokenBody.get('refresh_token'), 'zoho-refresh-token-123');
-  assert.equal(String(tokenCall.url).includes('zoho-refresh-token'), false);
-  assert.equal(String(tokenCall.url).includes('zoho-client-secret'), false);
-  assert.equal(await store.markConnectionVerified(env, 'tenant-a', 'zoho_books', row.revision, verified.accountId, verified.accountLabel), true);
-
-  // Encrypted token cache is opaque in D1.
-  const raw = await d1.prepare("SELECT secret_enc FROM integration_connections WHERE tenant_slug='tenant-a' AND provider='zoho_books'").first();
-  assert.equal(raw.secret_enc.includes('zoho-access-token-12345'), false);
-  assert.equal(raw.secret_enc.includes('zoho-refresh-token-123'), false);
-
-  row = await store.getConnection(env, 'tenant-a', 'zoho_books');
-  const listed = await adapter.execute(env, row, 'invoices.list', {page: 1, per_page: 10}, {fetcher});
-  assert.equal(listed.status, 'confirmed');
-  assert.equal(listed.data.items.length, 1);
-  assert.equal(listed.data.items[0].invoice_id, '123');
-  assert.equal('provider_secret_field' in listed.data.items[0], false);
-  assert.equal(calls.length, 3, 'cached access token avoids a second refresh');
-
-  await assert.rejects(() => adapter.execute(env, row, 'invoices.list', {page: 0}, {fetcher}),
-    err => err.code === 'invalid_parameters');
-  await assert.rejects(() => adapter.execute(env, row, 'invoices.list', {unexpected: 1}, {fetcher}),
-    err => err.code === 'invalid_parameters');
-  await assert.rejects(() => adapter.execute(env, row, 'invoices.get', {invoice_id: '../other'}, {fetcher}),
-    err => err.code === 'invalid_parameters');
-  assert.equal(calls.length, 3, 'input validation fails before provider calls');
-
-  const detail = await adapter.execute(env, row, 'invoices.get', {invoice_id: '123'}, {fetcher});
-  assert.equal(detail.data.invoice.invoice_id, '123');
-  assert.equal('extra_nested' in detail.data.invoice, false);
-
-  // Stored scope downgrade blocks an operation without refreshing the token or calling the provider.
-  await d1.prepare("UPDATE integration_connections SET scopes_json=? WHERE tenant_slug='tenant-a' AND provider='zoho_books'")
-    .bind(JSON.stringify(['ZohoBooks.invoices.READ'])).run();
-  row = await store.getConnection(env, 'tenant-a', 'zoho_books');
-  await assert.rejects(() => adapter.execute(env, row, 'contacts.list', {}, {fetcher}),
-    err => err.code === 'insufficient_scope' && err.status === 403);
-  assert.equal(calls.length, 4);
-
-  // Wrong-region token payload is rejected before any Books API call.
-  const other = database();
-  const otherEnv = other.env;
-  await connect(otherEnv, 'tenant-a', 'zoho_books', {
-    config: {region: 'eu', org_id: '999'},
-    credentials: {client_id: 'zoho-client-id-123', client_secret: 'zoho-client-secret-123', refresh_token: 'zoho-refresh-token-999'},
-  });
-  const otherRow = await store.getConnection(otherEnv, 'tenant-a', 'zoho_books');
-  const wrongRegion = mock([
-    ['https://accounts.zoho.eu/oauth/v2/token', () => jsonRes({
-      access_token: 'zoho-access-token-12345', expires_in: 3600, api_domain: 'https://www.zohoapis.com',
-    })],
-  ]);
-  await assert.rejects(() => adapters.getTenantAdapter('zoho_books').execute(otherEnv, otherRow, 'invoices.list', {}, {fetcher: wrongRegion.fetcher}),
-    err => err.code === 'provider_token_region_mismatch');
-  assert.equal(wrongRegion.calls.length, 1);
 });
 
 test('Google Drive refresh token caching, verification and metadata reads', async () => {

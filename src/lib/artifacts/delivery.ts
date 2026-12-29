@@ -1,28 +1,23 @@
 // Artifact delivery adapters.
 //
-// Email reuses the existing Mailer abstraction (Zoho SMTP/API mail transport
-// is constructed by the Worker entry point and injected here). Customer
+// Email reuses the existing Mailer abstraction (a mailer is constructed by
+// the Worker entry point and injected here). Customer
 // messaging channels are conversation reply APIs, not a document transport, so
 // artifacts are not pushed through them. A mailer acceptance is never reported
 // as recipient delivery.
 import type { ArtifactDelivery, ArtifactReference } from "./contract";
-import type { ZohoMailEnv } from "../mail/zoho-config";
-import { zohoMailConfig } from "../mail/zoho-config";
 import { MailError, normalizeMessage, validAddress, type MailErrorCode, type Mailer } from "../mail/types";
 
 const DELIVERY_WINDOW_SECONDS = 3600;
 const DEFAULT_HOURLY_LIMIT = 10;
 const MAX_MAIL_TEXT = 180_000;
 
-export function deliveryCapability(env: ZohoMailEnv): ArtifactDelivery {
-  const email = !!zohoMailConfig(env);
+export function deliveryCapability(_env: unknown): ArtifactDelivery {
   return {
-    supported: email ? ["download", "email"] : ["download"],
-    email,
+    supported: ["download"],
+    email: false,
     messaging: false,
-    note: email
-      ? "Email delivery uses the existing Zoho mail transport. Mailer acceptance is not proof of recipient delivery."
-      : "Download is available. Email delivery is unavailable until the existing mail transport is configured; messaging channels do not carry artifacts.",
+    note: "Download is available. Email delivery is not configured; messaging channels do not carry artifacts.",
   };
 }
 

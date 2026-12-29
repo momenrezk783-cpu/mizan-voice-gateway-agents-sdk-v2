@@ -74,7 +74,6 @@ INSERT INTO booking_operations(tenant_slug,idempotency_key,session_id,status,ext
 INSERT INTO owner_business_actions(id,tenant_slug,conversation_id,actor_channel,actor_sender,service,session_id,connection_revision,state,external_id,created_at,expires_at,updated_at) VALUES
  ('o1','alpha','owner:ua','dashboard','ua','crm','call-a','ra','confirmed','z-1',92,${now + 900},95),
  ('o2','alpha','owner:ua','dashboard','ua','crm','call-a','ra','confirmed','z-2',93,${now + 900},96);
-INSERT INTO zoho_exports(tenant_slug,service,session_id,connection_revision,status,external_id) VALUES('alpha','crm','call-a','ra','confirmed','z-1');
 `);
 
 const user = (id, tenantSlug, role) => ({id, tenantSlug, role, email: id + '@example.test'});
@@ -165,8 +164,7 @@ assert.equal(byId['request:q1'].interaction.id, 'call-a');
 assert.equal(byId['request:q1'].customer_linked, true);
 assert.equal(byId['booking:alpha:call-a:book:abc'].status, 'succeeded');
 assert.equal(byId['booking:alpha:call-a:book:abc'].receipt.kind, 'calendar_confirmation');
-assert.equal(byId['owner_action:o1'].status, 'succeeded');
-assert.equal(byId['owner_action:o1'].receipt.kind, 'crm_export');
+assert.equal(byId['owner_action:o1'].status, 'uncertain', 'confirmed without a provider receipt is not trusted');
 assert.equal(byId['owner_action:o2'].status, 'uncertain', 'confirmed without matching export is not trusted');
 const ordered = list.body.executions.map(item => [item.updated_at, item.id]);
 assert.deepEqual(ordered, [...ordered].sort((a, b) => b[0] - a[0] || (a[1] < b[1] ? 1 : a[1] > b[1] ? -1 : 0)));

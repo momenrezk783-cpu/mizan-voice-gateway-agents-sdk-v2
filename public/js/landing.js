@@ -165,7 +165,7 @@ function mapBookingExecution(row) {
 }
 function mapOwnerActionExecution(row, now = Math.floor(Date.now() / 1000)) {
   const receipt = row.state === "confirmed" && String(row.verified_receipt ?? "").trim()
-    ? workspaceReceipt(row.service === "desk" ? "desk_export" : "crm_export", String(row.verified_receipt), "zoho_exports.external_id",
+    ? workspaceReceipt(row.service === "desk" ? "desk_export" : "crm_export", String(row.verified_receipt), "provider_receipt.external_id",
       "A confirmed provider export matches this action. It proves the provider record, not the customer's response.") : null;
   let status, semantics, next;
   switch (row.state) {
@@ -270,14 +270,14 @@ const L = {
       provesEn: "The external calendar provider returned a booking id confirming the booking.",
       notEn: "It is a provider confirmation, not a Mizan promise or proof the attendee attended." },
     crm_export: { ar: "تصدير CRM", en: "CRM export receipt",
-      provesAr: "وجود سجل تصدير مؤكد في zoho_exports مطابق لهذا الإجراء يثبت سجل المزوّد.",
+      provesAr: "وجود إيصال مزود مؤكد مطابق لهذا الإجراء يثبت سجل المزوّد.",
       notAr: "لا يثبت استجابة العميل أو إتمامه الخطوة التالية.",
-      provesEn: "A confirmed zoho_exports record matches this action (verified_receipt), proving the provider record.",
+      provesEn: "A confirmed provider receipt record matches this action (verified_receipt), proving the provider record.",
       notEn: "It proves the provider record, not the customer's response or follow-through." },
     desk_export: { ar: "تصدير Desk", en: "Desk export receipt",
-      provesAr: "وجود سجل Zoho Desk مؤكد مطابق للمرجع verified_receipt الخاص بهذا الإجراء.",
+      provesAr: "وجود إيصال تصدير مؤكد مطابق للمرجع verified_receipt الخاص بهذا الإجراء.",
       notAr: "لا يثبت حلّ التذكرة أو استلام العميل لإشعار نهائي.",
-      provesEn: "A confirmed Zoho Desk export record matches this action's verified_receipt.",
+      provesEn: "A confirmed provider export receipt matches this action's verified_receipt.",
       notEn: "It proves the desk record exists at the provider, not resolution or customer acknowledgement." }
   },
   operatorRule: {

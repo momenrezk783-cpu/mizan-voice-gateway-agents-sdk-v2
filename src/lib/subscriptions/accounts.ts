@@ -1,12 +1,11 @@
 import { clearSessionCookie, hashPassword, readCookie } from '../auth';
 import { loginRateKey } from '../login-throttle';
-import { type ZohoMailApiEnv } from '../mail/zoho-api';
-import { zohoMailConfig, type ZohoMailEnv } from '../mail/zoho-config';
+import { smtpMailConfig, type MailTransportEnv } from '../mail/smtp-config';
 import { validAddress, type Mailer } from '../mail/types';
 import { InputError } from '../request-validation';
 import { privateVoiceKey } from '../voice-access';
 
-export interface AccountEnv extends ZohoMailEnv, ZohoMailApiEnv {
+export interface AccountEnv extends MailTransportEnv {
   DB: D1Database;
   SESSION_SECRET: string;
   MIZAN_ACCOUNT_ORIGIN?: string;
@@ -26,13 +25,8 @@ export function accountOrigin(env: AccountEnv) {
   } catch { return null; }
 }
 
-export function accountMailerConfigured(env: AccountEnv) {
-  const productionAccount = env.ENVIRONMENT === 'production' && env.MIZAN_ACCOUNT_MAIL_TRANSPORT === 'zoho_api';
-  if (productionAccount || (['preview', 'staging'].includes(env.ENVIRONMENT ?? '') && env.ZOHO_MAIL_TRANSPORT === 'api')) {
-    return !!(env.ZOHO_MAIL_API_CLIENT_ID && env.ZOHO_MAIL_API_CLIENT_SECRET && env.ZOHO_MAIL_API_REFRESH_TOKEN &&
-      (productionAccount || validAddress(env.ZOHO_MAIL_API_TEST_RECIPIENT)) && validAddress(env.ZOHO_MAIL_FROM));
-  }
-  return !!zohoMailConfig(env);
+export function accountMailerConfigured(env: AccountEnv & MailTransportEnv) {
+  return smtpMailConfig(env) !== null;
 }
 
 export function accountJson(data: unknown, status = 200, headers: Record<string, string> = {}) {

@@ -5,7 +5,7 @@
  * on every row. The ideal customer profile is derived from the tenant's own
  * records (`business_customers` + `business_opportunities`), never from an
  * abstract description the owner gives. Candidates come from a connected
- * source (Zoho Books contacts, an uploaded CSV, web research rows) or, with no
+ * source (an uploaded CSV, web research rows) or, with no
  * connector, from the tenant's own open pipeline.
  *
  * Rules this file keeps, as the rest of the business layer does:
@@ -345,7 +345,7 @@ export interface LeadCandidate {
   industry?: string | null;
   city?: string | null;
   employees?: number | null;
-  /** Where this row came from: zoho_books, csv, web_research, pipeline, manual. */
+  /** Where this row came from: csv, web_research, pipeline, manual. */
   source: string;
   contact?: LeadContact | null;
   signals?: LeadSignal[] | null;
@@ -703,7 +703,7 @@ export async function findLeads(env: LeadEnv, tenantSlug: string, input: LeadFin
   });
   const notes: string[] = [];
   if (!icp.sufficient_data) notes.push("أقل من ١٠ عملاء مسجلين: الملف التقديري مبني على حكم المالك ويحتاج تصحيحًا منه.");
-  if (!candidates.length) notes.push("لا يوجد مرشحون: اربط مصدر عملاء (Zoho Books أو CSV) أو سجّل فرصًا مفتوحة.");
+  if (!candidates.length) notes.push("لا يوجد مرشحون: ارفع مصدر عملاء CSV أو سجّل فرصًا مفتوحة.");
   if (ranked.dropped_signals) notes.push(`تم تجاهل ${ranked.dropped_signals} إشارة بلا تاريخ ومصدر.`);
   notes.push("كل رقم غير مثبت في السجلات يظهر «غير متاح»، وكل تواصل غير متحقق يُعلَّم «مستنتج».");
   return {

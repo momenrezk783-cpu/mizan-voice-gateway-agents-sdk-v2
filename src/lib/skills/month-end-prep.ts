@@ -4,8 +4,8 @@
 // Destination: src/lib/skills/month-end-prep.ts
 //
 // What it does, from what the owner supplies and nothing else:
-//   1. reads the month's ledger rows (Zoho Books read-only adapter output or a
-//      CSV export from Zoho Books / Daftra), the bank/statement settlements
+//   1. reads the month's ledger rows (a CSV export from Daftra or any ledger),
+//      the bank/statement settlements
 //      (CSV) and the receipts the owner uploaded;
 //   2. reconciles each settlement against a ledger row - net to net - and
 //      flags what does not match, with the delta in EGP;
@@ -898,7 +898,7 @@ export function assembleClosePrep(input: ClosePrepInput): ClosePrep {
   if (receiptsUnverified) gaps.push(namedGap("مصروفات حالة إيصالها غير مؤكدة", receiptsUnverified));
   if (balances.status === "unavailable") gaps.push("الرصيد: " + NOT_AVAILABLE);
   if (balances.status === "difference") gaps.push("فرق رصيد الكشف: " + formatEgp(balances.delta));
-  if (attention.source === "unavailable") gaps.push("عدد الحركات غير المصنفة أو غير المطابقة في Zoho: " + NOT_AVAILABLE);
+  if (attention.source === "unavailable") gaps.push("عدد الحركات غير المصنفة أو غير المطابقة في الدفتر: " + NOT_AVAILABLE);
   if (ledger.length === 0) gaps.push("مفيش سطور دفتر مقدمة");
   if (settlements.length === 0) gaps.push("مفيش سطور كشف/تسويات مقدمة");
   if (receipts.length === 0 && receiptChecks.length > 0) gaps.push("مفيش إيصالات مرفوعة");
@@ -918,8 +918,8 @@ export function assembleClosePrep(input: ClosePrepInput): ClosePrep {
       id: "ledger_source", label: "الدفتر المحاسبي", status: ledger.length ? "ok" : "unavailable",
       count: ledger.length,
       detail: ledger.length
-        ? ledger.length + " سطر (" + ledgerIncluded.length + " داخل المطابقة؛ Zoho Books للقراءة فقط أو تصدير CSV من Zoho/Daftra)"
-        : "مفيش سطور دفتر: اربط Zoho Books أو ارفع CSV من Zoho Books أو دفترة",
+        ? ledger.length + " سطر (" + ledgerIncluded.length + " داخل المطابقة؛ تصدير CSV من الدفتر)"
+        : "مفيش سطور دفتر: ارفع CSV من الدفتر أو دفترة",
       gaps: noAmount.length ? [noAmount.length + " سطر من غير مبلغ"] : [],
     },
     {
@@ -931,7 +931,7 @@ export function assembleClosePrep(input: ClosePrepInput): ClosePrep {
       gaps: [],
     },
     {
-      id: "attention", label: "حركات محتاجة تصنيف أو مطابقة في Zoho",
+      id: "attention", label: "حركات محتاجة تصنيف أو مطابقة في الدفتر",
       status: (attention.uncategorized ?? 0) > 0 || (attention.unreconciled ?? 0) > 0 ? "needs_attention"
         : attention.uncategorized === null || attention.unreconciled === null ? "unavailable" : "ok",
       // A lower bound: the two counts can overlap, so they are never summed.
@@ -939,7 +939,7 @@ export function assembleClosePrep(input: ClosePrepInput): ClosePrep {
         : Math.max(attention.uncategorized ?? 0, attention.unreconciled ?? 0),
       detail: "غير مصنفة: " + (attention.uncategorized === null ? NOT_AVAILABLE : attention.uncategorized) +
         " · غير مطابقة: " + (attention.unreconciled === null ? NOT_AVAILABLE : attention.unreconciled) +
-        (attention.source === "unavailable" ? " — العدد من شاشة Zoho أو CSV، والـadapter مابيعرضش حسابات البنك" : ""),
+        (attention.source === "unavailable" ? " — العدد من شاشة الدفتر أو CSV" : ""),
       gaps: [],
     },
     {
@@ -1152,7 +1152,7 @@ export function renderClosePrep(prep: ClosePrep): string {
 
   out.push("## حدود هذه الورقة", "");
   out.push("- علامات للمراجعة، وليست تعديلًا أو إقرارًا محاسبيًا أو ضريبيًا.");
-  out.push("- لا تكتب في Zoho Books ولا في أي نظام خارجي، ولا ترسل أي شيء.");
+  out.push("- لا تكتب في الدفتر ولا في أي نظام خارجي، ولا ترسل أي شيء.");
   out.push("- البيانات من ملفات المالك أو نظامه المحاسبي، ولم يتم التحقق منها من البنك.");
   out.push("- نافذة التكرار " + daysLabel(prep.thresholds.duplicateWindowDays) + " فلتر مش ضمان، ومطابقة التسويات واحد لواحد: دفعة جزئية أو تسوية واحدة لفاتورتين تظهر كغير مطابقة.");
   return out.join("\n");
@@ -1183,7 +1183,7 @@ export function closePrepSummaryEgyptianAr(prep: ClosePrep): string {
       : " الرصيد مطابق.";
   return "تحضير قفل الشهر " + prep.period.from + " إلى " + prep.period.to + " جاهز للمراجعة: " +
     settlementPart + duplicatePart + " " + receiptPart + balancePart +
-    " مافيش أي تعديل في الدفتر ولا أي كتابة في Zoho، وكل حاجة ناقصة بتظهر «" + NOT_AVAILABLE + "» مش صفر.";
+    " مافيش أي تعديل في الدفتر ولا أي كتابة خارجية، وكل حاجة ناقصة بتظهر «" + NOT_AVAILABLE + "» مش صفر.";
 }
 
 // ---------------------------------------------------------------------------

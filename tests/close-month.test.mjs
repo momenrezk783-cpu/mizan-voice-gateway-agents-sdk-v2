@@ -74,7 +74,7 @@ const cashFixture = {
   customers: [],
   risks: [{ id: "no_opening_balance", severity: "medium", title: "الرصيد الافتتاحي غير متاح", detail: "بدون رصيد الحساب يوضح التوقع التغير الصافي فقط.", amountEgp: null }],
   payrollAnswer: { known: false, qualified: true, decision: "unknown", amountEgp: null, dueDate: null, speech: "مش هقدر أقولك.", document: "مبلغ المرتبات غير متاح." },
-  sources: [{ id: "zoho_books", label: "Zoho Books (فواتير)", status: "unavailable", note: "لم تُمرَّر فواتير في هذا التشغيل." }],
+  sources: [{ id: "ledger_csv", label: "كشف فواتير CSV", status: "unavailable", note: "لم تُمرَّر فواتير في هذا التشغيل." }],
   assumptions: [],
   native: { available: true, opportunities: [] },
   receivables: [], obligations: [],

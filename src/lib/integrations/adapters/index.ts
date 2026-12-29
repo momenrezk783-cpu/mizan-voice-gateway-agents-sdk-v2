@@ -1,6 +1,5 @@
-// Adapter map for the six providers managed by integration_connections.
+// Adapter map for the providers managed by integration_connections.
 import { IntegrationError, type IntegrationProviderId } from '../types';
-import { zohoBooksAdapter } from './zoho-books';
 import { googleAdapters } from './google';
 import { githubAdapter } from './github';
 import { instagramAdapter } from './instagram';
@@ -10,7 +9,6 @@ import type { AdapterEnv, TenantAdapter } from './types';
 export * from './types';
 
 const adapters: Record<string, TenantAdapter> = {
-  zoho_books: zohoBooksAdapter,
   google_drive: googleAdapters.google_drive,
   google_sheets: googleAdapters.google_sheets,
   github: githubAdapter,

@@ -3,7 +3,7 @@
 // ============================================================================
 // Intended path: src/lib/skills/growth-pulse.ts
 //
-// Flow:  revenue (Zoho Books read-only or a CSV export)
+// Flow:  revenue (a CSV export)
 //        + ads CSV exports (Meta Ads, TikTok Ads - no live ad API in Mizan)
 //        + reviews (Google Business Profile / Facebook export or pasted text)
 //        + tenant records (opportunities, requests, customers, calls, messages)
@@ -239,7 +239,7 @@ function periodLabel(startDay: number, endDay: number, days: number): string {
 }
 
 // ---------------------------------------------------------------------------
-// CSV reading (Daftra / Zoho / Meta / TikTok / review exports)
+// CSV reading (Daftra / Meta / TikTok / review exports)
 // ---------------------------------------------------------------------------
 function pickDelimiter(firstLine: string): string {
   let best = ",";
@@ -410,11 +410,7 @@ export interface GrowthPulse {
   notes: string[];
 }
 
-export interface ConnectorResult { status?: string; data?: unknown }
-export type ConnectorExecute = (operation: string, parameters: Record<string, unknown>) => Promise<ConnectorResult>;
-
 export type RevenueInput =
-  | { kind: "zoho_books"; execute: ConnectorExecute; max_pages?: number }
   | { kind: "csv"; text: string };
 
 export type AdPlatform = "meta" | "tiktok" | "ads";
@@ -580,39 +576,6 @@ function readRevenueCsv(text: string): { rows: RevenueRow[]; notes: string[]; ex
   return { rows, notes, excluded_status: excludedStatus };
 }
 
-async function readZohoRevenue(execute: ConnectorExecute, maxPages: number): Promise<{ rows: RevenueRow[]; notes: string[]; excluded_status: number }> {
-  const notes: string[] = [];
-  const rows: RevenueRow[] = [];
-  let excludedStatus = 0;
-  for (let page = 1; page <= maxPages; page++) {
-    const response = await execute("invoices.list", { page, per_page: 50 });
-    if (response.status && response.status !== "confirmed") {
-      notes.push(`تعذر قراءة صفحة ${page} من Zoho Books (الحالة: ${response.status}). النتائج غير مكتملة.`);
-      break;
-    }
-    const data = (response.data ?? null) as { items?: unknown; has_more?: unknown } | null;
-    const items = data && Array.isArray(data.items) ? data.items : [];
-    for (const item of items) {
-      if (!item || typeof item !== "object") continue;
-      const record = item as Record<string, unknown>;
-      const status = typeof record.status === "string" ? record.status : null;
-      if (isClosedStatus(status)) { excludedStatus++; continue; }
-      rows.push({
-        date: parseDateValue(typeof record.date === "string" ? record.date : null),
-        amount: parseAmount(record.total),
-        currency: normalizeCurrency(typeof record.currency_code === "string" ? record.currency_code : null),
-        customer: typeof record.customer_name === "string" ? record.customer_name : null,
-        channel: null,
-        status,
-      });
-    }
-    if (!data || data.has_more !== true || items.length === 0) break;
-    if (page === maxPages) notes.push(`تم إيقاف القراءة عند ${maxPages} صفحة؛ قد توجد فواتير أخرى.`);
-  }
-  if (!rows.length && !notes.length) notes.push("لم تُرجع Zoho Books أي فواتير.");
-  return { rows, notes, excluded_status: excludedStatus };
-}
-
 async function readRevenue(
   input: RevenueInput | null | undefined, startDay: number, endDay: number, priorStartDay: number, priorEndDay: number, period: string,
 ): Promise<RevenueFacts> {
@@ -620,12 +583,7 @@ async function readRevenue(
   let read: { rows: RevenueRow[]; notes: string[]; excluded_status: number };
   let source = MISSING_AR;
   let available = false;
-  if (input?.kind === "zoho_books") {
-    source = "Zoho Books (قراءة فقط)";
-    available = true;
-    read = await readZohoRevenue(input.execute, Number.isInteger(input.max_pages) && (input.max_pages as number) > 0
-      ? Math.min(input.max_pages as number, 50) : 10);
-  } else if (input?.kind === "csv") {
+  if (input?.kind === "csv") {
     source = "ملف CSV";
     available = true;
     read = readRevenueCsv(String(input.text ?? ""));
@@ -634,7 +592,7 @@ async function readRevenue(
       available: false, source: MISSING_AR, period,
       current: emptyAggregate(), prior: emptyAggregate(), prior_available: false,
       excluded_currency: [], excluded_currency_rows: 0, excluded_status_rows: 0,
-      notes: ["مفيش مصدر إيراد في الجلسة: اربط Zoho Books أو ارفع كشف CSV."],
+      notes: ["مفيش مصدر إيراد في الجلسة: ارفع كشف CSV."],
     };
   }
   notes.push(...read.notes);
@@ -1219,7 +1177,7 @@ function revenueView(f: PulseFacts): GrowthView {
   const notes = [...revenue.notes];
   const unavailable: UnavailableSource[] = [];
   if (!revenue.available) {
-    unavailable.push({ source: "Zoho Books / كشف إيراد CSV", reason: "لا يوجد مصدر إيراد متصل ولا ملف مرفوع", period: f.period });
+    unavailable.push({ source: "كشف إيراد CSV", reason: "لا يوجد مصدر إيراد متصل ولا ملف مرفوع", period: f.period });
   }
   if (revenue.available && revenue.excluded_currency_rows) {
     notes.push(`عملات مستبعدة: ${revenue.excluded_currency.join("، ")} — لم تُحوّل.`);
@@ -1289,7 +1247,7 @@ function revenueView(f: PulseFacts): GrowthView {
     topChannel ? (topChannel.share > 80 ? "critical" : topChannel.share > 60 ? "warn" : "good") : "unavailable",
   ]);
   const headline = !revenue.available
-    ? "الإيرادات غير متاحة: لا يوجد Zoho Books متصل ولا كشف CSV في هذه الجلسة."
+    ? "الإيرادات غير متاحة: لا يوجد كشف CSV في هذه الجلسة."
     : !current.rows
       ? `مفيش فواتير إيراد بتاريخ داخل الفترة من ${source}.`
       : current.total === null
@@ -1699,7 +1657,7 @@ function spendView(f: PulseFacts): GrowthView {
   metrics.push(metric({
     key: "roas_on_business_revenue", label: "عائد الإعلانات على إيراد المنشأة", value: null, unit: "ratio",
     comparison: "الإيراد الكلي وإسناد الإعلانات كونان مختلفان — القسمة بتضخّم العائد. عائد المنصة يظهر منفصلًا.",
-    source: "Zoho Books / CSV + Meta Ads / TikTok Ads", period: f.period,
+    source: "كشف إيراد CSV + Meta Ads / TikTok Ads", period: f.period,
   }));
 
   const statuses = f.ads.map(summary => summary.roas !== null ? roasStatus(summary.roas)
@@ -1855,11 +1813,11 @@ function actionCandidates(f: PulseFacts): ActionCandidate[] {
   if (!f.revenue.available) {
     out.push({
       key: "revenue_source_missing", score: 50,
-      title: "اربط Zoho Books أو ارفع كشف إيراد CSV",
+      title: "ارفع كشف إيراد CSV",
       why: `الإيرادات: ${MISSING_AR} في هذه الجلسة، فلا يمكن قياس نمو ولا عائد.`,
       worth: MISSING_AR,
-      say: "مفيش بيانات إيراد؛ اربط Zoho Books أو ارفع كشف CSV.",
-      source: "Zoho Books / CSV", period: f.period,
+      say: "مفيش بيانات إيراد؛ ارفع كشف CSV.",
+      source: "كشف إيراد CSV", period: f.period,
     });
   }
   if (!f.ads.length) {
@@ -2056,7 +2014,7 @@ export async function runGrowthPulse(
   const revenue = await readRevenue(input.revenue, startDay, endDay, priorStartDay, priorEndDay, period);
   sources.push(revenue.available
     ? { id: "revenue", label: revenue.source, status: revenue.current.rows ? "used" : "empty", detail: revenue.current.rows ? `${revenue.current.rows} صفوف في الفترة` : "لا صفوف في الفترة" }
-    : { id: "revenue", label: "Zoho Books / CSV إيراد", status: "unavailable", detail: "لا يوجد مصدر إيراد في هذه الجلسة" });
+    : { id: "revenue", label: "كشف إيراد CSV", status: "unavailable", detail: "لا يوجد مصدر إيراد في هذه الجلسة" });
 
   const adsExports = input.ads ?? [];
   const currentAdRows = new Map<AdPlatform, AdRow[]>();

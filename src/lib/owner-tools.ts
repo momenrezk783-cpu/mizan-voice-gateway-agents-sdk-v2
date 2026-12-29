@@ -3,9 +3,7 @@ import { aggregateStats, redactOps } from "./operations";
 import { canUseCapability, type CapabilityEnv } from "./capabilities";
 import { businessSkillAvailable, businessSkillLabels, reportLabels, runBusinessSkill } from "./business-skills";
 import { currentChatRole, type RuntimeContext } from "./runtime-context";
-import { bookingAvailability } from "./zoho/api";
 import { VoiceTrace } from "./tracing";
-import { proposeOwnerExport, ownerActionStatus } from "./owner-actions";
 import { browserNodeConfigured, browserNodeStatus, queueBrowserScan, browserScanStatus } from "./browser-node";
 import { outboundTargets, proposeOutbound, outboundStatus, businessMailConfigured } from "./owner-outbound";
 import { customerInbox } from "./customer-messaging/messages";
@@ -48,9 +46,6 @@ const definitions = {
   task_status: ["workflow", "Read recorded task state, result and failure by ID, by requested skill in this conversation, or most recent task in this conversation; use scope tenant only when explicitly asked for the latest tenant task"],
   task_list: ["workflow", "Read recent local tasks and their states or failure references"],
   retry_task: ["workflow", "Prepare a retry of a failed local task only when explicitly requested; never retry external delivery"],
-  booking_availability: ["crm", "Attempt a live availability read, not a reservation; provider errors remain unverified"],
-  propose_provider_export: ["integration", "Prepare a CRM contact or Desk ticket export from an existing call with confirmed private contact; requires separate authenticated owner confirmation before execution"],
-  provider_action_status: ["integration", "Read an owner-confirmed action and its authoritative provider receipt by ID"],
   billing_receipts: ["workflow", "Read recorded billing lifecycle and external receipt IDs; approved is not sent"],
 } as const;
 
@@ -77,7 +72,6 @@ export function ownerTools(env: CapabilityEnv, context: RuntimeContext, trace: V
   const { slug } = context;
   const queuedSkills=Object.keys(businessSkillLabels).filter(id=>businessSkillAvailable(env,id));
   const queueEnabled=env.COMPANY_OPERATIONS==="enabled";
-  const bookingConfigured=!!env.CONTACT_ENC_KEY && context.capabilities.some(c=>c.id==="zoho_bookings"&&c.visibleToActor&&c.status==="configured");
   const messenger = context.capabilities.find(c=>c.id==="messenger" && c.visibleToActor);
   const inboxReadable = context.channel==="dashboard" && canUseCapability(context.role,"integration") && !!env.CONTACT_ENC_KEY && customerInboxEnabled(env);
   const messengerReplyEligible = inboxReadable && !!messenger?.customerInbox?.dashboardReplyEligible;
@@ -98,7 +92,6 @@ export function ownerTools(env: CapabilityEnv, context: RuntimeContext, trace: V
   let taskProposalForOwner: TaskProposal | undefined;
   let taskLookupAttempted = false;
   let taskMutationAttempted = false;
-  const actionChannel=["dashboard","telegram"].includes(context.channel)&&context.conversationId.startsWith("owner:")&&!!env.CONTACT_ENC_KEY;
   const actions = {
     calls_today: () => aggregateStats(env, slug, cairoToday(new Date(context.nowIso)), Math.floor(Date.parse(context.nowIso) / 1000) + 1),
     latest_call: () => env.DB.prepare(`SELECT id, call_status, started_at, intent_id, intent_resolved, booking_confirmed, handed_off
@@ -222,10 +215,7 @@ export function ownerTools(env: CapabilityEnv, context: RuntimeContext, trace: V
       return rows.results.filter(r=>r.relevance>0).map(r=>({...r,fact:redactOps(r.fact)}));
     },
     execution_receipts: async () => {
-      const [exports,bookings]=await env.DB.batch([
-        env.DB.prepare("SELECT service,session_id,status,external_id,updated_at FROM zoho_exports WHERE tenant_slug=? ORDER BY updated_at DESC LIMIT 15").bind(slug),
-        env.DB.prepare("SELECT session_id,status,external_id,created_at FROM booking_operations WHERE tenant_slug=? ORDER BY created_at DESC LIMIT 15").bind(slug),
-      ]);
+      const bookings=(await env.DB.prepare("SELECT session_id,status,external_id,created_at FROM booking_operations WHERE tenant_slug=? ORDER BY created_at DESC LIMIT 15").bind(slug).all()).results;
       // Native CRM records are local receipts (re-read from D1); they are never
       // presented as provider executions. Queried separately so a missing
       // migration-025 table cannot hide the provider receipts above.
@@ -236,7 +226,7 @@ export function ownerTools(env: CapabilityEnv, context: RuntimeContext, trace: V
       ]);
       const rows=(i:number)=>nativeSettled[i].status==="fulfilled"?nativeSettled[i].value.results:[];
       const native={opportunities:rows(0),tasks:rows(1),requests:rows(2),verified:"local_records",external_execution:false};
-      return {exports:exports.results,bookings:bookings.results,native};
+      return {exports:[],bookings,native};
     },
     improvement_evidence: async () => {
       const [gaps,signals]=await Promise.allSettled([
@@ -274,27 +264,10 @@ export function ownerTools(env: CapabilityEnv, context: RuntimeContext, trace: V
       const receipt = await retryOwnerTask(env, slug, context, input.id);
       return { receipt, verified: "local_task_record", external_execution: false };
     },
-    booking_availability: async (input:ToolInput) => {
-      if(!bookingConfigured||!env.CONTACT_ENC_KEY||typeof input.date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(input.date))throw Error("invalid_or_unavailable");
-      return bookingAvailability({DB:env.DB,CONTACT_ENC_KEY:env.CONTACT_ENC_KEY},slug,input.date);
-    },
-    propose_provider_export: async (input:ToolInput) => {
-      if(!env.CONTACT_ENC_KEY)throw Error("unavailable");
-      const result=await proposeOwnerExport({DB:env.DB,CONTACT_ENC_KEY:env.CONTACT_ENC_KEY},context,input.service,input.session_id);
-      if(result.proposal) {
-        const p=result.proposal;
-        approvalNotices.add(`طلب موافقة: ${p.service==='crm'?'تسجيل جهة اتصال في CRM':'إنشاء تذكرة متابعة في Desk'} للمكالمة ${p.session_id} باستخدام بيانات التواصل المؤكدة. صلاحية 15 دقيقة من إنشاء الطلب. للتأكيد: /confirm ${p.id} — للإلغاء: /cancel ${p.id}`);
-      }
-      return result;
-    },
-    provider_action_status: async (input:ToolInput) => {
-      if(!env.CONTACT_ENC_KEY||!bounded(input.id,128))throw Error("unavailable");
-      return ownerActionStatus({DB:env.DB,CONTACT_ENC_KEY:env.CONTACT_ENC_KEY},context,input.id);
-    },
-    billing_receipts: async () => (await env.DB.prepare("SELECT session_id,status,external_id,updated_at FROM zoho_billing_exports WHERE tenant_slug=? ORDER BY updated_at DESC LIMIT 15").bind(slug).all()).results,
+    billing_receipts: async () => [],
   };
-  const entries = (Object.keys(definitions) as ToolName[]).filter(name => canUseCapability(context.role, definitions[name][0]) && (!["create_task","task_status","task_list","retry_task"].includes(name)||queueEnabled) && (name!=="create_task"||queuedSkills.length>0) && (name!=="booking_availability"||bookingConfigured) && (name!=="messenger_inbox"||inboxReadable) && (!["browser_node_status","browser_scan","browser_scan_status"].includes(name)||hqBrowser) && (name!=="outbound_targets"||(hqOutbound&&messengerReplyEligible)) && (name!=="propose_outbound"||(hqOutbound&&outboundChannels.length>0)) && (name!=="outbound_status"||hqOutbound) && (name!=="propose_messenger_reply"||messengerReplyEligible) && (!["propose_provider_export","provider_action_status"].includes(name)||actionChannel));
-  const inventory = entries.map(name=>({name, purpose:definitions[name][1], effect:["create_task","retry_task","propose_provider_export","propose_messenger_reply","propose_outbound","browser_scan"].includes(name)?"proposal_or_local_work":["register_request","create_opportunity","update_opportunity","schedule_followup","update_followup"].includes(name)?"reversible_local_write":"read"}));
+  const entries = (Object.keys(definitions) as ToolName[]).filter(name => canUseCapability(context.role, definitions[name][0]) && (!["create_task","task_status","task_list","retry_task"].includes(name)||queueEnabled) && (name!=="create_task"||queuedSkills.length>0) && (name!=="messenger_inbox"||inboxReadable) && (!["browser_node_status","browser_scan","browser_scan_status"].includes(name)||hqBrowser) && (name!=="outbound_targets"||(hqOutbound&&messengerReplyEligible)) && (name!=="propose_outbound"||(hqOutbound&&outboundChannels.length>0)) && (name!=="outbound_status"||hqOutbound) && (name!=="propose_messenger_reply"||messengerReplyEligible));
+  const inventory = entries.map(name=>({name, purpose:definitions[name][1], effect:["create_task","retry_task","propose_messenger_reply","propose_outbound","browser_scan"].includes(name)?"proposal_or_local_work":["register_request","create_opportunity","update_opportunity","schedule_followup","update_followup"].includes(name)?"reversible_local_write":"read"}));
   async function execute(name: ToolName, input: ToolInput) {
     if (name === "create_task" || name === "retry_task") taskMutationAttempted = true;
     if (!entries.includes(name) || await currentChatRole(env.DB, slug, context) !== context.role) return { ok: false, error: "forbidden" };
@@ -306,11 +279,11 @@ export function ownerTools(env: CapabilityEnv, context: RuntimeContext, trace: V
     }
   }
   const tools = Object.fromEntries(entries.map(name => [name, tool({
-    description: definitions[name][1] + "; effect: " + (["create_task","retry_task","propose_provider_export","propose_messenger_reply","propose_outbound","browser_scan","register_request","create_opportunity","update_opportunity","schedule_followup","update_followup"].includes(name)?"reversible_local":"read"),
+    description: definitions[name][1] + "; effect: " + (["create_task","retry_task","propose_messenger_reply","propose_outbound","browser_scan","register_request","create_opportunity","update_opportunity","schedule_followup","update_followup"].includes(name)?"reversible_local":"read"),
     inputSchema: jsonSchema<ToolInput>({
       type: "object",
-      properties: name==="browser_scan"?{url:{type:"string",maxLength:512}}:name==="browser_scan_status"?{id:{type:"string",maxLength:128}}:name==="outbound_targets"?{query:{type:"string",maxLength:128}}:name==="outbound_status"?{id:{type:"string",maxLength:128}}:name==="propose_outbound"?{channel:{type:"string",enum:outboundChannels},recipient:{type:"string",maxLength:254},text:{type:"string",maxLength:1500},subject:{type:"string",maxLength:200}}:name==="propose_messenger_reply"?{id:{type:"string",maxLength:128},text:{type:"string",maxLength:1500}}:name==="business_skill"?{skill:{type:"string",enum:Object.keys(reportLabels)},brief:{type:"string",maxLength:2000}}:name==="create_task"?{skill:{type:"string",enum:queuedSkills},brief:{type:"string",maxLength:2000}}:name==="knowledge_search"?{query:{type:"string",maxLength:500}}:name==="propose_provider_export"?{service:{type:"string",enum:["crm","desk"]},session_id:{type:"string",maxLength:128}}:name==="task_status"?{id:{type:"string",maxLength:128},skill:{type:"string",enum:Object.keys(businessSkillLabels)},scope:{type:"string",enum:["conversation","tenant"]}}:["retry_task","provider_action_status"].includes(name)?{id:{type:"string",maxLength:128}}:name==="booking_availability"?{date:{type:"string"}}:name==="customer_profile"?{phone:{type:"string",pattern:"^01[0125]\\d{8}$"}}:name==="register_request"?{subject:{type:"string",maxLength:200},message:{type:"string",maxLength:2000},phone:{type:"string",pattern:"^01[0125]\\d{8}$"},kind:{type:"string",enum:["request","callback","ticket","business_request","quotation","appointment"]},session_id:{type:"string",maxLength:128}}:name==="create_opportunity"?{title:{type:"string",maxLength:200},phone:{type:"string",pattern:"^01[0125]\\d{8}$"},stage:{type:"string",enum:["new","qualified","quotation","negotiation","won","lost","on_hold"]},value_egp:{type:"number"},session_id:{type:"string",maxLength:128},idempotency_key:{type:"string",maxLength:512}}:name==="update_opportunity"?{id:{type:"string",maxLength:96},stage:{type:"string",enum:["new","qualified","quotation","negotiation","won","lost","on_hold"]},title:{type:"string",maxLength:200},value_egp:{type:"number"}}:name==="list_opportunities"?{stage:{type:"string",enum:["new","qualified","quotation","negotiation","won","lost","on_hold"]}}:name==="schedule_followup"?{title:{type:"string",maxLength:200},details:{type:"string",maxLength:1000},phone:{type:"string",pattern:"^01[0125]\\d{8}$"},due_at:{type:"number"},assignee:{type:"string",maxLength:80},session_id:{type:"string",maxLength:128},idempotency_key:{type:"string",maxLength:512}}:name==="list_followups"?{status:{type:"string",enum:["open","in_progress","done","cancelled"]}}:name==="update_followup"?{id:{type:"string",maxLength:96},status:{type:"string",enum:["open","in_progress","done","cancelled"]}}:name==="payroll_run"?{action:{type:"string",enum:["status","stage","approve","reject"]},run_id:{type:"string",maxLength:64},note:{type:"string",maxLength:500},rate_table_version:{type:"string",maxLength:80},period_start:{type:"string"},period_end:{type:"string"},pay_date:{type:"string"},run_sheet:{type:"string",maxLength:20000},timesheet:{type:"string",maxLength:20000}}:{},
-      required: name==="browser_scan"?["url"]:name==="browser_scan_status"?["id"]:name==="outbound_targets"?["query"]:name==="outbound_status"?["id"]:name==="propose_outbound"?["channel","recipient","text"]:name==="propose_messenger_reply"?["id","text"]:name==="business_skill"?["skill"]:name==="create_task"?["skill","brief"]:name==="knowledge_search"?["query"]:name==="propose_provider_export"?["service","session_id"]:["retry_task","provider_action_status"].includes(name)?["id"]:name==="booking_availability"?["date"]:name==="customer_profile"?["phone"]:name==="register_request"?["subject"]:name==="create_opportunity"?["title"]:name==="update_opportunity"?["id"]:name==="schedule_followup"?["title"]:name==="update_followup"?["id","status"]:name==="payroll_run"?["action"]:[],
+      properties: name==="browser_scan"?{url:{type:"string",maxLength:512}}:name==="browser_scan_status"?{id:{type:"string",maxLength:128}}:name==="outbound_targets"?{query:{type:"string",maxLength:128}}:name==="outbound_status"?{id:{type:"string",maxLength:128}}:name==="propose_outbound"?{channel:{type:"string",enum:outboundChannels},recipient:{type:"string",maxLength:254},text:{type:"string",maxLength:1500},subject:{type:"string",maxLength:200}}:name==="propose_messenger_reply"?{id:{type:"string",maxLength:128},text:{type:"string",maxLength:1500}}:name==="business_skill"?{skill:{type:"string",enum:Object.keys(reportLabels)},brief:{type:"string",maxLength:2000}}:name==="create_task"?{skill:{type:"string",enum:queuedSkills},brief:{type:"string",maxLength:2000}}:name==="knowledge_search"?{query:{type:"string",maxLength:500}}:name==="task_status"?{id:{type:"string",maxLength:128},skill:{type:"string",enum:Object.keys(businessSkillLabels)},scope:{type:"string",enum:["conversation","tenant"]}}:name==="retry_task"?{id:{type:"string",maxLength:128}}:name==="customer_profile"?{phone:{type:"string",pattern:"^01[0125]\\d{8}$"}}:name==="register_request"?{subject:{type:"string",maxLength:200},message:{type:"string",maxLength:2000},phone:{type:"string",pattern:"^01[0125]\\d{8}$"},kind:{type:"string",enum:["request","callback","ticket","business_request","quotation","appointment"]},session_id:{type:"string",maxLength:128}}:name==="create_opportunity"?{title:{type:"string",maxLength:200},phone:{type:"string",pattern:"^01[0125]\\d{8}$"},stage:{type:"string",enum:["new","qualified","quotation","negotiation","won","lost","on_hold"]},value_egp:{type:"number"},session_id:{type:"string",maxLength:128},idempotency_key:{type:"string",maxLength:512}}:name==="update_opportunity"?{id:{type:"string",maxLength:96},stage:{type:"string",enum:["new","qualified","quotation","negotiation","won","lost","on_hold"]},title:{type:"string",maxLength:200},value_egp:{type:"number"}}:name==="list_opportunities"?{stage:{type:"string",enum:["new","qualified","quotation","negotiation","won","lost","on_hold"]}}:name==="schedule_followup"?{title:{type:"string",maxLength:200},details:{type:"string",maxLength:1000},phone:{type:"string",pattern:"^01[0125]\\d{8}$"},due_at:{type:"number"},assignee:{type:"string",maxLength:80},session_id:{type:"string",maxLength:128},idempotency_key:{type:"string",maxLength:512}}:name==="list_followups"?{status:{type:"string",enum:["open","in_progress","done","cancelled"]}}:name==="update_followup"?{id:{type:"string",maxLength:96},status:{type:"string",enum:["open","in_progress","done","cancelled"]}}:name==="payroll_run"?{action:{type:"string",enum:["status","stage","approve","reject"]},run_id:{type:"string",maxLength:64},note:{type:"string",maxLength:500},rate_table_version:{type:"string",maxLength:80},period_start:{type:"string"},period_end:{type:"string"},pay_date:{type:"string"},run_sheet:{type:"string",maxLength:20000},timesheet:{type:"string",maxLength:20000}}:{},
+      required: name==="browser_scan"?["url"]:name==="browser_scan_status"?["id"]:name==="outbound_targets"?["query"]:name==="outbound_status"?["id"]:name==="propose_outbound"?["channel","recipient","text"]:name==="propose_messenger_reply"?["id","text"]:name==="business_skill"?["skill"]:name==="create_task"?["skill","brief"]:name==="knowledge_search"?["query"]:name==="retry_task"?["id"]:name==="customer_profile"?["phone"]:name==="register_request"?["subject"]:name==="create_opportunity"?["title"]:name==="update_opportunity"?["id"]:name==="schedule_followup"?["title"]:name==="update_followup"?["id","status"]:name==="payroll_run"?["action"]:[],
       additionalProperties: false,
     }),
     execute: input => execute(name, input),

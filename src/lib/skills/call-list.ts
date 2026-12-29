@@ -21,7 +21,7 @@
 //     windows become proposals.
 //   - Money is integer EGP with its ISO code (the value_egp column is an
 //     integer), and every date is Africa/Cairo.
-//   - Read-only in this module. Booking a call is a Zoho Bookings write and
+//   - Read-only in this module. Booking a call is an owner-approved external write and
 //     happens only through the owner-confirmed path, never from here.
 //
 // It has no runtime imports on purpose: it is a pure computation over D1 rows,
@@ -759,7 +759,7 @@ export function renderCallSheet(list: CallList): string {
   lines.push("## حدود");
   lines.push("- لا تُطبع أرقام هواتف أو بريد في هذه القائمة؛ الاتصال من بوابة الاتصال التي تملك بيانات التواصل المشفّرة.");
   lines.push("- «غير متاح» يعني أن الرقم أو التاريخ لم يُسجَّل، وليس صفرًا؛ ولا يُخترع أي رقم أو وقت.");
-  lines.push("- حجز وقت مكالمة في Zoho Bookings كتابة خارجية: يحتاج اعتماد المالك، ولا يتم من هذه القائمة.");
+  lines.push("- حجز وقت مكالمة كتابة خارجية: يحتاج اعتماد المالك، ولا يتم من هذه القائمة.");
   return lines.join("\n");
 }
 
@@ -892,7 +892,7 @@ export async function loadCallListInputs(env: CallListEnv, tenantSlug: string, _
 /**
  * The deterministic report path `runBusinessSkill` calls. READ-ONLY: it ranks
  * and renders the call sheet, it never books a call, writes a task or touches
- * Zoho. `brief` may carry `--n 5`; everything else comes from D1 for the tenant.
+ * the tenant. `brief` may carry `--n 5`; everything else comes from D1 for the tenant.
  */
 export async function runCallList(env: CallListEnv, tenantSlug: string, brief: string, now: Date): Promise<string> {
   assertTenantSlug(tenantSlug);
@@ -916,7 +916,7 @@ export interface CallBlockProposal {
   window: string | null;
   durationMinutes: number;
   reason: string;
-  externalWrite: "zoho_bookings";
+  externalWrite: false;
   requiresOwnerApproval: true;
 }
 
@@ -925,7 +925,7 @@ export const BOOKING_WINDOW_PATTERN = /^(?:[01]\d|2[0-3]):[0-5]\d-(?:[01]\d|2[0-
 /**
  * Pairs the owner's own time windows with the ranked rows. It never invents a
  * slot: with no window the row says so, and an invalid window is dropped.
- * Creating the booking is a Zoho Bookings write behind the owner's approval.
+ * The proposals are approval-gated and are not executed here.
  */
 export function proposeCallBlocks(list: CallList, windows: string[]): CallBlockProposal[] {
   // A window is the owner's own "HH:MM-HH:MM" in Cairo; end must be after start.
@@ -937,7 +937,7 @@ export function proposeCallBlocks(list: CallList, windows: string[]): CallBlockP
     window: valid[index] ?? null,
     durationMinutes: CALL_BLOCK_MINUTES,
     reason: row.reasonAr,
-    externalWrite: "zoho_bookings",
+    externalWrite: false,
     requiresOwnerApproval: true,
   }));
 }
@@ -946,7 +946,7 @@ export function renderCallBlockApproval(list: CallList, proposals: CallBlockProp
   const lines = [
     `# اقتراح حجز مكالمات — ${list.date} (${list.timezone})`,
     "",
-    "الحجز كتابة خارجية في Zoho Bookings ولا يتم إلا بعد اعتماد المالك للنافذة الزمنية بالضبط.",
+    "الحجز لا يتم إلا بعد اعتماد المالك للنافذة الزمنية بالضبط.",
     "",
   ];
   for (const proposal of proposals) {

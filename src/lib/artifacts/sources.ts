@@ -13,7 +13,6 @@ import type { SessionUser } from "../auth";
 import type { CapabilityEnv } from "../capabilities";
 import type { OwnerRole } from "../capabilities";
 import type { ChatActor } from "../runtime-context";
-import type { ZohoMailEnv } from "../mail/zoho-config";
 import { listChatTasks, ownerTaskAllowed } from "../owner-tasks";
 import { ensureChatSchema } from "../support";
 import { storedReportHtml } from "../report-files";
@@ -24,7 +23,7 @@ import {
 } from "./contract";
 import { deliveryCapability } from "./delivery";
 
-export type ArtifactEnv = CapabilityEnv & ZohoMailEnv;
+export type ArtifactEnv = CapabilityEnv;
 
 export interface ArtifactListOptions {
   limit?: number;

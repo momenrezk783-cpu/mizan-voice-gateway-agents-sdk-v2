@@ -2,18 +2,13 @@ import { decryptPII, encryptPII } from "./crypto";
 import { currentChatRole, type ChatActor } from "./runtime-context";
 import { tenantSubscriptionAccess, type CustomerChannelAccessEnv } from "./customer-messaging/access";
 import { deliverCustomerReply, enabledChannel } from "./customer-messaging/providers";
-import { createZohoMailApiMailer } from "./mail/zoho-api";
+import { unconfiguredMailer } from "./mail/unconfigured";
 import { normalizeMessage } from "./mail/types";
 
 export interface OutboundEnv extends CustomerChannelAccessEnv {
   CONTACT_ENC_KEY?: string;
   ENVIRONMENT?: string;
   MIZAN_BUSINESS_MAIL_ENABLED?: string;
-  ZOHO_BUSINESS_MAIL_CLIENT_ID?: string;
-  ZOHO_BUSINESS_MAIL_CLIENT_SECRET?: string;
-  ZOHO_BUSINESS_MAIL_REFRESH_TOKEN?: string;
-  ZOHO_BUSINESS_MAIL_FROM?: string;
-  ZOHO_BUSINESS_MAIL_REGION?: string;
 }
 type OutboundInput = { channel: "messenger" | "email"; recipient: string; text: string; subject?: string };
 type RecipientRow = { thread_id: string; channel_id: string; revision: string; asset_id: string; credential_enc: string; body_enc: string; event_id: string };
@@ -21,9 +16,7 @@ type OutboundRow = { id:string; channel:string; state:string; payload_enc:string
 const permitted = async (env:OutboundEnv,slug:string,actor:ChatActor) =>
   slug==="mizan-hq" && actor.channel==="dashboard" && actor.role==="platform_owner" &&
   !!env.CONTACT_ENC_KEY && await currentChatRole(env.DB,slug,actor)==="platform_owner";
-export const businessMailConfigured = (env:OutboundEnv) => env.ENVIRONMENT==="production" &&
-  env.MIZAN_BUSINESS_MAIL_ENABLED==="enabled" && !!(env.ZOHO_BUSINESS_MAIL_CLIENT_ID && env.ZOHO_BUSINESS_MAIL_CLIENT_SECRET &&
-  env.ZOHO_BUSINESS_MAIL_REFRESH_TOKEN && env.ZOHO_BUSINESS_MAIL_FROM);
+export const businessMailConfigured = (_env:OutboundEnv) => false;
 async function ensureSchema(db:D1Database) {
   await db.prepare(`CREATE TABLE IF NOT EXISTS owner_outbound_messages(
     id TEXT PRIMARY KEY, tenant_slug TEXT NOT NULL, actor_id TEXT NOT NULL,
@@ -124,10 +117,7 @@ export async function confirmOutbound(env:OutboundEnv,slug:string,actor:ChatActo
       const sent=await deliverCustomerReply(env,"messenger",{token:creds.token,assetId:target.asset_id,eventId:target.event_id,sender:contact.sender,text:p.text});
       state=sent.state==="accepted"?"accepted":sent.state==="review"?"rejected":"uncertain";receipt=sent.receipt;
     } else if(p.channel==="email") {
-      const sent=await createZohoMailApiMailer({ENVIRONMENT:env.ENVIRONMENT,MIZAN_BUSINESS_MAIL_ENABLED:env.MIZAN_BUSINESS_MAIL_ENABLED,
-        ZOHO_MAIL_API_CLIENT_ID:env.ZOHO_BUSINESS_MAIL_CLIENT_ID,ZOHO_MAIL_API_CLIENT_SECRET:env.ZOHO_BUSINESS_MAIL_CLIENT_SECRET,
-        ZOHO_MAIL_API_REFRESH_TOKEN:env.ZOHO_BUSINESS_MAIL_REFRESH_TOKEN,ZOHO_MAIL_API_REGION:env.ZOHO_BUSINESS_MAIL_REGION,
-        ZOHO_MAIL_FROM:env.ZOHO_BUSINESS_MAIL_FROM},fetch,"business").send({to:p.recipient,subject:p.subject??"",text:p.text});
+      const sent=await unconfiguredMailer.send({to:p.recipient,subject:p.subject??"",text:p.text});
       state=sent.ok?"accepted":sent.code==="network"||sent.code==="provider_rejected"?"uncertain":"rejected";
     }
   } catch { /* No automatic retry after an ambiguous external write. */ }

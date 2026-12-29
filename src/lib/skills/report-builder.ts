@@ -7,7 +7,7 @@
 //        -> a report definition (JSON: metrics, grouping, period, cadence)
 //           assembled only from the SOURCE_WHITELIST below
 //        -> compiled to tenant-scoped SQL for D1 sources, or aggregated in
-//           JS for row sources (Zoho Books invoices, an uploaded CSV/XLSX)
+//           JS for row sources (ledger invoice rows, an uploaded CSV/XLSX)
 //        -> rendered deterministically (MSA document, Egyptian voice line)
 //        -> saved into report_definitions, so the next run needs no interview.
 //
@@ -522,7 +522,7 @@ export const SOURCE_WHITELIST: Readonly<Record<ReportSourceId, SourceSpec>> = Ob
     }),
   } as D1SourceSpec),
   invoices: Object.freeze({
-    id: "invoices", kind: "rows", label: "فواتير Zoho Books", timeColumn: "date",
+    id: "invoices", kind: "rows", label: "فواتير الكشف", timeColumn: "date",
     columns: Object.freeze({
       total: { column: "total", label: "إجمالي الفاتورة", type: "money", aggregatable: true },
       balance: { column: "balance", label: "المتبقي على الفاتورة", type: "money", aggregatable: true },
@@ -1062,7 +1062,7 @@ export interface ReportExecution {
 }
 
 export interface ReportInputs {
-  /** Read-only Zoho Books invoices from the existing adapter, if connected. */
+  /** Ledger invoice rows supplied by the caller, if present. */
   invoices?: { rows: Record<string, unknown>[]; label?: string };
   /** Rows of an uploaded CSV/XLSX already parsed by the caller. */
   upload?: UploadInput;
@@ -1221,7 +1221,7 @@ function executeRowsMetric(
     return {
       ...base, available: false,
       reason: metric.source === "invoices"
-        ? "Zoho Books (فواتير): لا يوجد اتصال ولا ملف فواتير في هذه الجلسة"
+        ? "فواتير الكشف: لا يوجد ملف فواتير في هذه الجلسة"
         : "الملف المرفوع: لا يوجد ملف في هذه الجلسة",
       total: null, prior_total: null, groups: null, notes: [],
     };
@@ -1357,7 +1357,7 @@ export function renderReportDocument(definition: ReportDefinition, execution: Re
     const spec = sourceSpec(source) as D1SourceSpec;
     lines.push(`المصدر: ${spec.label} · ${spec.table} · مقيّد بـ ${spec.tenantColumn}`);
   }
-  if (definition.metrics.some(metric => metric.source === "invoices")) lines.push("المصدر: Zoho Books · فواتير (قراءة فقط)");
+  if (definition.metrics.some(metric => metric.source === "invoices")) lines.push("المصدر: فواتير الكشف (قراءة فقط)");
   if (definition.metrics.some(metric => metric.source === "upload")) lines.push("المصدر: ملف مرفوع (CSV/XLSX)");
   lines.push("");
 

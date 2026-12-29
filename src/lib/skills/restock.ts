@@ -21,7 +21,7 @@
 // and no ledger-write path here. Approving the buy list sends nothing and
 // writes no ledger row; approving a PO marks the draft, it does not send it;
 // approving the AP memo codes it, it does not post it. The owner emails the PO
-// from Zoho Mail and pays from the bank or InstaPay.
+// by the owner and pays from the bank or InstaPay.
 //
 // Rules kept:
 //   - every D1 statement is tenant-scoped with tenant_slug from the caller's
@@ -915,7 +915,7 @@ export async function stageRestock(env: RestockEnv, tenantSlug: string, input: S
     if (!savedDocument) return fail("document_not_verified");
     const taskId = "owner-" + await sha256Hex(JSON.stringify(["restock-po-review-v1", tenantSlug, orderKey]));
     const brief = ("مراجعة أمر شراء مسودة " + order.number + " للمورد " + order.supplier + ": " + order.itemCount +
-      " بند بإجمالي " + order.totalLabel + ". الموافقة ليست إرسالًا؛ الإرسال من Zoho Mail بعد اعتمادك.").slice(0, 1000);
+      " بند بإجمالي " + order.totalLabel + ". الموافقة ليست إرسالًا؛ الإرسال بعد اعتمادك.").slice(0, 1000);
     const queued = await insertReviewTask(env, tenantSlug, taskId, GATE_ROLES.po, brief,
       renderPurchaseOrder(order) + "\n\n---\nبوابة منفصلة: اعتماد أمر الشراء هذا لا يرسله إلى المورد. لا يوجد في ميزان مسار بريد يرسل أمر شراء.");
     if (queued) poTasks.push({ supplier: order.supplier, poNumber: order.number, taskId });
@@ -1047,7 +1047,7 @@ export async function decideRestockGate(env: RestockEnv, tenantSlug: string, inp
   const detail = gate === "buy-list"
     ? "تم تسجيل قرارك على قائمة الشراء فقط. لم يُرسل أي أمر شراء ولم يُكتب أي قيد في الدفتر؛ أوامر الشراء ومذكرة القيد لكل واحدة اعتماد منفصل."
     : gate === "po"
-      ? "تم تسجيل قرارك على أمر الشراء. لم يُرسل إلى المورد: الإرسال من Zoho Mail ينفذه المالك بعد هذا الاعتماد."
+      ? "تم تسجيل قرارك على أمر الشراء. لم يُرسل إلى المورد: الإرسال ينفذه المالك بعد هذا الاعتماد."
       : "تم تسجيل قرارك على مذكرة القيد. لم يُكتب أي قيد في الدفتر ولم يُدفع أي مبلغ.";
   return { ...base, ok: true, gate, state: nextState, detail, awaitingSeparateApproval };
 }

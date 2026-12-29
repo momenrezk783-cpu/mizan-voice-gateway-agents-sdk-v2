@@ -4,7 +4,6 @@ import { calendarConfig, calendarRequest, confirmedBookingId } from "./calendar-
 import { encryptPII, decryptPII, redactPII } from './crypto';
 import { newSession, ingestCallerUtterance, snapshotSession, DEFAULT_INTENTS } from './conversation-manager/manager';
 import { buildClock } from './conversation-manager/prompt';
-import {accessToken,zohoRequest,type Access} from './zoho/connection';
 import {recordExternalAttempt} from './integrations/attempts';
 
 export interface OperationsEnv {
@@ -94,7 +93,7 @@ export async function operationsApi(request: Request, env: OperationsEnv, slug: 
   if(request.method==='DELETE') {await env.DB.prepare('DELETE FROM calendar_integrations WHERE tenant_slug=?').bind(slug).run();return json({ok:true});}
   if(request.method==='PUT') {
    const b=await request.json<any>();
-   if(!['webhook','calcom','zoho'].includes(b.provider) || typeof b.api_key!=='string' || b.api_key.length<16 || b.api_key.length>4096) return json({error:'Use a supported provider and a 16–4096 character API key/token'},400);
+   if(!['webhook','calcom'].includes(b.provider) || typeof b.api_key!=='string' || b.api_key.length<16 || b.api_key.length>4096) return json({error:'Use a supported provider and a 16–4096 character API key/token'},400);
    const config=calendarConfig(b,u=>validateWebhook(u,env.INTEGRATION_ALLOWED_HOSTS||''));
    const secret=await encryptPII(JSON.stringify({tenant:slug,key:b.api_key}),env);
    await env.DB.prepare(`INSERT INTO calendar_integrations(tenant_slug,provider,config_json,secret_enc) VALUES(?,?,?,?) ON CONFLICT(tenant_slug) DO UPDATE SET provider=excluded.provider,config_json=excluded.config_json,secret_enc=excluded.secret_enc,enabled=1,updated_at=unixepoch()`)
@@ -158,20 +157,8 @@ export async function calendarBooking(env: OperationsEnv, slug: string, session:
  if(pending)return {ok:false,detail:'An earlier booking is unresolved; request human reconciliation'};
  const config=JSON.parse(cfg.config_json);
  if(cfg.provider==='webhook')validateWebhook(config.url,env.INTEGRATION_ALLOWED_HOSTS||'');
- let token:string,zohoAccess:Access|undefined;
- if(cfg.provider==='zoho' && config.oauth_connection===true) {
-  try {
-   zohoAccess=await accessToken(env,slug,'bookings');
-   if(zohoAccess.row.revision!==config.connection_revision || new URL(zohoAccess.origin).hostname!==config.host)return {ok:false,detail:'Zoho booking connection changed; review configuration'};
-   token=zohoAccess.token;
-  }catch{
-   // No booking request has been sent yet. Keep the local request, unconfirmed.
-   return null;
-  }
- }else {
-  const secret=JSON.parse(await decryptPII(cfg.secret_enc,env));if(secret.tenant!==slug)throw new Error('Credential tenant mismatch');
-  token=secret.key;
- }
+ const secret=JSON.parse(await decryptPII(cfg.secret_enc,env));if(secret.tenant!==slug)throw new Error('Credential tenant mismatch');
+ const token=secret.key;
  let providerRequest;
  try { providerRequest=calendarRequest(cfg.provider,config,token,slots,key,slug,session); } catch {return {ok:false,detail:'Calendar requires a valid date/time and attendee email where applicable'};}
  const claim=await env.DB.prepare(`INSERT OR IGNORE INTO booking_operations(
@@ -187,17 +174,12 @@ export async function calendarBooking(env: OperationsEnv, slug: string, session:
  };
  try {
   let result:any;
-  if(zohoAccess) {
-   const u=new URL(providerRequest.url);
-   result=await zohoRequest(env,zohoAccess,u.pathname+u.search,providerRequest.init);
-  }else {
-   // A calendar provider that never answers must not leave the caller in
-   // silence: the timeout rejects into the catch below, which settles the
-   // booking as uncertain instead of replaying it.
-   const r=await fetch(providerRequest.url,{...providerRequest.init,signal:AbortSignal.timeout(8_000)});
-   if(!r.ok){await settleUncertain('provider_rejected');return {ok:false,detail:'Calendar did not confirm; manual reconciliation required'};}
-   result=await r.json<any>();
-  }
+  // A calendar provider that never answers must not leave the caller in
+  // silence: the timeout rejects into the catch below, which settles the
+  // booking as uncertain instead of replaying it.
+  const r=await fetch(providerRequest.url,{...providerRequest.init,signal:AbortSignal.timeout(8_000)});
+  if(!r.ok){await settleUncertain('provider_rejected');return {ok:false,detail:'Calendar did not confirm; manual reconciliation required'};}
+  result=await r.json<any>();
   const bookingId=confirmedBookingId(cfg.provider,result);
   if(!bookingId){await settleUncertain('provider_confirmation_missing');return {ok:false,detail:'Calendar confirmation missing; manual reconciliation required'};}
   const saved=await env.DB.prepare(`UPDATE booking_operations SET status='confirmed',external_id=?,updated_at=unixepoch() WHERE tenant_slug=? AND idempotency_key=? AND status='pending'`).bind(bookingId,slug,key).run();

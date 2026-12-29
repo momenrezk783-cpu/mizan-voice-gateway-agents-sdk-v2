@@ -37,7 +37,6 @@ export interface ProspectFacts {
   failedTasks: number | null;
   confirmedBookings: number | null;
   pendingApprovals: number | null;
-  zoho: Record<string, boolean> | null;
   channels: Record<string, string> | null;
   telegramLinked: boolean | null;
   glassboxEvents: number | null;
@@ -105,7 +104,7 @@ const TEMPLATES: readonly Template[] = [
   { persona: "visitor", topic: "pricing", intent: "معرفة السعر", source: "tenant_knowledge",
     ar: "إيه أسعار الخدمات؟", en: "How much do the services cost?",
     expectation: facts => facts.knowledgeCount ? "answerable" : "needs_data" },
-  { persona: "visitor", topic: "booking", intent: "حجز موعد", source: "booking_operations", capability: "zoho_bookings",
+  { persona: "visitor", topic: "booking", intent: "حجز موعد", source: "booking_operations",
     ar: "إزاي أحجز موعد؟", en: "How can I book an appointment?",
     expectation: facts => facts.confirmedBookings ? "answerable" : "needs_data" },
   { persona: "visitor", topic: "human_handoff", intent: "التحدث مع إنسان", source: "handoff_policy",
@@ -147,9 +146,6 @@ const TEMPLATES: readonly Template[] = [
     ar: "إيه حالة المهام الشغالة؟", en: "What is the state of the running tasks?" },
   { persona: "client", topic: "bookings", intent: "متابعة الحجوزات", source: "booking_operations",
     ar: "إيه الحجوزات المؤكدة؟", en: "Which bookings are confirmed?" },
-  { persona: "client", topic: "zoho_crm", intent: "معرفة حالة التكامل", source: "zoho_integrations", capability: "zoho_crm",
-    ar: "إيه حالة Zoho CRM عندنا؟", en: "What is our Zoho CRM status?",
-    expectation: facts => facts.zoho?.crm ? "answerable" : "needs_data" },
   { persona: "client", topic: "telegram", intent: "ربط تليجرام", source: "telegram_links", capability: "telegram",
     ar: "إزاي أربط ميزان بتليجرام؟", en: "How can I connect my Mizan to Telegram?",
     expectation: facts => facts.telegramLinked ? "answerable" : "needs_data" },
@@ -173,7 +169,7 @@ const TEMPLATES: readonly Template[] = [
   { persona: "owner", topic: "glassbox", intent: "مراجعة أدلة التنفيذ", source: "glassbox_operation_events",
     ar: "إيه آخر أحداث التنفيذ؟", en: "What are the latest execution events?",
     expectation: facts => facts.glassboxEvents !== null ? "answerable" : "needs_data" },
-  { persona: "owner", topic: "integration_gaps", intent: "مراجعة التكاملات", source: "zoho_integrations",
+  { persona: "owner", topic: "integration_gaps", intent: "مراجعة التكاملات", source: "customer_channels",
     ar: "أي المنشآت عندها تكاملات ناقصة؟", en: "Which tenants have missing integrations?", expectation: "needs_data" },
   { persona: "owner", topic: "retention", intent: "معرفة مدة الاحتفاظ", source: "privacy_policy",
     ar: "إيه مدة الاحتفاظ بالبيانات؟", en: "How long is data retained?", expectation: "answerable" },
@@ -241,8 +237,6 @@ export async function collectProspectFacts(db: D1Database, tenant: string, now =
     db, "SELECT name,industry,status FROM tenants WHERE slug = ?", tenant);
   const knowledge = await rows<{ category: string; faq_text: string }>(
     db, "SELECT category,faq_text FROM tenant_knowledge WHERE tenant_slug = ? ORDER BY updated_at DESC LIMIT 50", tenant);
-  const zohoRows = await rows<{ service: string; enabled: number }>(
-    db, "SELECT service,enabled FROM zoho_integrations WHERE tenant_slug = ?", tenant);
   const channelRows = await rows<{ provider: string; state: string }>(
     db, "SELECT provider,state FROM customer_channels WHERE tenant_slug = ?", tenant);
   const telegram = await count(db, "SELECT COUNT(*) AS n FROM telegram_links WHERE tenant_slug = ?", tenant);
@@ -259,7 +253,6 @@ export async function collectProspectFacts(db: D1Database, tenant: string, now =
     failedTasks: await count(db, "SELECT COUNT(*) AS n FROM company_tasks WHERE tenant_slug = ? AND state = 'failed'", tenant),
     confirmedBookings: await count(db, "SELECT COUNT(*) AS n FROM booking_operations WHERE tenant_slug = ? AND status = 'confirmed'", tenant),
     pendingApprovals: await count(db, "SELECT COUNT(*) AS n FROM owner_business_actions WHERE tenant_slug = ? AND state = 'awaiting_confirmation'", tenant),
-    zoho: zohoRows === null ? null : Object.fromEntries(zohoRows.map(row => [row.service, row.enabled === 1])),
     channels: channelRows === null ? null : Object.fromEntries(channelRows.map(row => [row.provider, row.state])),
     telegramLinked: telegram === null ? null : telegram > 0,
     glassboxEvents: await count(db, "SELECT COUNT(*) AS n FROM glassbox_operation_events WHERE tenant_slug = ?", tenant),
@@ -338,7 +331,6 @@ export function buildProspectQuestions(facts: ProspectFacts, options: { personas
       tasks: available(facts.activeTasks),
       bookings: available(facts.confirmedBookings),
       approvals: available(facts.pendingApprovals),
-      integrations: available(facts.zoho),
       channels: available(facts.channels),
       telegram: available(facts.telegramLinked),
       glassbox: available(facts.glassboxEvents),

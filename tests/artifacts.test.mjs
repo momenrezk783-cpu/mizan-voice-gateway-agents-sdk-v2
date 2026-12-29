@@ -93,7 +93,6 @@ const thrown = await deliver({mailer: {async send() { throw new Error('boom'); }
 assert.equal(thrown.state, 'rejected');
 assert.equal(thrown.retryable, true);
 assert.equal(deliveryCapability({}).email, false, 'no mail env -> download only');
-assert.equal(deliveryCapability({ZOHO_SMTP_USER: 'a@b.com', ZOHO_SMTP_PASSWORD: 'secret', ZOHO_MAIL_FROM: 'a@b.com'}).email, true);
 const limitDb = new DatabaseSync(':memory:');
 limitDb.exec("CREATE TABLE rate_limit_log(id INTEGER PRIMARY KEY AUTOINCREMENT,tenant_slug TEXT NOT NULL,endpoint TEXT NOT NULL,blocked INTEGER NOT NULL DEFAULT 0,created_at INTEGER NOT NULL DEFAULT (unixepoch()))");
 const limitD1 = sqliteD1(limitDb);

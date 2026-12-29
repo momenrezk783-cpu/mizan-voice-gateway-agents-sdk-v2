@@ -63,11 +63,6 @@ function mock(routes) {
 }
 
 const providerInputs = {
-  zoho_books: {
-    config: {region: 'eu', org_id: '12345'},
-    credentials: {client_id: 'zoho-client-id-123', client_secret: 'zoho-client-secret-1234', refresh_token: 'zoho-refresh-token-1234'},
-    secrets: ['zoho-client-id-123', 'zoho-client-secret-1234', 'zoho-refresh-token-1234'],
-  },
   google_drive: {
     config: {},
     credentials: {refresh_token: '1//drive-refresh-token-123456', client_id: 'google-client-id-123', client_secret: 'google-client-secret-123'},
@@ -107,7 +102,7 @@ test('only tenant admins and platform admins pass the integration route role gat
   const user = await auth.getSessionUser(sessionRequest, {SESSION_SECRET: SESSION, DB: d1});
   assert.equal(user?.role, 'clinic_admin');
   const listed = await expectJson(await api.integrationsApi(list('/api/client/integrations'), env, user.tenantSlug, user.role), 200);
-  assert.equal(listed.integrations.length, 15);
+  assert.equal(listed.integrations.length, 9);
   assert.deepEqual(listed.integrations.map(row => row.provider).sort(), registry.INTEGRATION_PROVIDERS.map(p => p.id).sort());
   assertNoLeak(listed, [KEY]);
 
@@ -125,7 +120,7 @@ test('only tenant admins and platform admins pass the integration route role gat
   const adminList = request('/api/admin/tenants/tenant-a/integrations');
   assert.equal((await api.integrationsAdminApi(adminList, env, 'clinic_admin')).status, 403);
   const adminOk = await expectJson(await api.integrationsAdminApi(adminList, env, 'super_admin'), 200);
-  assert.equal(adminOk.integrations.length, 15);
+  assert.equal(adminOk.integrations.length, 9);
   assert.equal((await api.integrationsAdminApi(request('/api/admin/tenants/missing/integrations'), env, 'super_admin')).status, 404);
   assert.equal(await api.integrationsAdminApi(request('/api/admin/tenants/tenant-a/other'), env, 'super_admin'), null);
 });
@@ -134,8 +129,7 @@ test('existing provider mutations are rejected as managed elsewhere; CSRF and bo
   const {d1, env} = database();
   const call = async (r, role = 'clinic_admin') => api.integrationsApi(r, env, 'tenant-a', role);
 
-  for (const provider of ['zoho_crm', 'zoho_desk', 'zoho_bookings', 'zoho_billing', 'zoho_mail',
-    'telegram', 'whatsapp', 'facebook', 'messenger']) {
+  for (const provider of ['telegram', 'whatsapp', 'facebook', 'messenger']) {
     const put = await call(request(`/api/client/integrations/${provider}`, {method: 'PUT', body: {config: {}}}));
     assert.equal(put.status, 409, provider + ' PUT');
     assert.equal((await put.json()).error, 'provider_managed_elsewhere');
@@ -223,7 +217,7 @@ test('all newly manageable providers save encrypted connections without leaking 
     for (const secret of input.secrets) assert.equal(row.secret_enc.includes(secret), false, provider + ' ciphertext contains plaintext');
     assert.deepEqual(JSON.parse(row.scopes_json).sort(), [...registry.getIntegrationProvider(provider).scopes].sort());
   }
-  assert.equal((await d1.prepare('SELECT COUNT(*) AS n FROM integration_connections').first()).n, 6);
+  assert.equal((await d1.prepare('SELECT COUNT(*) AS n FROM integration_connections').first()).n, 5);
 
   // Secret values are never returned by list or detail reads.
   const list = await expectJson(await call(request('/api/client/integrations')), 200);

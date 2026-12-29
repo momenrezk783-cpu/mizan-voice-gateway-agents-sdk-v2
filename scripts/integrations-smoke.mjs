@@ -16,7 +16,7 @@
 //   INTEGRATIONS_SMOKE_SESSION=<__Host-mizan_session cookie value or header>
 //
 // Optional provider inputs (all must be present for that provider to run):
-//   Zoho Books: INTEGRATIONS_SMOKE_ZOHO_BOOKS_REGION, _ORG_ID, _CLIENT_ID,
+//   Google: INTEGRATIONS_SMOKE_GOOGLE_CLIENT_ID,
 //               _CLIENT_SECRET, _REFRESH_TOKEN
 //   Google:     INTEGRATIONS_SMOKE_GOOGLE_DRIVE_REFRESH_TOKEN and/or
 //               INTEGRATIONS_SMOKE_GOOGLE_SHEETS_REFRESH_TOKEN; optional
@@ -92,22 +92,6 @@ async function call(path, { method = 'GET', body, headers = {} } = {}) {
 function providerPlans() {
   const label = 'Mizan live smoke ' + new Date().toISOString();
   const plans = [];
-
-  const booksRegion = env.INTEGRATIONS_SMOKE_ZOHO_BOOKS_REGION?.trim();
-  const booksOrg = env.INTEGRATIONS_SMOKE_ZOHO_BOOKS_ORG_ID?.trim();
-  const booksClient = required('INTEGRATIONS_SMOKE_ZOHO_BOOKS_CLIENT_ID');
-  const booksSecret = required('INTEGRATIONS_SMOKE_ZOHO_BOOKS_CLIENT_SECRET');
-  const booksRefresh = required('INTEGRATIONS_SMOKE_ZOHO_BOOKS_REFRESH_TOKEN');
-  if (booksRegion && booksOrg && booksClient && booksSecret && booksRefresh) {
-    plans.push({
-      provider: 'zoho_books',
-      body: {
-        config: { region: booksRegion, org_id: booksOrg }, account_label: label,
-        credentials: { client_id: booksClient, client_secret: booksSecret, refresh_token: booksRefresh },
-      },
-      operation: { operation: 'invoices.list', parameters: { page: 1, per_page: 1 } },
-    });
-  }
 
   const googleClient = required('INTEGRATIONS_SMOKE_GOOGLE_CLIENT_ID');
   const googleSecret = required('INTEGRATIONS_SMOKE_GOOGLE_CLIENT_SECRET');

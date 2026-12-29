@@ -34,7 +34,7 @@ function seeded() {
   return { db, d1 };
 }
 
-// One real session per tenant: zoho_exports and owner_business_actions reference it.
+// One real session per tenant: owner_business_actions rows reference it.
 function session(db, tenant, id, startedAt) {
   db.prepare(`INSERT INTO call_sessions(id, tenant_slug, call_status, started_at) VALUES (?,?, 'completed', ?)`).run(id, tenant, startedAt);
 }

@@ -3,7 +3,7 @@
 // ============================================================================
 // Intended path: src/lib/skills/invoice-chase.ts
 //
-// Flow:  AR aging (Zoho Books connector or CSV) -> settlement cross-check
+// Flow:  AR aging (CSV) -> settlement cross-check
 //        -> overdue classification + payer tone -> consolidated Arabic drafts
 //        -> one approval task. Nothing is sent from here.
 //
@@ -47,7 +47,7 @@ function isMissingTable(error: unknown): boolean {
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
-export type ArSourceKind = "csv" | "zoho_books";
+export type ArSourceKind = "csv";
 
 export interface ArInvoice {
   customer: string;
@@ -114,7 +114,7 @@ export interface PossiblePaidFlag {
   days_ago: number;
 }
 
-export type ReminderChannel = "email" | "whatsapp" | "zoho_mail";
+export type ReminderChannel = "email" | "whatsapp";
 
 export interface DraftInvoiceLine {
   invoice_number: string;
@@ -324,7 +324,7 @@ function isClosedStatus(status: string | null): boolean {
 }
 
 // ---------------------------------------------------------------------------
-// CSV reading (Daftra / Zoho Books / generic exports)
+// CSV reading (Daftra / generic ledger exports)
 // ---------------------------------------------------------------------------
 function pickDelimiter(firstLine: string): string {
   let best = ",";
@@ -438,94 +438,11 @@ export function readArCsv(text: string): ArReadResult {
   return { invoices, source: "csv", notes: [...new Set(notes)] };
 }
 
-// ---------------------------------------------------------------------------
-// Zoho Books reading (read-only adapter operations)
-// ---------------------------------------------------------------------------
-// The adapter (src/lib/integrations/adapters/zoho-books.ts) exposes exactly
-// invoices.list, invoices.get and contacts.list, and sanitizes the fields to
-// invoice_number, customer_id, customer_name, date, due_date, total, balance,
-// currency_code, status (contacts: contact_id, contact_name, company_name,
-// email, phone, status). No hosted invoice URL and no paid date are available.
-
-export interface ConnectorResult { status?: string; data?: unknown }
-export interface ConnectorExecute {
-  (operation: string, parameters: Record<string, unknown>): Promise<ConnectorResult>;
-}
-
-export type ArInput =
-  | { kind: "csv"; text: string }
-  | { kind: "zoho_books"; execute: ConnectorExecute; max_pages?: number };
-
-async function readZohoBooks(execute: ConnectorExecute, maxPages: number): Promise<ArReadResult> {
-  const notes: string[] = [];
-  const raw: Array<Record<string, unknown>> = [];
-  for (let page = 1; page <= maxPages; page++) {
-    const response = await execute("invoices.list", { page, per_page: 50 });
-    if (response.status && response.status !== "confirmed") {
-      notes.push(`تعذر قراءة صفحة ${page} من Zoho Books (الحالة: ${response.status}). النتائج غير مكتملة.`);
-      break;
-    }
-    const data = (response.data ?? null) as { items?: unknown; has_more?: unknown } | null;
-    const items = data && Array.isArray(data.items) ? data.items : [];
-    for (const item of items) if (item && typeof item === "object") raw.push(item as Record<string, unknown>);
-    if (!data || data.has_more !== true || items.length === 0) break;
-    if (page === maxPages) notes.push(`تم إيقاف القراءة عند ${maxPages} صفحة؛ قد توجد فواتير أخرى.`);
-  }
-
-  const emails = new Map<string, string>();
-  if (raw.some(item => textValue(item.customer_id) && !textValue(item.email))) {
-    for (let page = 1; page <= maxPages; page++) {
-      const response = await execute("contacts.list", { page, per_page: 50 });
-      if (response.status && response.status !== "confirmed") {
-        notes.push("تعذر قراءة جهات الاتصال من Zoho Books: البريد الإلكتروني غير متاح في بعض الصفوف.");
-        break;
-      }
-      const data = (response.data ?? null) as { items?: unknown; has_more?: unknown } | null;
-      const items = data && Array.isArray(data.items) ? data.items : [];
-      for (const item of items) {
-        if (!item || typeof item !== "object") continue;
-        const contact = item as Record<string, unknown>;
-        const id = textValue(contact.contact_id);
-        const email = textValue(contact.email);
-        if (id && email) emails.set(id, email);
-      }
-      if (!data || data.has_more !== true || items.length === 0) break;
-    }
-  }
-
-  const invoices: ArInvoice[] = [];
-  let missingCurrency = 0;
-  for (const item of raw) {
-    const invoiceNumber = textValue(item.invoice_number);
-    const customer = textValue(item.customer_name);
-    if (!invoiceNumber) { notes.push("فاتورة بدون رقم في Zoho Books: تم تجاهلها."); continue; }
-    if (!customer) { notes.push(`الفاتورة ${invoiceNumber}: اسم العميل غير متاح، تم تجاهلها.`); continue; }
-    const currency = textValue(item.currency_code);
-    const contactId = textValue(item.customer_id);
-    if (!currency) missingCurrency++;
-    invoices.push({
-      customer,
-      customer_email: contactId ? emails.get(contactId) ?? null : null,
-      invoice_number: invoiceNumber,
-      issued_date: parseDateValue(textValue(item.date)),
-      due_date: parseDateValue(textValue(item.due_date)),
-      balance: parseAmount(item.balance),
-      currency: currency ? currency.toUpperCase() : "EGP",
-      invoice_url: null,
-      status: textValue(item.status),
-    });
-  }
-  if (missingCurrency) notes.push(`الفاتورة بلا عملة من الربط: استُخدمت EGP كعملة المنشأة في ${missingCurrency} صفوف.`);
-  if (!raw.length) notes.push("لم تُرجع Zoho Books أي فواتير.");
-  return { invoices, source: "zoho_books", notes: [...new Set(notes)] };
-}
+export type ArInput = { kind: "csv"; text: string };
 
 export async function readArAging(input: ArInput): Promise<ArReadResult> {
-  if (!input || (input.kind !== "csv" && input.kind !== "zoho_books")) throw new Error("invalid_ar_source");
-  if (input.kind === "csv") return readArCsv(String(input.text ?? ""));
-  const maxPages = Number.isInteger(input.max_pages) && (input.max_pages as number) > 0
-    ? Math.min(input.max_pages as number, 50) : 10;
-  return readZohoBooks(input.execute, maxPages);
+  if (!input || input.kind !== "csv") throw new Error("invalid_ar_source");
+  return readArCsv(String(input.text ?? ""));
 }
 
 // ---------------------------------------------------------------------------
@@ -956,7 +873,6 @@ export async function runInvoiceChase(
   const chaseable = overdue.filter(row => !excluded.has(row.invoice_number));
   if (paid.excludes.length) notes.push(`${invoiceCount(paid.excludes.length)} مستبعدة من المسودات لأنها قد تكون مسددة — تحقق منها.`);
   if (!(input.history ?? []).length) notes.push("لا يوجد سجل سداد: النبرة محايدة افتراضيًا.");
-  if (ar.source === "zoho_books") notes.push("Zoho Books للقراءة فقط: لا رابط فاتورة مستضاف ولا تاريخ سداد من الربط.");
   const drafts = draftReminders(chaseable, {
     owner_name: input.owner_name ?? null,
     payment_links: input.payment_links,

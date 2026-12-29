@@ -61,7 +61,6 @@
       <div class="nv-divider">التجهيز والتكاملات</div>
       <a class="nv" data-page="channels" href="#page-channels" onclick="showPage('channels',this); return false">قنوات الرسائل</a>
       <a class="nv" data-page="voice-devices" href="#page-voice-devices" onclick="showPage('voice-devices', this); return false">أجهزة بوابة ميزان</a>
-      <a class="nv" data-page="zoho" href="#page-zoho" onclick="showPage('zoho', this); return false">حالة التكاملات</a>
       <a class="nv" data-page="settings" href="#page-settings" onclick="showPage('settings', this); return false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"></path></svg>
         الإعدادات
@@ -132,7 +131,7 @@
           <div class="card kpi"><div class="kh"><span class="kl">رضا العملاء (غير مقاس)</span><span class="ki"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"></path></svg></span></div><div class="kv">—</div><div class="kd"><span class="km">يتطلب جمع تقييمات فعلية</span></div></div>
         </section>
 
-        <div class="workspace-controls" style="margin-bottom:14px"><button class="btn o" type="button" onclick="showPage('analytics')">عرض تحليلات المنشأة ←</button><button class="btn o" type="button" onclick="showPage('inbox')">افتح صندوق الرسائل</button><button class="btn o" type="button" onclick="showPage('zoho')">حالة التكاملات</button></div>
+        <div class="workspace-controls" style="margin-bottom:14px"><button class="btn o" type="button" onclick="showPage('analytics')">عرض تحليلات المنشأة ←</button><button class="btn o" type="button" onclick="showPage('inbox')">افتح صندوق الرسائل</button></div>
         <section class="card setup-card" aria-labelledby="setup-heading">
           <div class="ch"><h2 id="setup-heading">جهّز مساعد منشأتك</h2><a class="btn o" href="#page-inbox" onclick="showPage('inbox'); return false">افتح الرسائل</a></div>
           <div class="jr setup-grid">
@@ -230,7 +229,7 @@
           <div class="table-scroll"><table><thead><tr><th>الموضوع</th><th>التفاصيل</th><th>التاريخ</th><th>حالة المتابعة</th></tr></thead><tbody id="followups-list"></tbody></table></div>
         </div>
         <div class="card" id="business-panel">
-          <div class="ch"><div><h3>إدارة الأعمال: العميل وخط المبيعات والمهام</h3><p>ملف عميل واحد يجمع طلباته وفرصه ومهامه ومكالماته المرتبطة. السجلات المحلية هي المرجع، حتى لو توقف مزامنة خارجية مثل Zoho.</p></div><button type="button" class="btn o" onclick="loadBusiness()">تحديث</button></div>
+          <div class="ch"><div><h3>إدارة الأعمال: العميل وخط المبيعات والمهام</h3><p>ملف عميل واحد يجمع طلباته وفرصه ومهامه ومكالماته المرتبطة. السجلات المحلية هي المرجع، حتى لو تعذر تحميل جزء من البيانات.</p></div><button type="button" class="btn o" onclick="loadBusiness()">تحديث</button></div>
           <p class="sub" id="business-feedback">جاري تحميل حالة طبقة الأعمال...</p>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
             <input id="business-phone" type="tel" dir="ltr" inputmode="numeric" autocomplete="tel" placeholder="01xxxxxxxxx" aria-label="رقم موبايل العميل (11 رقمًا مصريًا)">
@@ -502,9 +501,8 @@
       </div>
 
       <!-- 8. VOICE SETTINGS -->
-      <div id="page-zoho" class="page" hidden><div class="hd"><div><h1>حالة التكاملات</h1><p>يدير فريق ميزان إعدادات الاتصال. الربط وحده لا يثبت تنفيذ طلب.</p></div></div><div id="zoho-integrations"></div></div>
       <div id="page-settings" class="page" hidden>
-        <section class="card"><h3>نتائج المكالمات</h3><div id="call-feedback" aria-live="polite"></div><a href="#page-zoho" onclick="showPage('zoho',document.querySelector('[data-page=zoho]'));return false">عرض حالة التكاملات</a></section>
+        <section class="card"><h3>نتائج المكالمات</h3><div id="call-feedback" aria-live="polite"></div></section>
         <div class="hd"><div><h1>إعدادات الصوت</h1><p>إدارة إعدادات التحويل إلى فريقك ومعرفة المنشأة</p></div><span class="bd wip">حالة الخدمة الصوتية تُفحص عند بدء الاتصال</span></div>
         <div class="g2" style="grid-template-columns:1.5fr 1fr">
           <div style="display:flex;flex-direction:column;gap:20px">
@@ -645,7 +643,6 @@
 <script src="/js/workspace.js"></script>
 <script src="/js/workspace-executions.js"></script>
 <script src="/js/search-ui.js"></script>
-<script src="/js/zoho-integrations.js"></script>
 <script>
 let allSessions = [];
 let currentCallFilter = 'all';
@@ -696,7 +693,6 @@ function showPage(name, navEl, updateLocation = true) {
   if (name === 'channels') window.MizanProduct?.loadChannels();
   if (name === 'knowledge') loadKnowledge();
   if (name === 'settings') { loadSettings(); loadCallFeedback(); }
-  if (name === 'zoho') window.MizanZoho?.load();
   if (name === 'links') loadLinks();
   if (name === 'voice-devices') loadVoiceDevices();
   else clearDeviceCredentials();
@@ -1153,7 +1149,7 @@ async function updateFollowup(id, status, select) {
 
 // Native business layer (migration 025): customer profile, pipeline, tasks.
 // All reads are tenant-scoped server-side; local records stay authoritative
-// even when the native layer or an external sync (Zoho) is unavailable.
+// even when parts of the native layer are unavailable.
 function businessDate(sec) { return sec ? new Date(Number(sec) * 1000).toLocaleString('ar-EG') : '—'; }
 function shortRef(kind, id) {
   const raw = String(id || '');
@@ -1529,7 +1525,7 @@ async function logoutUser() {
 
 function setClientMenu(open) { if(!open)window.MizanWorkspace?.closeMenu(); }
 function openPortalLocation() {
-  const name = location.hash === '#zoho' ? 'zoho' : /^#page-([a-z-]+)$/.exec(location.hash)?.[1];
+  const name = /^#page-([a-z-]+)$/.exec(location.hash)?.[1];
   showPage(name && document.getElementById('page-' + name) ? name : 'overview', undefined, false);
 }
 window.addEventListener('popstate', openPortalLocation);

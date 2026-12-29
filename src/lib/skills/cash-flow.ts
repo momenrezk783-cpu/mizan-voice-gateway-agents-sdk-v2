@@ -17,7 +17,7 @@
 //   - D1 `business_opportunities` (business-core): won deals with a value are
 //     receivables whose due date is unknown, so collection terms are stated as
 //     an assumption (never silently baked in).
-//   - Zoho Books invoice rows as the read-only adapter returns them
+//   - ledger invoice rows as supplied by the caller
 //     (invoice_number, customer_name, status, date, due_date, total, balance,
 //     currency_code). Only EGP rows are counted; anything else is excluded and
 //     named, never converted at an invented rate.
@@ -651,12 +651,12 @@ export async function snapshotCashFlow(env: CashFlowEnv, tenantSlug: string, opt
     });
   }
 
-  // Zoho Books invoices
+  // Ledger invoice rows
   const invoices = options.connectorInvoices ?? [];
   let invoiceUsed = 0;
   let invoiceTotalFallback = 0;
   for (const invoice of invoices) {
-    const label = invoice.invoice_number ? `فاتورة ${invoice.invoice_number}` : "فاتورة Zoho Books";
+    const label = invoice.invoice_number ? `فاتورة ${invoice.invoice_number}` : "فاتورة الكشف";
     const status = String(invoice.status ?? "").toLowerCase();
     if (status === "paid" || status === "void" || status === "draft") continue;
     const currency = invoice.currency_code ? String(invoice.currency_code).toUpperCase() : null;
@@ -682,15 +682,15 @@ export async function snapshotCashFlow(env: CashFlowEnv, tenantSlug: string, opt
       continue;
     }
     invoiceUsed++;
-    addReceivable({ customer, amount, dueDay: due.day, source: "zoho_books", reference: label });
+    addReceivable({ customer, amount, dueDay: due.day, source: "ledger_csv", reference: label });
   }
   if (invoiceTotalFallback) assumptions.push(`${invoiceTotalFallback} فاتورة بدون رصيد متبقٍ استُخدم إجماليها؛ لم يُخصم أي سداد معروف لعدم توفره.`);
   if (!invoices.length) {
-    sources.push({ id: "zoho_books", label: "Zoho Books (فواتير)", status: "unavailable", note: "لم تُمرَّر فواتير Zoho Books في هذا التشغيل (الربط اختياري)." });
+    sources.push({ id: "ledger_csv", label: "كشف CSV (فواتير)", status: "unavailable", note: "لم تُمرَّر فواتير كشف CSV في هذا التشغيل." });
   } else if (!invoiceUsed) {
-    sources.push({ id: "zoho_books", label: "Zoho Books (فواتير)", status: "excluded", note: "لم تُحسب فاتورة: عملة غير الجنيه المصري (EGP) أو مبلغ/تاريخ غير مكتمل (انظر المستبعد)." });
+    sources.push({ id: "ledger_csv", label: "كشف CSV (فواتير)", status: "excluded", note: "لم تُحسب فاتورة: عملة غير الجنيه المصري (EGP) أو مبلغ/تاريخ غير مكتمل (انظر المستبعد)." });
   } else {
-    sources.push({ id: "zoho_books", label: "Zoho Books (فواتير)", status: "used", note: `${invoiceUsed} فاتورة غير مسددة بالجنيه المصري.` });
+    sources.push({ id: "ledger_csv", label: "كشف CSV (فواتير)", status: "used", note: `${invoiceUsed} فاتورة غير مسددة بالجنيه المصري.` });
   }
 
   // Caller-supplied receivables

@@ -77,13 +77,12 @@ function seed() {
   outbox.run("q-exhausted", "tenant-a", "sess-a", "record_usage", "x", now - 24, now + 60, 12);
   outbox.run("q-other", "tenant-b", "sess-b", "end_session", "x", now - 23, now, 0);
 
-  sqlite.prepare("INSERT INTO zoho_exports (tenant_slug,service,session_id,connection_revision,status,external_id,created_at,updated_at) VALUES ('tenant-a','crm','sess-a','rev-1','confirmed','ZOHO-1',?,?),('tenant-b','crm','sess-b','rev-1','confirmed','ZOHO-B',?,?)").run(now - 15, now - 15, now - 15, now - 15);
   const action = sqlite.prepare("INSERT INTO owner_business_actions (id,tenant_slug,conversation_id,actor_channel,actor_sender,service,session_id,connection_revision,state,external_id,created_at,expires_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)");
-  action.run("act-ok", "tenant-a", "conv-a", "voice", "SECRET SENDER", "crm", "sess-a", "rev-1", "confirmed", "ZOHO-1", now - 14, now + 100, now - 14);
+  action.run("act-ok", "tenant-a", "conv-a", "voice", "SECRET SENDER", "crm", "sess-a", "rev-1", "confirmed", "RCPT-1", now - 14, now + 100, now - 14);
   action.run("act-mismatch", "tenant-a", "conv-a", "voice", "SECRET SENDER", "desk", "sess-a", "rev-1", "confirmed", "OTHER", now - 13, now + 100, now - 13);
   action.run("act-unconfirmed", "tenant-a", "conv-a", "voice", "SECRET SENDER", "crm", "sess-a", "rev-1", "unconfirmed", null, now - 12, now + 100, now - 12);
   action.run("act-expired", "tenant-a", "conv-a", "voice", "SECRET SENDER", "crm", "sess-a", "rev-1", "awaiting_confirmation", null, now - 11, now - 1, now - 11);
-  action.run("act-other", "tenant-b", "conv-b", "voice", "SECRET SENDER B", "crm", "sess-b", "rev-1", "confirmed", "ZOHO-B", now - 10, now + 100, now - 10);
+  action.run("act-other", "tenant-b", "conv-b", "voice", "SECRET SENDER B", "crm", "sess-b", "rev-1", "confirmed", "RCPT-B", now - 10, now + 100, now - 10);
 }
 
 async function main() {
@@ -99,7 +98,7 @@ async function main() {
     tenant_scope: "tenant-a", customer_scope: "sess-1", product: "voice", kind: "tool",
     operation: "tool.crm.sync", status: "succeeded", outcome_code: "receipt_confirmed",
     recovery: "not_applicable", occurred_at: "2026-12-11T10:00:00.000Z", evidence: "complete",
-    attempt: null, provider: { provider: "zoho_crm", receipt_id: "Z-1", state: "confirmed" }, result_refs: ["Z-1"],
+    attempt: null, provider: { provider: "ledger", receipt_id: "R-1", state: "confirmed" }, result_refs: ["R-1"],
   };
   const clean = mod.sanitizeExecutionEvent(valid);
   check("valid envelope accepted", clean && clean.schema_version === "glassbox.execution.v1" && clean.redactions.length === 0, JSON.stringify(clean));
@@ -169,10 +168,8 @@ async function main() {
   check("queue retry is pending/retryable with attempt", queueRetry && queueRetry.status === "pending" && queueRetry.recovery === "retryable" && queueRetry.attempt === 3, JSON.stringify(queueRetry));
   const queueExhausted = events.find(e => e.operation === "queue.background.record_usage");
   check("exhausted queue job is failed/manual review", queueExhausted && queueExhausted.status === "failed" && queueExhausted.recovery === "manual_review", JSON.stringify(queueExhausted));
-  const toolOk = events.find(e => e.operation === "tool.crm.sync" && e.status === "succeeded");
-  check("confirmed tool action with matching receipt is succeeded", toolOk && toolOk.provider?.receipt_id === "ZOHO-1" && toolOk.result_refs.includes("ZOHO-1") && toolOk.execution_id === "owner_action:act-ok", JSON.stringify(toolOk));
-  const mismatch = events.find(e => e.operation === "tool.desk.sync");
-  check("confirmed action without matching receipt is manual review", mismatch && mismatch.status === "unknown" && mismatch.outcome_code === "receipt_mismatch" && mismatch.recovery === "manual_review", JSON.stringify(mismatch));
+  const mismatch = events.find(e => e.operation === "tool.crm.sync" && e.execution_id === "owner_action:act-ok");
+  check("confirmed action without a provider receipt is manual review", mismatch && mismatch.status === "uncertain" && mismatch.outcome_code === "receipt_mismatch" && mismatch.recovery === "manual_review" && mismatch.provider === null, JSON.stringify(mismatch));
   const expired = events.find(e => e.operation === "tool.crm.sync" && e.outcome_code === "approval_expired");
   check("expired approval is failed/retryable", expired && expired.status === "failed" && expired.recovery === "retryable", JSON.stringify(expired));
 

@@ -36,7 +36,7 @@ export interface Slot {
 
 export interface SlotResult {
   available: boolean;
-  provider: "zoho_bookings" | "injected" | "none";
+  provider: "injected" | "none";
   timeZone: string;
   slots: Slot[];
   note: string;
@@ -298,16 +298,9 @@ export async function availableSlots(
     let read: { slots: string[]; time_zone: string } | null = null;
     if (deps.readSlots) {
       read = await deps.readSlots(date);
-    } else if (env.CONTACT_ENC_KEY) {
-      try {
-        const { bookingAvailability } = await import("../zoho/api");
-        read = await bookingAvailability({ DB: env.DB, CONTACT_ENC_KEY: env.CONTACT_ENC_KEY }, tenantSlug, date);
-      } catch {
-        failed = true;
-      }
     }
     if (!read || !Array.isArray(read.slots) || !read.time_zone) continue;
-    provider = deps.readSlots ? "injected" : "zoho_bookings";
+    provider = deps.readSlots ? "injected" : "none";
     const candidates: Slot[] = [];
     for (const raw of read.slots) {
       const time = parseProviderTime(raw);

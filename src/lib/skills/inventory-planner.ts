@@ -4,7 +4,7 @@
 // Destination: src/lib/skills/inventory-planner.ts
 //
 // What it does, from the sales CSV and the stock count the owner actually has
-// (a Daftra / Zoho Books / POS export, or JSON rows) and nothing else:
+// (a Daftra / POS export, or JSON rows) and nothing else:
 //   1. reads sales (sku, date, units) and stock (sku, name, on_hand, unit_cost,
 //      vendor, lead_time_days, on_order, pack size, MOQ, as_of) rows, mapping
 //      the columns it recognizes and reporting the ones it does not;

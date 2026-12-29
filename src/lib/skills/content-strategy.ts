@@ -4,8 +4,8 @@
 // Destination: src/lib/skills/content-strategy.ts
 //
 // What it does:
-//   1. reads the tenant's sales ledger (Zoho Books invoices as the read-only
-//      adapter returns them) or a CSV export (Zoho Books, Daftra, any ledger);
+//   1. reads the tenant's sales ledger (per-customer invoice rows) or a CSV
+//      export (Daftra, any ledger);
 //   2. aggregates revenue and units per product/service (or per customer when
 //      the ledger only has invoice totals) over the last 30 days, and compares
 //      with the 30 days before when dated rows exist;
@@ -244,7 +244,7 @@ function currencyCode(value: unknown): string | null {
 }
 
 // ---------------------------------------------------------------------------
-// Step 1: the sales read (CSV export or Zoho Books invoice rows)
+// Step 1: the sales read (CSV export or ledger invoice rows)
 // ---------------------------------------------------------------------------
 export interface SalesRow {
   topic: string;
@@ -256,7 +256,7 @@ export interface SalesRow {
   currency: string | null;
 }
 
-export type SalesSource = "csv" | "zoho_books";
+export type SalesSource = "csv" | "ledger";
 export type SalesGranularity = "item" | "customer";
 
 export interface SalesRead {
@@ -318,16 +318,16 @@ export function readSalesCsv(text: string): SalesRead {
     excludedCurrencies: [...excluded], warnings };
 }
 
-/** Invoice rows exactly as `zoho_books` `invoices.list` returns them. */
+/** Ledger invoice rows (generic per-customer totals, e.g. from a CSV export). */
 export interface LedgerInvoiceRow { [field: string]: unknown }
 
 /**
- * Zoho Books gives invoice totals per customer, not per product. That is a
- * real but coarser signal: it is labelled customer-level, and the brief says
+ * Ledger invoices give totals per customer, not per product. That is a real
+ * but coarser signal: it is labelled customer-level, and the brief says
  * product-level detail needs a CSV export.
  */
 export function readLedgerInvoices(invoices: LedgerInvoiceRow[]): SalesRead {
-  const base = emptyRead("zoho_books", "customer");
+  const base = emptyRead("ledger", "customer");
   const rows: SalesRow[] = [];
   const excluded = new Set<string>();
   let skipped = 0;
@@ -342,7 +342,7 @@ export function readLedgerInvoices(invoices: LedgerInvoiceRow[]): SalesRead {
     rows.push({ topic, revenuePiastres: revenue, units: null, date: parseDateValue(invoice?.date), currency });
   }
   return { ...base, rows, skippedRows: skipped, missingRevenueRows: missingRevenue, excludedCurrencies: [...excluded],
-    warnings: ["Zoho Books بيرجّع إجماليات الفواتير على مستوى العميل مش المنتج؛ لتحليل المنتجات ارفع تصدير Sales by Product/Service كـ CSV."] };
+    warnings: ["الكشف بيرجّع إجماليات الفواتير على مستوى العميل مش المنتج؛ لتحليل المنتجات ارفع تصدير Sales by Product/Service كـ CSV."] };
 }
 
 // ---------------------------------------------------------------------------
@@ -592,7 +592,7 @@ export function buildContentBrief(sales: SalesRead, options: BriefOptions): Cont
   });
   const seasonalNotes = (options.seasonality ?? []).map(note => String(note).trim()).filter(Boolean).slice(0, 12);
   const missing: string[] = [];
-  if (!sales.rows.length) missing.push("مفيش صفوف مبيعات؛ الخطة محتاجة تصدير مبيعات أو ربط Zoho Books.");
+  if (!sales.rows.length) missing.push("مفيش صفوف مبيعات؛ الخطة محتاجة تصدير مبيعات CSV.");
   if (!revenueComplete) missing.push("الإيراد غير متاح لبعض المنتجات لغياب المبلغ في الصفوف؛ مش بنحسبه صفر.");
   if (!aggregates.some(topic => topic.lastSaleDate)) missing.push("التواريخ ناقصة، فالاتجاه مقارنة بالفترة السابقة غير متاح.");
   if (!seasonalNotes.length) missing.push("الموسمية غير متاحة: محتاج المالك يقول مواسم البيع.");
@@ -648,7 +648,7 @@ export function renderBriefDocumentMsa(brief: ContentBrief): string {
   out.push("# خطة محتوى ٣٠ يوم");
   out.push("- المنشأة: " + (brief.businessName ?? brief.tenant));
   out.push("- التاريخ: " + brief.generatedAt);
-  out.push("- المصدر: " + (brief.source.kind === "csv" ? "تصدير مبيعات CSV" : "Zoho Books (فواتير)") +
+  out.push("- المصدر: " + (brief.source.kind === "csv" ? "تصدير مبيعات CSV" : "كشف فواتير (مستوى العميل)") +
     " · مستوى التحليل: " + (brief.source.granularity === "item" ? "منتج/خدمة" : "عميل"));
   out.push("- المقياس: " + (brief.metric === "units" ? "الكمية" : "الإيراد") + " · العملة: EGP (الجنيه المصري)");
   out.push("");
@@ -820,11 +820,11 @@ export async function readContentBriefReceipt(env: ContentEnv, tenantSlug: strin
 // ---------------------------------------------------------------------------
 export const contentStrategyLabel: readonly [string, string] = [
   "خطة محتوى ٣٠ يوم",
-  "يقرأ اللي بيبيع من فواتير Zoho Books أو تصدير CSV، ويخرج خطة محتوى عربية ٣٠ يوم لكل منتج: تركيز أو تثبيت أو إيقاف، مع سبب مبني على البيانات، ويحفظها مستندًا بانتظار اعتماد المالك قبل النشر.",
+  "يقرأ اللي بيبيع من فواتير الكشف أو تصدير CSV، ويخرج خطة محتوى عربية ٣٠ يوم لكل منتج: تركيز أو تثبيت أو إيقاف، مع سبب مبني على البيانات، ويحفظها مستندًا بانتظار اعتماد المالك قبل النشر.",
 ];
 
 export interface ContentStrategyOptions {
-  /** Invoice rows fetched from the tenant's verified Zoho Books connection. */
+  /** Ledger invoice rows supplied by the caller. */
   invoices?: LedgerInvoiceRow[];
 }
 
@@ -843,8 +843,8 @@ function looksLikeCsv(text: string): boolean {
 
 /**
  * The brief is either a CSV export (raw text or `{"sales":{"kind":"csv","text"}}`),
- * Zoho invoice rows (`{"sales":{"kind":"zoho_books","invoices":[...]}}` or the
- * connector's rows), or a JSON object with the optional metric/seasonality/
+ * ledger invoice rows (`{"sales":{"kind":"ledger","invoices":[...]}}` or a
+ * `rows` array), or a JSON object with the optional metric/seasonality/
  * channels. Anything else is null, and the caller asks for the data.
  */
 function parseBriefRequest(text: string, options: ContentStrategyOptions): BriefRequest | null {
@@ -876,7 +876,7 @@ function parseBriefRequest(text: string, options: ContentStrategyOptions): Brief
       const csv = typeof sales?.text === "string" ? sales.text : typeof payload.csv === "string" ? payload.csv : null;
       return csv ? { ...meta, sales: readSalesCsv(csv) } : null;
     }
-    if (kind === "zoho_books") {
+    if (kind === "ledger") {
       const invoices = Array.isArray(sales?.invoices) ? sales.invoices as LedgerInvoiceRow[]
         : Array.isArray(payload.invoices) ? payload.invoices as LedgerInvoiceRow[]
         : options.invoices;
@@ -894,7 +894,7 @@ export async function runContentStrategy(
 ): Promise<string> {
   const request = parseBriefRequest(brief, options);
   if (!request) {
-    return "محتاج بيانات المبيعات: ارفع تصدير CSV فيه اسم المنتج أو الخدمة والمبلغ (والتاريخ والكمية لو موجودين) من Zoho Books أو دفترة، أو اربط Zoho Books من التكاملات وأنا أقرأ الفواتير.";
+    return "محتاج بيانات المبيعات: ارفع تصدير CSV فيه اسم المنتج أو الخدمة والمبلغ (والتاريخ والكمية لو موجودين) من دفترة أو أي نظام آخر، وأنا أقرأ الفواتير.";
   }
   if (!request.sales.rows.length) {
     const reasons = request.sales.warnings.length ? request.sales.warnings.join(" ") : "الملف مفيهوش صفوف مبيعات.";

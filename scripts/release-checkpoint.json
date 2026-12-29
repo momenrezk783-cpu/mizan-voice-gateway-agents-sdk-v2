@@ -9,6 +9,5 @@
   ],
   "optional_tts_archive": "disabled; migration-022 not applied",
   "commercial_activation": "not authorized by this release; verify funding, wallet eligibility, authentication and actual delivery",
-  "zoho": "scope verification and live two-tenant acceptance still pending",
   "purpose": "Trigger owner-authorized production build of the reviewed merged baseline without altering runtime code or enabling paid services."
 }

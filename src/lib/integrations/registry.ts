@@ -12,12 +12,6 @@ const op = (
   scopes: readonly string[], retry: IntegrationOperationDefinition['retry'], parameters: readonly string[],
 ): IntegrationOperationDefinition => ({ id, summary, access, scopes, retry, parameters });
 
-const CRM_WRITE = ['ZohoCRM.modules.leads.CREATE', 'ZohoCRM.modules.leads.UPDATE', 'ZohoCRM.modules.contacts.CREATE', 'ZohoCRM.modules.contacts.UPDATE'] as const;
-const CRM_READ = ['ZohoCRM.modules.leads.READ', 'ZohoCRM.modules.contacts.READ', 'ZohoCRM.org.READ'] as const;
-const DESK_WRITE = ['Desk.tickets.CREATE', 'Desk.contacts.CREATE', 'Desk.organizations.READ'] as const;
-const DESK_READ = ['Desk.tickets.READ', 'Desk.organizations.READ'] as const;
-const BOOKINGS_SCOPE = ['zohobookings.data.CREATE'] as const;
-const BILLING_SCOPE = ['ZohoSubscriptions.invoices.CREATE', 'ZohoSubscriptions.customers.READ'] as const;
 const GOOGLE_DRIVE_SCOPE = ['https://www.googleapis.com/auth/drive.metadata.readonly'] as const;
 const GOOGLE_SHEETS_SCOPE = ['https://www.googleapis.com/auth/spreadsheets.readonly'] as const;
 const GITHUB_ACCOUNT_SCOPE = ['account:read'] as const;
@@ -27,67 +21,6 @@ const INSTAGRAM_SCOPE = ['instagram_business_basic'] as const;
 const COMPOSIO_SCOPE = ['tools:execute:allowlisted'] as const;
 
 const definitions: IntegrationProviderDefinition[] = [
-  {
-    id: 'zoho_crm', label: 'Zoho CRM', category: 'crm', auth: 'zoho_oauth_refresh',
-    authOwner: 'existing_provider_table', manageable: false, storage: 'existing',
-    scopes: [...CRM_WRITE, ...CRM_READ],
-    operations: [
-      op('crm.contact.export', 'Export a confirmed call contact and request summary to Leads or Contacts by unique external ID.', 'write', CRM_WRITE, 'no_auto_retry', ['session_id']),
-      op('crm.contact.reconcile', 'Read back one CRM record to confirm a pending export.', 'read', CRM_READ, 'read_safe', ['session_id', 'external_id']),
-    ],
-    setup: 'Managed by the platform administrator in the existing Zoho CRM connection flow (organization scope verification required).',
-  },
-  {
-    id: 'zoho_desk', label: 'Zoho Desk', category: 'support', auth: 'zoho_oauth_refresh',
-    authOwner: 'existing_provider_table', manageable: false, storage: 'existing',
-    scopes: [...DESK_WRITE, ...DESK_READ],
-    operations: [
-      op('desk.ticket.export', 'Create a ticket and contact for a confirmed call request.', 'write', DESK_WRITE, 'no_auto_retry', ['session_id']),
-      op('desk.ticket.reconcile', 'Read back one ticket to confirm a pending export.', 'read', DESK_READ, 'read_safe', ['session_id', 'external_id']),
-    ],
-    setup: 'Managed in the existing Zoho Desk connection flow with organization and department IDs.',
-  },
-  {
-    id: 'zoho_bookings', label: 'Zoho Bookings', category: 'bookings', auth: 'zoho_oauth_refresh',
-    authOwner: 'existing_provider_table', manageable: false, storage: 'existing',
-    scopes: BOOKINGS_SCOPE,
-    operations: [
-      op('bookings.availability.read', 'Read available booking slots for a date.', 'read', BOOKINGS_SCOPE, 'read_safe', ['date']),
-      op('bookings.appointment.create', 'Create a booking through the guarded calendar booking path.', 'write', BOOKINGS_SCOPE, 'no_auto_retry', ['date', 'time', 'service_id', 'staff_id']),
-    ],
-    setup: 'Managed in the existing Zoho Bookings connection flow with service and staff IDs.',
-  },
-  {
-    id: 'zoho_billing', label: 'Zoho Billing', category: 'finance', auth: 'zoho_oauth_refresh',
-    authOwner: 'existing_provider_table', manageable: false, storage: 'existing',
-    scopes: BILLING_SCOPE,
-    operations: [
-      op('billing.customer.read', 'Verify the configured invoice customer during reviewed approval.', 'read', ['ZohoSubscriptions.customers.READ'], 'read_safe', ['session_id']),
-      op('billing.invoice.create', 'Create an invoice only after explicit admin review approval.', 'write', ['ZohoSubscriptions.invoices.CREATE'], 'no_auto_retry', ['session_id']),
-      op('billing.invoice.send', 'Email an approved invoice to the confirmed contact.', 'write', ['ZohoSubscriptions.invoices.CREATE'], 'no_auto_retry', ['session_id']),
-    ],
-    setup: 'Managed in the existing Zoho Billing connection flow with organization ID and per-tenant customer/item grants.',
-  },
-  {
-    id: 'zoho_mail', label: 'Zoho Mail', category: 'mail', auth: 'platform_env',
-    authOwner: 'platform_env', manageable: false, storage: 'existing',
-    scopes: ['ZohoMail.messages.CREATE'],
-    operations: [
-      op('mail.send', 'Send a plain-text business email through the configured SMTP or gated Mail API transport.', 'write', ['ZohoMail.messages.CREATE'], 'no_auto_retry', ['to', 'subject', 'text']),
-    ],
-    setup: 'Configured by Worker secrets: ZOHO_SMTP_USER, ZOHO_SMTP_PASSWORD and ZOHO_MAIL_FROM (SMTP), or ZOHO_MAIL_API_CLIENT_ID, ZOHO_MAIL_API_CLIENT_SECRET, ZOHO_MAIL_API_REFRESH_TOKEN and ZOHO_MAIL_API_REGION (Mail API with preview/production delivery gates).',
-  },
-  {
-    id: 'zoho_books', label: 'Zoho Books', category: 'finance', auth: 'zoho_oauth_refresh',
-    authOwner: 'tenant_connection', manageable: true, storage: 'integration_connections',
-    scopes: ['ZohoBooks.invoices.READ', 'ZohoBooks.contacts.READ'],
-    operations: [
-      op('invoices.list', 'List invoices in the configured Zoho Books organization.', 'read', ['ZohoBooks.invoices.READ'], 'read_safe', ['page', 'per_page']),
-      op('invoices.get', 'Read one invoice by numeric ID.', 'read', ['ZohoBooks.invoices.READ'], 'read_safe', ['invoice_id']),
-      op('contacts.list', 'List contacts in the configured Zoho Books organization.', 'read', ['ZohoBooks.contacts.READ'], 'read_safe', ['page', 'per_page']),
-    ],
-    setup: 'Read-only. Provide region (us, eu, in, au, jp, ca), numeric org_id and OAuth refresh credentials (client_id, client_secret, refresh_token) for that Zoho Books organization. No invoice, payment or contact writes are implemented.',
-  },
   {
     id: 'google_drive', label: 'Google Drive', category: 'files', auth: 'oauth2_refresh',
     authOwner: 'tenant_connection', manageable: true, storage: 'integration_connections',

@@ -34,9 +34,9 @@ interface AgentProfile {
  */
 export const AGENT_PROFILES: readonly AgentProfile[] = [
   { id: "mizan", ar: "ميزان", en: "Mizan", purpose: { ar: "المساعد العام للمحادثة وتخطيط الخطوات.", en: "General conversation and planning assistant." } },
-  { id: "crm-agent", ar: "مساعد علاقات العملاء", en: "CRM assistant", purpose: { ar: "قراءة وإعداد عمليات CRM المصرح بها.", en: "Reads and prepares authorized CRM operations." }, capability: "zoho_crm" },
-  { id: "desk-agent", ar: "مساعد الدعم", en: "Desk assistant", purpose: { ar: "متابعة تذاكر الدعم وإعداد التصدير.", en: "Follows support tickets and prepares exports." }, capability: "zoho_desk" },
-  { id: "bookings-agent", ar: "مساعد الحجوزات", en: "Bookings assistant", purpose: { ar: "التحقق من التوفر وإعداد الحجز.", en: "Checks availability and prepares bookings." }, capability: "zoho_bookings" },
+  { id: "crm-agent", ar: "مساعد علاقات العملاء", en: "CRM assistant", purpose: { ar: "قراءة وإعداد عمليات CRM المصرح بها.", en: "Reads and prepares authorized CRM operations." } },
+  { id: "desk-agent", ar: "مساعد الدعم", en: "Desk assistant", purpose: { ar: "متابعة تذاكر الدعم وإعداد التصدير.", en: "Follows support tickets and prepares exports." } },
+  { id: "bookings-agent", ar: "مساعد الحجوزات", en: "Bookings assistant", purpose: { ar: "التحقق من التوفر وإعداد الحجز.", en: "Checks availability and prepares bookings." } },
   { id: "research-agent", ar: "وكيل البحث", en: "Research agent", purpose: { ar: "فحص صفحات عامة مسموح بها عبر عقدة المتصفح المعتمدة.", en: "Scans allowed public pages through the approved browser node." } },
   { id: "content-agent", ar: "وكيل المحتوى", en: "Content agent", purpose: { ar: "إعداد مسودات المحتوى بنبرة العلامة.", en: "Drafts content in the brand voice." }, skill: "social-content-engine" },
   { id: "knowledge-agent", ar: "وكيل المعرفة", en: "Knowledge agent", purpose: { ar: "الإجابة من بنود معرفة المنشأة المعتمدة بمصادرها.", en: "Answers from approved tenant knowledge with sources." }, skill: "knowledge-answer" },

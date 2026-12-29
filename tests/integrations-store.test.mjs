@@ -70,24 +70,24 @@ test('one provider account cannot be attached to two tenants', async () => {
 test('saving bumps revision, clears cached tokens and verification; disconnect wipes secrets', async () => {
   const d1 = db();
   const first = await store.saveConnection(env(d1), TENANT_A, {
-    provider: 'zoho_books', accountId: 'org-1', accountLabel: 'Books org',
-    authKind: 'oauth2_refresh', config: {region: 'eu', org_id: '123'},
+    provider: 'google_drive', accountId: 'grant:org-1', accountLabel: 'Drive org',
+    authKind: 'oauth2_refresh', config: {},
     credentials: {client_id: 'client-id-1', client_secret: 'client-secret-1', refresh_token: 'refresh-1'},
-    scopes: ['ZohoBooks.invoices.READ'],
+    scopes: ['https://www.googleapis.com/auth/drive.metadata.readonly'],
   });
   await store.updateConnectionSecret(env(d1), first, {
     client_id: 'client-id-1', client_secret: 'client-secret-1', refresh_token: 'refresh-1',
     access_token: 'cached-access', expires_at: Date.now() + 3600000,
   });
-  const verified = await store.markConnectionVerified(env(d1), TENANT_A, 'zoho_books', first.revision, 'org-1', 'Books org');
+  const verified = await store.markConnectionVerified(env(d1), TENANT_A, 'google_drive', first.revision, 'org-1', 'Books org');
   assert.equal(verified, true);
-  assert.equal((await store.getConnection(env(d1), TENANT_A, 'zoho_books')).state, 'verified');
+  assert.equal((await store.getConnection(env(d1), TENANT_A, 'google_drive')).state, 'verified');
 
   // Saving config without credentials preserves the grant but drops cached token and verification.
   const second = await store.saveConnection(env(d1), TENANT_A, {
-    provider: 'zoho_books', accountId: 'org-1', accountLabel: 'Books org',
-    authKind: 'oauth2_refresh', config: {region: 'eu', org_id: '456'},
-    scopes: ['ZohoBooks.invoices.READ'],
+    provider: 'google_drive', accountId: 'grant:org-1', accountLabel: 'Drive org',
+    authKind: 'oauth2_refresh', config: {},
+    scopes: ['https://www.googleapis.com/auth/drive.metadata.readonly'],
   });
   assert.notEqual(second.revision, first.revision);
   assert.equal(second.state, 'configured');
@@ -96,11 +96,11 @@ test('saving bumps revision, clears cached tokens and verification; disconnect w
   assert.equal(credentials.refresh_token, 'refresh-1');
   assert.equal(credentials.access_token, undefined);
 
-  const disconnected = await store.disconnectConnection(env(d1), TENANT_A, 'zoho_books');
+  const disconnected = await store.disconnectConnection(env(d1), TENANT_A, 'google_drive');
   assert.equal(disconnected, true);
-  assert.equal(await store.getConnection(env(d1), TENANT_A, 'zoho_books'), null);
+  assert.equal(await store.getConnection(env(d1), TENANT_A, 'google_drive'), null);
   const leftover = await d1.prepare('SELECT secret_enc,account_id,state FROM integration_connections WHERE tenant_slug=? AND provider=?')
-    .bind(TENANT_A, 'zoho_books').first();
+    .bind(TENANT_A, 'google_drive').first();
   assert.equal(leftover.secret_enc, null);
   assert.equal(leftover.account_id, null);
   assert.equal(leftover.state, 'disabled');

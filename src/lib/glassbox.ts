@@ -94,28 +94,7 @@ async function detail(env:Env,slug:string,kind:Kind,id:string,admin:boolean){
    if(!admin){try{ttsClips=await listTtsClips(env,slug,id);availability.tts_output=!env.AUDIO_BUCKET?'not_configured':ttsClips.length?'available_may_be_partial':'no_supported_clips_or_disabled';}catch{availability.tts_output='unavailable';}}
    const bookings=await read('bookings','SELECT idempotency_key,status,external_id,created_at FROM booking_operations WHERE tenant_slug=? AND session_id=? ORDER BY created_at,idempotency_key LIMIT 201',slug,id);
    for(const x of bookings??[]){const receipt=x.status==='confirmed'&&good(x.external_id)?x.external_id:null;operations.push(op('booking',String(x.idempotency_key),id,'تنفيذ حجز',receipt?'verified':'requires_follow_up',x.created_at,receipt?'provider_confirmed':'reconciliation_required',receipt,receipt?null:'reconcile'));}
-   const exports=await read('integration_receipts','SELECT service,status,external_id,updated_at FROM zoho_exports WHERE tenant_slug=? AND session_id=? ORDER BY service LIMIT 201',slug,id);
    // One authoritative operation per session/service; owner attempts are separate evidence, not extra completed operations.
-   const actions=await read('owner_actions',`SELECT a.id,a.service,a.state,a.updated_at,a.expires_at,
-     CASE WHEN z.status='confirmed' AND length(trim(z.external_id))>0 THEN z.external_id ELSE NULL END AS verified_receipt
-     FROM owner_business_actions a LEFT JOIN zoho_exports z ON z.tenant_slug=a.tenant_slug AND z.session_id=a.session_id AND z.service=a.service AND z.connection_revision=a.connection_revision
-     WHERE a.tenant_slug=? AND a.session_id=? ORDER BY a.updated_at DESC,a.id DESC LIMIT 201`,slug,id);
-   const now=Math.floor(Date.now()/1000);
-   for(const service of ['crm','desk']){
-     const category=service==='crm'?'contact_record':'support_record';
-     const attempts=(actions??[]).filter(a=>a.service===service);
-     const provider=(exports??[]).find(x=>x.service===service);
-     const latest=attempts[0];
-     if(!latest&&!provider)continue;
-     const receipt=provider?.status==='confirmed'&&good(provider.external_id)?provider.external_id:null;
-     const matched=attempts.find(a=>a.state==='confirmed'&&a.verified_receipt===receipt&&receipt!==null);
-     const state:State=receipt?'verified':latest?.state==='awaiting_confirmation'?(Number(latest.expires_at)>now?'pending_approval':'requires_follow_up'):latest?.state==='executing'?'executing':latest?.state==='cancelled'?'cancelled':latest?.state==='failed'?'failed':'requires_follow_up';
-     const outcome=receipt?'provider_confirmed':state==='pending_approval'?'approval_required':state==='executing'?'execution_started':state==='cancelled'?'cancelled_reason':state==='failed'?'execution_failed':'reconciliation_required';
-     operations.push(op(category,id,id,title(category),state,receipt?provider?.updated_at:latest?.updated_at??provider?.updated_at,outcome,receipt,state==='pending_approval'?'review':state==='requires_follow_up'?'reconcile':null));
-     for(const a of attempts)ownerAttempts.push({id:String(a.id),category,state:a.state,at:a.updated_at,expired:a.state==='awaiting_confirmation'&&Number(a.expires_at)<=now,receipt_verified:!!matched&&matched.id===a.id});
-   }
-   const invoices=await read('invoice_receipts','SELECT status,external_id,updated_at FROM zoho_billing_exports WHERE tenant_slug=? AND session_id=? LIMIT 201',slug,id);
-   for(const x of invoices??[]){const receipt=x.status==='sent'&&good(x.external_id)?x.external_id:null;const state:State=receipt?'verified':x.status==='pending_review'?'pending_approval':x.status==='cancelled'?'cancelled':x.status==='draft'?'recorded':'requires_follow_up';operations.push(op('invoice',id,id,'إصدار فاتورة',state,x.updated_at,receipt?'provider_confirmed':state==='pending_approval'?'approval_required':state==='cancelled'?'cancelled_reason':state==='requires_follow_up'?'reconciliation_required':'persisted',receipt,state==='requires_follow_up'?'reconcile':state==='pending_approval'?'review':null));}
    if(env.CONTACT_ENC_KEY){
      const keys=await Promise.all(['request_callback','create_ticket','record_business_request'].map(a=>requestId(env.CONTACT_ENC_KEY!,slug,id,a)));
      const requests=await read('requests','SELECT id,status,unixepoch(created_at) AS at FROM client_queries WHERE tenant_id=? AND id IN (?,?,?) LIMIT 201',slug,...keys);

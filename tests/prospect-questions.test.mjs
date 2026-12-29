@@ -35,7 +35,6 @@ INSERT INTO tenant_knowledge(id,tenant_slug,category,faq_text) VALUES('k1','alph
 INSERT INTO call_sessions(id,tenant_slug,call_status,started_at) VALUES('ca1','alpha','completed',${now - 60}),('ca2','alpha','completed',${now - 3 * 86400}),('cb1','beta','completed',${now - 60});
 INSERT INTO client_queries(id,client_name,subject,message,status,created_at,updated_at,tenant_id) VALUES('q1','c','s','m','open','2026-12-01T00:00:00Z','2026-12-01T00:00:00Z','alpha'),('q2','c','s','m','open','2026-12-01T00:00:00Z','2026-12-01T00:00:00Z','beta');
 INSERT INTO booking_operations(tenant_slug,idempotency_key,session_id,status,external_id,created_at) VALUES('alpha','alpha:ca1:book:1','ca1','confirmed','bk-1',${now - 60});
-INSERT INTO zoho_integrations(tenant_slug,service,region,config_json,revision,enabled) VALUES('alpha','crm','eu','{}','r1',1);
 INSERT INTO customer_channels(id,tenant_slug,provider,external_id,label,revision,state) VALUES('ch1','alpha','telegram','111','T','r1','connected');
 INSERT INTO telegram_links(tenant_slug,chat_id) VALUES('alpha','111');
 `);
@@ -53,7 +52,6 @@ assert.equal(alpha.businessName, 'Alpha Dental');
 assert.equal(alpha.knowledgeCount, 2);
 assert.equal(alpha.callsToday, 1, 'only calls since Cairo midnight are counted');
 assert.equal(beta.callsToday, 1, 'beta counts its own call, not alpha rows');
-assert.equal(alpha.zoho.crm, true);
 assert.equal(alpha.channels.telegram, 'connected');
 assert.equal(alpha.telegramLinked, true);
 assert.equal(beta.telegramLinked, false);

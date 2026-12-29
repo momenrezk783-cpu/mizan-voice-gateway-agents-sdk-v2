@@ -6,7 +6,6 @@ WITH expected(migration_file, object_type, object_name, readiness_group) AS (VAL
  ('migration-020.sql','table','glassbox_operation_events','core'),
  ('migration-020.sql','index','glassbox_interaction','core'),
  ('migration-020.sql','index','glassbox_retention','core'),
- ('migration-021.sql','table','zoho_owner_scopes','core'),
  ('migration-021.sql','table','owner_business_actions','core'),
  ('migration-021.sql','index','owner_business_actions_scope','core'),
  ('migration-022.sql','table','glassbox_tts_policy','optional_tts'),
@@ -20,8 +19,7 @@ WITH expected(migration_file, object_type, object_name, readiness_group) AS (VAL
 -- migration-040 before serving that build.
  ('migration-040.sql','table','voice_consent_receipts','core'),
  ('migration-040.sql','index','idx_voice_consent_session','core'),
- ('migration-040.sql','index','idx_voice_consent_tenant_time','core'),
- ('provider receipt dependency','table','zoho_exports','core')
+ ('migration-040.sql','index','idx_voice_consent_tenant_time','core')
 ), inventory AS (
  SELECT e.*, CASE WHEN s.name IS NULL THEN 'missing' ELSE 'present' END AS status
  FROM expected e LEFT JOIN sqlite_master s ON s.name=e.object_name AND s.type=e.object_type

@@ -3,7 +3,7 @@
 // ============================================================================
 // Intended path: src/lib/skills/reactivate.ts
 //
-// Flow:  customer history (Zoho Books read-only invoices/contacts, or a CSV
+// Flow:  customer history (a pasted CSV
 //        export, or native business_customers rows the caller supplies)
 //        -> each customer's own buying rhythm (median gap between purchases)
 //        -> how far past it they are, ranked

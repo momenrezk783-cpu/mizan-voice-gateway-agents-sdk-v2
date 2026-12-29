@@ -68,8 +68,8 @@ const mod = await import('data:text/javascript;base64,' + Buffer.from(bundle.out
 function envFor(db) {
   return {
     DB: d1For(db), SESSION_SECRET: SECRET, MIZAN_ACCOUNT_ORIGIN: ORIGIN,
-    ZOHO_SMTP_USER: 'no-reply@mizanconsult.com', ZOHO_SMTP_PASSWORD: 'test-password',
-    ZOHO_MAIL_FROM: 'no-reply@mizanconsult.com',
+    MIZAN_SMTP_HOST: 'smtp.example.net', MIZAN_SMTP_USER: 'no-reply@mizanconsult.com', MIZAN_SMTP_PASSWORD: 'test-password',
+    MIZAN_MAIL_FROM: 'no-reply@mizanconsult.com',
   };
 }
 

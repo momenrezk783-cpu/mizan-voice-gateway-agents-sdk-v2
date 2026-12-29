@@ -387,12 +387,12 @@ export interface OwnerActionExecutionRow {
 
 /**
  * owner_business_actions: a provider write that needs the owner's explicit
- * approval. `verified_receipt` is the matching confirmed zoho_exports id, not
+ * approval. `verified_receipt` is the matching confirmed provider receipt id, not
  * the action's own claim.
  */
 export function mapOwnerActionExecution(row: OwnerActionExecutionRow, now = Math.floor(Date.now() / 1000)): WorkspaceExecution {
   const receipt = row.state === "confirmed" && String(row.verified_receipt ?? "").trim()
-    ? workspaceReceipt(row.service === "desk" ? "desk_export" : "crm_export", String(row.verified_receipt), "zoho_exports.external_id",
+    ? workspaceReceipt(row.service === "desk" ? "desk_export" : "crm_export", String(row.verified_receipt), "provider_receipt.external_id",
       "A confirmed provider export matches this action. It proves the provider record, not the customer's response.")
     : null;
   let status: WorkspaceStatus, semantics: string, next: WorkspaceNextAction;

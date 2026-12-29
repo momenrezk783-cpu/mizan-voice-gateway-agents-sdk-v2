@@ -159,8 +159,6 @@ try {
     dashboardReplyEligible: true, confirmedReplyForCurrentConnection: true, supportSend: false, voiceSend: false,
   });
   assert.equal(cap(active, 'facebook').status, 'unavailable');
-  assert.equal(cap(active, 'zoho_mail').status, 'unavailable');
-  assert.equal(cap(active, 'zoho_mail').tenantMailSend, false);
   assert.equal(cap(active, 'telegram').primaryBot, 'configured');
   assert.equal(cap(active, 'telegram').primaryBotOwnerGrant, true);
   assert.equal(cap(active, 'telegram').customerInbox.connection, 'connected');

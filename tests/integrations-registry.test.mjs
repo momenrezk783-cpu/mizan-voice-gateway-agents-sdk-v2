@@ -9,7 +9,6 @@ const statusModule = await bundleModule('src/lib/integrations/status.ts');
 const capabilities = await bundleModule('src/lib/capabilities.ts');
 
 const EXPECTED = [
-  'zoho_crm', 'zoho_desk', 'zoho_bookings', 'zoho_books', 'zoho_billing', 'zoho_mail',
   'google_drive', 'google_sheets', 'github', 'telegram', 'whatsapp', 'facebook',
   'messenger', 'instagram', 'composio',
 ];
@@ -26,7 +25,7 @@ test('registry declares every mission provider with unique implemented operation
   assert.equal(new Set(providers.map(p => p.id)).size, providers.length);
   assert.deepEqual(
     providers.filter(p => p.manageable).map(p => p.id).sort(),
-    ['composio', 'github', 'google_drive', 'google_sheets', 'instagram', 'zoho_books'],
+    ['composio', 'github', 'google_drive', 'google_sheets', 'instagram'],
   );
   for (const provider of providers) {
     assert.ok(provider.operations.length > 0, `${provider.id} has operations`);
@@ -51,8 +50,6 @@ test('registry declares every mission provider with unique implemented operation
   assert.deepEqual(sheets.scopes, ['https://www.googleapis.com/auth/spreadsheets.readonly']);
   const instagram = registry.getIntegrationProvider('instagram');
   assert.ok(instagram.operations.every(op => op.access === 'read'));
-  const books = registry.getIntegrationProvider('zoho_books');
-  assert.ok(books.operations.every(op => op.access === 'read'));
   assert.equal(registry.isIntegrationProviderId('google_drive'), true);
   assert.equal(registry.isIntegrationProviderId('unknown'), false);
   assert.equal(registry.operationScopes('github', 'issues.list').includes('repository.issues:read'), true);
@@ -67,9 +64,6 @@ test('status discovery is tenant-scoped, truthful, and does not expose credentia
     .bind('tenant-a', 'composio', 'ca_123456', 'Composio main', 'connected_account', '{}', 'encrypted-empty', '["tools:execute:allowlisted"]', 'configured', 'rev-2').run();
   d1.prepare("INSERT INTO integration_connections(tenant_slug,provider,account_id,account_label,auth_kind,config_json,secret_enc,scopes_json,state,revision) VALUES(?,?,?,?,?,?,?,?,?,?)")
     .bind('tenant-b', 'google_sheets', 'grant:def', 'Ops Sheet', 'oauth2_refresh', '{}', 'encrypted-secret-b', '["https://www.googleapis.com/auth/spreadsheets.readonly"]', 'configured', 'rev-b1').run();
-  d1.prepare("INSERT INTO zoho_integrations(tenant_slug,service,region,config_json,secret_enc,revision,enabled) VALUES(?,?,?,?,?,?,1)")
-    .bind('tenant-a', 'crm', 'eu', '{}', 'zoho-cipher', 'r-z1').run();
-
   const envA = {DB: d1, CONTACT_ENC_KEY: 'a'.repeat(64), COMPOSIO_API_KEY: 'test-key'};
   const statusesA = await statusModule.listIntegrationStatuses(envA, 'tenant-a');
   const byIdA = Object.fromEntries(statusesA.map(row => [row.provider, row]));
@@ -80,11 +74,8 @@ test('status discovery is tenant-scoped, truthful, and does not expose credentia
   assert.equal(byIdA.google_drive.account_label, 'Finance Drive');
   assert.equal(byIdA.composio.configured, true);
   assert.equal(byIdA.google_sheets.configured, false);
-  assert.equal(byIdA.zoho_crm.configured, true);
-  assert.equal(byIdA.zoho_desk.configured, false);
   assert.equal(byIdA.github.configured, false);
   assert.equal(JSON.stringify(statusesA).includes('encrypted-secret'), false);
-  assert.equal(JSON.stringify(statusesA).includes('zoho-cipher'), false);
 
   // Composio without the platform secret is not configured/available.
   const statusesNoKey = await statusModule.listIntegrationStatuses({DB: d1, CONTACT_ENC_KEY: 'a'.repeat(64)}, 'tenant-a');
@@ -97,7 +88,6 @@ test('status discovery is tenant-scoped, truthful, and does not expose credentia
   assert.equal(byIdB.google_sheets.account_label, 'Ops Sheet');
   assert.equal(byIdB.google_drive.configured, false);
   assert.equal(byIdB.composio.configured, false);
-  assert.equal(byIdB.zoho_crm.configured, false);
 });
 
 test('status discovery reports existing mail/channel/page providers and survives a missing migration', async () => {
@@ -108,14 +98,13 @@ test('status discovery reports existing mail/channel/page providers and survives
     .bind('tenant-a', '12345', 'Mizan Page', 'cipher').run();
   const env = {
     DB: d1, COMPANY_OPERATIONS: 'enabled', ENVIRONMENT: 'staging',
-    ZOHO_SMTP_USER: 'owner@example.test', ZOHO_SMTP_PASSWORD: 'app-password', ZOHO_MAIL_FROM: 'owner@example.test',
+    MIZAN_SMTP_HOST: 'smtp.example.net', MIZAN_SMTP_USER: 'owner@example.test', MIZAN_SMTP_PASSWORD: 'app-password', MIZAN_MAIL_FROM: 'owner@example.test',
   };
   const byId = Object.fromEntries((await statusModule.listIntegrationStatuses(env, 'tenant-a')).map(row => [row.provider, row]));
   assert.equal(byId.whatsapp.configured, true);
   assert.equal(byId.whatsapp.account_label, 'Sales line');
   assert.equal(byId.facebook.configured, true);
   assert.equal(byId.facebook.account_label, 'Mizan Page');
-  assert.equal(byId.zoho_mail.configured, true);
   assert.equal(statusModule.mailProviderConfigured({}), false);
 
   db.exec('DROP TABLE integration_connections');
@@ -136,11 +125,8 @@ test('capability discovery surfaces configured new integrations without breaking
   assert.equal(byId.google_sheets.status, 'configured');
   assert.equal(byId.google_sheets.integrationConnection.verified, true);
   assert.equal(byId.google_drive.status, 'unavailable');
-  assert.equal(byId.zoho_books.status, 'unavailable');
-  assert.equal(byId.zoho_mail.status, 'unavailable');
   assert.equal(byId.github.status, 'unavailable');
   assert.equal(byId.composio.status, 'unavailable');
-  assert.equal(byId.zoho_crm.status, 'unavailable');
   assert.equal(byId.google_sheets.permission, 'integration');
   assert.ok(rows.some(row => row.id === 'voice_calls'));
 

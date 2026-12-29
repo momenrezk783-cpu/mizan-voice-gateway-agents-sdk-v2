@@ -19,8 +19,7 @@
  *     callers learn `available:false` instead of a false success, and the
  *     authoritative request write (client_queries) is unaffected.
  *   - A mutation returns ok only after its row is re-read from D1.
- *   - Zoho stays a supporting sync: local records are authoritative and fully
- *     functional when Zoho is unavailable/pending.
+ *   - Local records are authoritative and fully functional on their own.
  */
 import { contactLookupKey, readSecureContact } from "./secure-crm";
 import { redactPII } from "./crypto";

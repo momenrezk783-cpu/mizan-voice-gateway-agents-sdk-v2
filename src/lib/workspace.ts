@@ -92,10 +92,6 @@ const BOOKING_BASE = `SELECT b.tenant_slug,b.idempotency_key,b.session_id,b.stat
   WHERE b.tenant_slug = ?`;
 const OWNER_BASE = `SELECT a.tenant_slug,a.id,a.service,a.session_id,a.state,a.external_id,a.expires_at,a.created_at,a.updated_at`;
 const OWNER_FROM = ` FROM owner_business_actions a WHERE a.tenant_slug = ?`;
-const VERIFIED_RECEIPT = `(SELECT z.external_id FROM zoho_exports z
-  WHERE z.tenant_slug = a.tenant_slug AND z.service = a.service AND z.session_id = a.session_id
-  AND z.connection_revision = a.connection_revision AND z.status = 'confirmed'
-  AND z.external_id = a.external_id AND length(trim(z.external_id)) > 0 LIMIT 1) AS verified_receipt`;
 
 async function readMessages(db: D1Database, tenant: string, before: Cursor | null, limit: number) {
   const c = afterClause("m.updated_at", "'message:' || m.id", before);
@@ -145,13 +141,7 @@ async function readOwnerActionsQuery(db: D1Database, tenant: string, before: Cur
   const run = (receipt: string) => db.prepare(`${OWNER_BASE},${receipt}${OWNER_FROM}${filter}${c.sql}
     ORDER BY a.updated_at DESC, 'owner_action:' || a.id DESC LIMIT ?`)
     .bind(tenant, ...args, ...c.args, limit).all<OwnerActionExecutionRow>();
-  try {
-    return (await run(VERIFIED_RECEIPT)).results.map(row => mapOwnerActionExecution(row, now));
-  } catch (error) {
-    // A missing export ledger must not hide the action; it removes the receipt.
-    if (!/no such table/iu.test(String(error))) throw error;
-    return (await run("NULL AS verified_receipt")).results.map(row => mapOwnerActionExecution(row, now));
-  }
+  return (await run("NULL AS verified_receipt")).results.map(row => mapOwnerActionExecution(row, now));
 }
 
 function readSource(db: D1Database, tenant: string, kind: WorkspaceKind, before: Cursor | null, limit: number, now: number) {

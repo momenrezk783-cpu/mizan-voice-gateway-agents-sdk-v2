@@ -851,7 +851,7 @@ export type ContractSource = typeof CONTRACT_SOURCES[number];
 
 const SOURCE_LABELS: Record<ContractSource, string> = {
   paste: "نص ملصوق", upload_pdf: "ملف PDF مرفوع", upload_docx: "ملف DOCX مرفوع",
-  whatsapp: "نص من واتساب", email: "نص من بريد (Zoho Mail)", portal: "البوابة", other: "غير محدد",
+  whatsapp: "نص من واتساب", email: "نص من بريد", portal: "البوابة", other: "غير محدد",
 };
 
 export interface ContractReviewInput {

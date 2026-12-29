@@ -459,7 +459,7 @@ export async function runCloseMonth(
   const ledger = payload.ledger ?? payload.ledgerCsv;
   if (!hasRows(ledger)) {
     return stopAt("month-end-prep",
-      "الدفتر مطلوب: اربط Zoho Books للقراءة أو ارفع تصدير CSV من Zoho Books أو دفترة. من غير دفتر مفيش إقفال.");
+      "الدفتر مطلوب: ارفع تصدير CSV من دفترة أو أي نظام محاسبة. من غير دفتر مفيش إقفال.");
   }
 
   // 1. Close and reconcile. This step owns the numbers.

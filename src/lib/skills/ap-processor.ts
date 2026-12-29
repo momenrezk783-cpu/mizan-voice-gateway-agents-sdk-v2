@@ -4,7 +4,7 @@
 // Destination: src/lib/skills/ap-processor.ts
 //
 // What it does, from the bills the owner actually has (a photo's text, a PDF's
-// text, a WhatsApp message, a CSV export from Zoho Books or Daftra) and
+// text, a WhatsApp message, a CSV export from Daftra or any ledger) and
 // nothing else:
 //   1. parses each bill into vendor, invoice number, dates, net, VAT, total,
 //      the seller/buyer tax registrations and an optional account code;
