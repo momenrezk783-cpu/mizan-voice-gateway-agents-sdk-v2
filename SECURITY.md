@@ -15,6 +15,6 @@ instructions. The connector does not expose credentials, payments, outbound
 messaging or audio generation, and it creates, updates or sends no records.
 
 The public MCP endpoint is authless by design, rate-limited, and only performs
-VAT, payroll, deadline, invoice and installment arithmetic on caller-supplied
+VAT, payroll, deadline arithmetic on caller-supplied
 values. It has no tenant data or D1 access. Results are arithmetic with explicit
 assumptions, not tax, legal or financial advice, filings or payments.
