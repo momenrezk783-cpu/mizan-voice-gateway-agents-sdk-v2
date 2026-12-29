@@ -43,7 +43,8 @@ import {operationsApi,runOperationsCron} from './lib/operations';
 import {zohoApi} from './lib/zoho/api';
 import { isRequestStatus, listTenantRequests, updateTenantRequestStatus } from "./lib/crm";
 import { businessSummary, createOpportunity, getBusinessReceipt, getCustomerProfile, listOpportunities, listTasks, scheduleTask, updateOpportunity, updateTaskStatus } from "./lib/business-core";
-import {MIZAN_PROFILE} from "./lib/mizan-profile";
+import { MIZAN_PROFILE, resolveMizanContact, type MizanContactEnv } from "./lib/mizan-profile";
+import { injectPublicContact } from "./lib/public-pages";
 import {CENTRAL_LEGAL, centralLegalTarget} from "./lib/central-legal";
 import { widgetScript } from "./lib/widget-script";
 import { renderCallLobbyPage } from "./lib/call-lobby-page";
@@ -78,6 +79,8 @@ import { InputError, readJsonBody, validateFields, text, integer, oneOf, domain,
 import { migrateLegacyCrmContacts } from "./lib/secure-crm";
 import { redactedEnvKeys, runtimeDiagnostics } from "./lib/runtime-config";
 import { cleanupMessageRetention } from "./lib/retention";
+import { corsHeaders, securityHeaders } from "./lib/http-security";
+import { PCM_PROCESSOR_WORKLET_JS } from "./lib/pcm-processor";
 
 import {messengerWebhook} from './lib/messenger';
 import {whatsappWebhook} from './lib/whatsapp';
@@ -86,7 +89,7 @@ import {companyApi,runCompany,runQueuedCompanyTask,type FleetBindings} from './l
 
 import { crmOAuth, crmOAuthPath, zohoOAuthCallbackPage, type ZohoOAuthEnv } from "./lib/zoho/oauth";
 
-interface Env extends BrowserNodeEnv, OutboundEnv, AnalyticsEnv, FleetBindings, ZohoMailApiEnv, ZohoOAuthEnv, CommerceEnv, CustomerEnv, IntegrationsApiEnv {
+interface Env extends BrowserNodeEnv, OutboundEnv, AnalyticsEnv, FleetBindings, ZohoMailApiEnv, ZohoOAuthEnv, CommerceEnv, CustomerEnv, IntegrationsApiEnv, MizanContactEnv {
   META_VERIFY_TOKEN?: string;
   META_GRAPH_VERSION?:string;
   COMPANY_OPERATIONS?:string;
@@ -131,24 +134,6 @@ interface Env extends BrowserNodeEnv, OutboundEnv, AnalyticsEnv, FleetBindings, 
 const tenantLearningRoute = new RegExp(`^/api/client/learning${learningReviewKeyPath}$`, 'u');
 const adminLearningRoute = new RegExp(`^/api/admin/tenants/([a-z0-9][a-z0-9-]{1,62})/learning${learningReviewKeyPath}$`, 'u');
 
-const PCM_PROCESSOR_WORKLET_JS = "// PCM Processor — AudioWorkletNode\n// Converts Float32 audio (16,000 Hz mono) to 16-bit signed little-endian PCM (linear16)\n// and batches 1024 samples (2048 bytes / 64ms) per frame to minimize WebSocket event overhead.\n// Keep equal to the inline worklet's CHUNK_SAMPLES on the /c/* page; this file is only the fallback.\n// Loaded via: audioCtx.audioWorklet.addModule('/pcm-processor.js')\n\nconst CHUNK_SAMPLES = 1024;\n\nclass PCMProcessor extends AudioWorkletProcessor {\n  constructor() {\n    super();\n    this._buffer = new Int16Array(CHUNK_SAMPLES);\n    this._offset = 0;\n    this.port.onmessage = (event) => {\n      if (event.data && event.data.type === 'flush') {\n        this._flushPartial();\n      }\n    };\n  }\n\n  _flushPartial() {\n    if (this._offset > 0) {\n      const slice = this._buffer.slice(0, this._offset);\n      this.port.postMessage(slice.buffer, [slice.buffer]);\n      this._offset = 0;\n    }\n  }\n\n  process(inputs) {\n    const input = inputs[0];\n    if (input && input[0]) {\n      const float32 = input[0];\n      for (let i = 0; i < float32.length; i++) {\n        const raw = float32[i];\n        const s = Number.isFinite(raw) ? Math.max(-1, Math.min(1, raw)) : 0;\n        this._buffer[this._offset++] = s < 0 ? s * 0x8000 : s * 0x7FFF;\n        if (this._offset >= CHUNK_SAMPLES) {\n          const out = this._buffer.slice(0, CHUNK_SAMPLES);\n          this.port.postMessage(out.buffer, [out.buffer]);\n          this._offset = 0;\n        }\n      }\n    }\n    return true;\n  }\n}\n\nregisterProcessor('pcm-processor', PCMProcessor);\n";
-
-const securityHeaders = {
-  "X-Content-Type-Options": "nosniff",
-  "Referrer-Policy": "strict-origin-when-cross-origin",
-  "X-Frame-Options": "DENY",
-  "Permissions-Policy": "microphone=(self), camera=()",
-  "Content-Security-Policy": "base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'",
-  // Only honoured over https; it makes browsers refuse a later plain-http hop.
-  "Strict-Transport-Security": "max-age=31536000; includeSubDomains"
-};
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "https://mizanconsult.com",
-  "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization",
-  "Access-Control-Allow-Credentials": "true",
-};
 
 const accountMailer = (env: Env) => env.ENVIRONMENT === 'production' && env.MIZAN_ACCOUNT_MAIL_TRANSPORT === 'zoho_api'
   ? createZohoMailApiMailer(env, fetch, true) : zohoMailer(env);
@@ -278,12 +263,13 @@ export default {
     const embeddedAsset = EMBEDDED_UI_ASSETS[normalizedPath];
     if (embeddedAsset && (request.method === "GET" || request.method === "HEAD")) {
       const glassboxPortal = ["/client","/client.html"].includes(normalizedPath) ? "client" : ["/dashboard","/dashboard.html"].includes(normalizedPath) ? "admin" : null;
-      const body = glassboxPortal ? embeddedAsset.body.replace('</nav>', '<a class="nv" href="/api/' + glassboxPortal + '/glassbox/workspace">سجل عمل ميزان · Glass Box</a></nav>') : embeddedAsset.body;
+      const rawBody = glassboxPortal ? embeddedAsset.body.replace('</nav>', '<a class="nv" href="/api/' + glassboxPortal + '/glassbox/workspace">سجل عمل ميزان · Glass Box</a></nav>') : embeddedAsset.body;
+      const body = ["/", "/index.html", "/about", "/about.html"].includes(normalizedPath) ? injectPublicContact(rawBody, env) : rawBody;
       return new Response(request.method === "HEAD" ? null : body, {
         status: 200,
         headers: {
           "Content-Type": embeddedAsset.contentType,
-          "Cache-Control": ["/client", "/client.html", "/dashboard", "/dashboard.html", "/login", "/login.html", "/search", "/search.html", "/support", "/support.html", "/signup", "/register", "/checkout/return", "/reset-password", "/workspace", "/workspace.html"].includes(normalizedPath) ? "no-store" : "no-cache, must-revalidate",
+          "Cache-Control": ["/client", "/client.html", "/dashboard", "/dashboard.html", "/login", "/login.html", "/search", "/search.html", "/support", "/support.html", "/signup", "/register", "/checkout/return", "/reset-password", "/workspace", "/workspace.html", "/call", "/call.html"].includes(normalizedPath) ? "no-store" : "no-cache, must-revalidate",
           ...securityHeaders
         }
       });
@@ -587,7 +573,7 @@ async function portalLogin(request: Request, env: Env): Promise<Response> {
   }
   // A suspended tenant gets no new session; every later request would reject it anyway.
   if (user.tenant_status === "suspended") {
-    return json({ error: "حساب المنشأة موقوف مؤقتًا", code: "tenant_inactive" }, 403);
+    return json({ error: "مساحة العمل موقوفة مؤقتًا", code: "tenant_inactive" }, 403);
   }
   await env.DB.prepare(`DELETE FROM auth_login_attempts WHERE attempt_key = ?`).bind(rateKeys[0].key).run();
 
@@ -1208,7 +1194,7 @@ async function adminApi(request: Request, env: Env, url: URL): Promise<Response>
   const learning = path.match(adminLearningRoute);
   if (learning) {
     if (!await env.DB.prepare('SELECT 1 FROM tenants WHERE slug=?').bind(learning[1]).first()) {
-      return json({error:'المنشأة غير موجودة'},404);
+      return json({error:'مساحة العمل غير موجودة'},404);
     }
     return learningReviewApi(request,env.DB,learning[1],user,
       learning[2] ? {version:learning[2],fingerprint:learning[3]} : null);
@@ -1724,7 +1710,7 @@ function callLobbyUnavailable(request: Request): Response {
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>رابط المكالمة غير متاح — ميزان</title><link rel="stylesheet" href="/css/site.css"></head>
 <body><main class="legal"><h1>رابط المكالمة غير متاح</h1>
-<p>راجع الرابط أو اطلب رابطًا جديدًا من المنشأة.</p>
+<p>راجع الرابط أو اطلب رابطًا جديدًا من مسؤول مساحة العمل.</p>
 <a class="btn" href="/">الصفحة الرئيسية</a></main></body></html>`;
   return new Response(request.method === "HEAD" ? null : html, {
     status: 404,
@@ -1740,7 +1726,7 @@ async function handlePublicVoicePage(request: Request, env: Env, slug: string, e
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>رابط المكالمة غير متاح — ميزان</title><link rel="stylesheet" href="/css/site.css"></head>
 <body><main class="legal"><h1>رابط المكالمة غير متاح</h1>
-<p>راجع الرابط أو اطلب رابطًا جديدًا من المنشأة.</p>
+<p>راجع الرابط أو اطلب رابطًا جديدًا من مسؤول مساحة العمل.</p>
 <a class="btn" href="/">الصفحة الرئيسية</a></main></body></html>`, {
       status: 404,
       headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", ...securityHeaders }
@@ -1844,7 +1830,7 @@ async function handlePublicVoicePage(request: Request, env: Env, slug: string, e
     </details>
     <button type="button" class="mute-button" id="open-contact" hidden onclick="requestPrivateContact()">إدخال بيانات الطلب كتابة</button>
     <dialog id="private-contact" aria-labelledby="private-contact-title"><h2 id="private-contact-title">بيانات التواصل الآمنة</h2><p class="privacy-notice">الميكروفون متوقف مؤقتًا. ميزان مش هيسمعك وإنت بتملا الاستمارة.</p><form id="private-contact-form"><label>الاسم<input name="name" autocomplete="name" required minlength="2" maxlength="80"></label><label>رقم الموبايل المصري<input name="phone" type="tel" autocomplete="tel" dir="ltr" required maxlength="30"></label><label>البريد الإلكتروني (اختياري)<input name="email" type="email" autocomplete="email" dir="ltr" maxlength="254"></label><label class="privacy-confirm"><input name="confirmed" type="checkbox" required> راجعت البيانات وأؤكد استخدامها لاستكمال طلبي.</label><p>تُحفظ الحقول مشفّرة ولا تُرسل كنص إلى نموذج المحادثة أو مولّد الصوت. <a href="${CENTRAL_LEGAL.privacy}" target="_blank" rel="noopener">التفاصيل</a></p><p id="contact-feedback" role="status" aria-live="polite"></p><div class="privacy-actions"><button type="submit" id="contact-submit">حفظ واستكمال المكالمة</button><button type="button" id="contact-cancel">إلغاء واستكمال الاستفسارات</button></div></form></dialog>
-    ${tenant.slug === "mizan-hq" ? `<section class="privacy-disclosure" aria-label="التواصل مع فريق ميزان"><p>تفضل تتكلم مع شخص من الفريق؟ الاتصال ده منفصل عن مكالمة المساعد.</p><p><a id="human-call-link" href="tel:${escapeHtml(MIZAN_PROFILE.phone)}" onclick="if(calling||connecting)endCall()">اتصل بفريق ميزان</a> · <a href="mailto:${escapeHtml(MIZAN_PROFILE.email)}">ابعت رسالة بالبريد</a></p></section>` : ""}
+    ${tenant.slug === "mizan-hq" ? (() => { const contact = resolveMizanContact(env); const parts = [...(contact.phone ? [`<a id="human-call-link" href="tel:${escapeHtml(contact.phone)}" onclick="if(calling||connecting)endCall()">اتصل بفريق ميزان</a>`] : []), ...(contact.email ? [`<a href="mailto:${escapeHtml(contact.email)}">ابعت رسالة بالبريد</a>`] : [])]; return parts.length ? `<section class="privacy-disclosure" aria-label="التواصل مع فريق ميزان"><p>تفضل تتكلم مع شخص من الفريق؟ الاتصال ده منفصل عن مكالمة المساعد.</p><p>${parts.join(" · ")}</p></section>` : ""; })() : ""}
     <div class="ft">بدعم من <a href="${MIZAN_PROFILE.website}">ميزان هيد كوارتر</a></div>
   </div>
   <script src="/js/onboarding.js"></script>

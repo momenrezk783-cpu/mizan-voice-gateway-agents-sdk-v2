@@ -2,11 +2,10 @@ import { MIZAN_PROFILE as p } from './mizan-profile';
 import { CENTRAL_LEGAL as legal } from './central-legal';
 import { WORKSPACE_KIND_SOURCES, WORKSPACE_STATUSES } from './workspace-contract';
 
-const mail = `mailto:${p.email}?subject=${encodeURIComponent('طلب عرض سعر مجاني لخدمات ميزان')}`;
 const esc = (s: string) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 
 const serviceEn = [
-  'Browser-based voice assistants that answer from the organization knowledge and capture booking and follow-up requests. Telephony and booking confirmation require per-project integration and setup.',
+  'Browser-based voice assistants that answer from your workspace knowledge and capture booking and follow-up requests. Telephony and booking confirmation require per-project integration and setup.',
   'Software and AI engineering, coding agents, MCP, multi-agent systems, APIs and automated testing.',
   'Process automation with n8n, connecting applications, databases and cloud services through APIs and webhooks.',
   'Search, knowledge and document tooling for legal and knowledge-heavy work. Not a law practice or legal advice.',
@@ -14,7 +13,7 @@ const serviceEn = [
 ] as const;
 
 const packageEn = [
-  ['Mizan Voice Start', 'For organizations beginning to receive requests through the browser', ['Browser voice assistant', 'Organization knowledge setup and inquiry answering', 'Customer request intake and a basic follow-up dashboard']],
+  ['Mizan Voice Start', 'For individuals and small teams beginning to receive requests through the browser', ['Browser voice assistant', 'Workspace knowledge setup and inquiry answering', 'Customer request intake and a basic follow-up dashboard']],
   ['Mizan Voice Growth', 'For deeper workflow customization and follow-up', ['Broader conversation-flow customization', 'Booking and follow-up request organization', 'Reporting and integrations per agreement']],
   ['Mizan Voice Private', 'A private deployment prepared to requirements after technical assessment', ['A Mizan interface inside infrastructure you own', 'Permissions and encryption setup', 'Updates and maintenance per agreement; not an instant installation']],
   ['Mizan Coding & AI Engineering', 'Independent technical projects with a defined scope', ['Software, AI agents and MCP development', 'Custom automation and integrations', 'Deliverables, milestones and support defined in the agreement']]
@@ -29,7 +28,7 @@ const kindMeta = [
 ] as const;
 
 const statusAr: Record<string, string> = {
-  queued: 'مسجّل وينتظر منفّذًا أو فريق المنشأة. لم يُنفَّذ شيء خارجي بعد.',
+  queued: 'مسجّل وينتظر منفّذًا أو فريق مساحة العمل. لم يُنفَّذ شيء خارجي بعد.',
   running: 'يمسك به منفّذ ويعمل عليه الآن؛ لا نتيجة نهائية مؤكدة بعد.',
   awaiting_approval: 'مطلوب قرار بشري قبل أن يكتمل التنفيذ. لا يُسلَّم شيء قبل هذا القرار.',
   awaiting_delivery: 'مُعدّ أو معتمد محليًا؛ التسليم الخارجي غير مسجّل كمكتمل.',
@@ -42,7 +41,7 @@ const statusAr: Record<string, string> = {
 };
 
 const statusEn: Record<string, string> = {
-  queued: 'Recorded and waiting for a worker or the tenant team. Nothing external has run.',
+  queued: 'Recorded and waiting for a worker or the workspace team. Nothing external has run.',
   running: 'A worker holds it and is doing the work now.',
   awaiting_approval: 'A human decision is required before it can continue.',
   awaiting_delivery: 'Prepared or approved locally; external delivery is not recorded as complete.',
@@ -108,8 +107,13 @@ export function renderLandingPage(): string {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ميزان — مساحة عمليات تعرف الحقيقة وتثبتها بالإيصال | Mizan Consult</title>
-<meta name="description" content="Mizan Consult: مساحة عمليات موحّدة للمحادثات والمهام والطلبات والحجوزات وإجراءات المالك المعتمدة، مع سجل تنفيذ وإيصالات موثّقة. اطلب عرض سعر مجانًا.">
+<script>
+  if (localStorage.getItem("mizan-workspace-theme") === "dark") {
+    document.documentElement.setAttribute("data-theme", "dark");
+  }
+</script>
+<title>ميزان — مساحة عمل شخصية ومهنية | Mizan Consult</title>
+<meta name="description" content="ميزان: مساحة عمل شخصية ومهنية للأفراد والأنشطة والفرق، تجمع المحادثات والمهام والطلبات والحجوزات في مكان واحد، مع سجل تنفيذ وإيصالات موثّقة. اطلب عرض سعر مجانًا.">
 <link rel="canonical" href="${p.website}/">
 <meta property="og:title" content="ميزان — مساحة عمليات تعرف الحقيقة وتثبتها بالإيصال">
 <meta property="og:description" content="محادثات خاصة، سجل تنفيذ موحّد، إيصالات موثّقة، وأدلة قابلة للفحص — بحدود معلنة.">
@@ -136,7 +140,7 @@ export function renderLandingPage(): string {
         </span>
         <span>
           <span class="brand-name"><span data-en="Mizan">ميزان</span> <span dir="ltr">Consult</span></span>
-          <span class="brand-sub" data-en="Operations workspace">مساحة العمليات</span>
+          <span class="brand-sub" data-en="Mizan workspace">مساحة عمل ميزان</span>
         </span>
       </a>
 
@@ -171,12 +175,12 @@ export function renderLandingPage(): string {
     <div class="hero-wrap" id="top">
       <div class="container hero">
         <div>
-          <span class="eyebrow"><span class="eyebrow-dot"></span><span data-en="Unified operations workspace · Arabic-first">مساحة عمليات موحّدة · عربية أولًا وبالـ RTL</span></span>
+          <span class="eyebrow"><span class="eyebrow-dot"></span><span data-en="Personal &amp; professional workspace · Arabic-first">مساحة عمل شخصية ومهنية · عربية أولًا وبالـ RTL</span></span>
           <h1>
             <span data-en="Know what actually happened.">اعرف ما حدث فعلًا.</span><br>
             <span class="accent" data-en="And know your next move.">واعرف خطوتك القادمة.</span>
           </h1>
-          <p class="hero-sub" data-en="Mizan brings customer messages, delegated tasks, service requests, bookings and owner-approved business writes into one calm workspace — where nothing is called «succeeded» without a verified receipt, and uncertain outcomes are reconciled rather than blindly retried.">ميزان يجمع رسائل العملاء والمهام المفوّضة وطلبات الخدمة والحجوزات وكتابات المالك المعتمدة في مساحة عمل هادئة واحدة — لا تُسمّي أي نتيجة «ناجحة» دون إيصال موثّق، ولا تعيد المحاولة عميانًا عندما تكون النتيجة غير مؤكدة.</p>
+          <p class="hero-sub" data-en="Mizan brings messages, delegated tasks, requests, bookings and owner-approved actions into one calm workspace — where nothing is called «succeeded» without a verified receipt, and uncertain outcomes are reconciled rather than blindly retried.">ميزان يجمع رسائل العملاء والمهام المفوّضة والطلبات والحجوزات وإجراءات المالك المعتمدة في مساحة عمل هادئة واحدة — لا تُسمّي أي نتيجة «ناجحة» دون إيصال موثّق، ولا تعيد المحاولة عميانًا عندما تكون النتيجة غير مؤكدة.</p>
           <div class="hero-ctas">
             <a class="btn btn-primary btn-lg" href="/login">
               <span data-en="Enter the operator workspace">ادخل مساحة العمل اليومية</span>
@@ -192,7 +196,7 @@ export function renderLandingPage(): string {
             <a class="btn" href="/signup" data-subscribe hidden data-en="Subscribe">اشترك</a>
           </div>
           <div class="hero-notes">
-            <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg><span data-en="tenant_scope from signed session only">نطاق المنشأة من الجلسة الموقّعة فقط</span></span>
+            <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg><span data-en="workspace scope from signed session only">نطاق مساحة العمل من الجلسة الموقّعة فقط</span></span>
             <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg><span data-en="No message bodies or contact PII in ledger">لا نصوص رسائل ولا بيانات تواصل في السجل</span></span>
             <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg><span data-en="External writes need explicit approval">أي كتابة خارجية تحتاج موافقة صريحة</span></span>
           </div>
@@ -209,7 +213,7 @@ export function renderLandingPage(): string {
             </div>
             <div class="truth-tabs" role="tablist" aria-label="Sample executions" data-en-aria="Sample executions" id="truthTabs"></div>
             <div class="truth-body" id="truthBody" aria-live="polite"></div>
-            <p class="demo-note" data-en="Sample data for explanation only — not your organization's records.">بيانات تجريبية للتوضيح فقط — ليست سجلات منشأتك.</p>
+            <p class="demo-note" data-en="Sample data for explanation only — not your workspace records.">بيانات تجريبية للتوضيح فقط — ليست سجلات مساحة عملك.</p>
           </div>
         </div>
       </div>
@@ -228,17 +232,17 @@ export function renderLandingPage(): string {
         <div class="sec-head">
           <span class="sec-kicker" data-en="CUSTOMER VOICE ACCESS · /c/:tenant">وصول الزوار إلى ميزان · مكالمات صوتية مباشرة</span>
           <h2 data-en="One tap from your site visitor to Mizan's voice.">بضغطة واحدة من زائر موقعك إلى صوت ميزان.</h2>
-          <p data-en="Visitors don't need accounts or the operator workspace. Each business gets a public call page on /c/:tenant, a floating website call button from /widget/:slug.js, and a QR code with share links. Signed-in staff can fetch the active link from GET /api/client/share-links.">الزائر لا يحتاج حسابًا ولا يدخل مساحة عمل المشغّل الخاصة. لكل منشأة صفحة مكالمة صوتية عامة على /c/:tenant، وزر اتصال عائم عبر /widget/:slug.js، ورمز QR مع روابط مشاركة. الموظف المسجّل الدخول يقدر يجيب الرابط النشط من GET /api/client/share-links.</p>
+          <p data-en="Visitors don't need accounts or the operator workspace. Each workspace gets a public call page on /c/:slug, a floating website call button from /widget/:slug.js, and a QR code with share links. Signed-in staff can fetch the active link from GET /api/client/share-links.">الزائر لا يحتاج حسابًا ولا يدخل مساحة العمل الخاصة. لكل مساحة عمل صفحة مكالمة صوتية عامة على /c/:slug، وزر اتصال عائم عبر /widget/:slug.js، ورمز QR مع روابط مشاركة. الموظف المسجّل الدخول يقدر يجيب الرابط النشط من GET /api/client/share-links.</p>
         </div>
 
         <div class="active-link-bar">
           <div class="alb-left">
-            <span class="src-badge sample" id="landSourceBadge">صفحة المنشأة</span>
+            <span class="src-badge sample" id="landSourceBadge">صفحة مساحة العمل</span>
             <div class="alb-code"><code id="landActiveUrl" dir="ltr">/c/mizan-hq</code></div>
           </div>
           <div class="alb-actions">
             <a class="btn btn-sm" id="landLobbyBtn" href="/call/mizan-hq" data-en="Open visitor call page">افتح صفحة اتصال الزوار</a>
-            <button class="btn btn-sm" id="landFetchLiveBtn" type="button" data-en="Fetch live share links">جلب رابط المنشأة الحقيقي</button>
+            <button class="btn btn-sm" id="landFetchLiveBtn" type="button" data-en="Fetch live share links">جلب رابط مساحة العمل الحقيقي</button>
           </div>
         </div>
 
@@ -264,7 +268,7 @@ export function renderLandingPage(): string {
             </div>
 
             <div class="code-snippet" id="embedSnippet"></div>
-            <div style="font-size:11px;color:var(--muted)"><code id="embedCodeTag" style="font-size:10.5px" dir="ltr">/widget/mizan-hq.js</code> · <span data-en="Generated from your active tenant link">يُبنى من رابط منشأتك النشط</span></div>
+            <div style="font-size:11px;color:var(--muted)"><code id="embedCodeTag" style="font-size:10.5px" dir="ltr">/widget/mizan-hq.js</code> · <span data-en="Generated from your active workspace link">يُبنى من رابط مساحة عملك النشط</span></div>
             <div class="embed-actions">
               <button class="btn btn-sm" id="copyEmbedBtn" type="button" data-en="Copy embed code">نسخ كود التضمين</button>
               <button class="btn btn-sm btn-primary" id="openLiveWidgetBtn" type="button" data-en="Try live widget on this page">جرّب الودجت الحي الآن</button>
@@ -311,13 +315,13 @@ export function renderLandingPage(): string {
         <div class="owner-link-box">
           <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center">
             <div>
-              <strong style="font-size:14px" data-en="Own a business on Mizan? Preview your real link">صاحب منشأة على ميزان؟ جرّب رابطك الحقيقي هنا</strong>
-              <p style="margin:3px 0 0;font-size:12.5px;color:var(--muted)" data-en="Fetch it from your signed-in Portal session, or paste a call link (/c/slug) or tenant slug from Portal → Share links. Previewed only in this browser.">اجلبه من جلسة دخولك في البوابة، أو الصق رابط اتصال (/c/slug) أو معرّف المنشأة من البوابة ← روابط ومشاركة. يُعرض في هذا المتصفح فقط.</p>
+              <strong style="font-size:14px" data-en="Have a workspace on Mizan? Preview your real link">عندك مساحة عمل على ميزان؟ جرّب رابطك الحقيقي هنا</strong>
+              <p style="margin:3px 0 0;font-size:12.5px;color:var(--muted)" data-en="Fetch it from your signed-in Portal session, or paste a call link (/c/slug) or workspace slug from Portal → Share links. Previewed only in this browser.">اجلبه من جلسة دخولك في البوابة، أو الصق رابط اتصال (/c/slug) أو معرّف مساحة العمل من البوابة ← روابط ومشاركة. يُعرض في هذا المتصفح فقط.</p>
             </div>
             <a class="btn btn-sm" href="/client" data-en="Portal → Links & QR">البوابة ← روابط ومشاركة</a>
           </div>
           <div class="owner-link-form">
-            <input id="landUrlInput" type="text" dir="ltr" placeholder="https://www.mizanconsult.com/c/mizan-hq  أو  mizan-hq" aria-label="call_url or tenant slug">
+            <input id="landUrlInput" type="text" dir="ltr" placeholder="https://www.mizanconsult.com/c/mizan-hq  أو  mizan-hq" aria-label="call_url or workspace slug">
             <div class="owner-link-btns">
               <button class="btn btn-primary btn-sm" id="landSaveUrlBtn" type="button" data-en="Apply link to previews">تطبيق الرابط على المعاينات</button>
               <button class="btn btn-sm" id="landResetUrlBtn" type="button" data-en="Reset to default">رجوع للافتراضي</button>
@@ -342,7 +346,7 @@ export function renderLandingPage(): string {
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 10h8M8 13h5"/></svg>
             </div>
             <h3 data-en="Private conversation with Mizan">محادثة خاصة مع ميزان</h3>
-            <p data-en="Persistent owner-private conversations in Egyptian Arabic by default with full English. Live updates tail stored run events over SSE — reconnect resumes from Last-Event-ID without re-executing a single step.">محادثات خاصة بصاحبها داخل المنشأة، بالعربية المصرية افتراضيًا وبدعم كامل للإنجليزية. التحديث الحيّ يقرأ من الأحداث المحفوظة عبر SSE، وإعادة الاتصال تستأنف من آخر تسلسل دون إعادة تنفيذ أي خطوة.</p>
+            <p data-en="Persistent owner-private conversations in Egyptian Arabic by default with full English. Live updates tail stored run events over SSE — reconnect resumes from Last-Event-ID without re-executing a single step.">محادثات خاصة بصاحبها داخل مساحة العمل، بالعربية المصرية افتراضيًا وبدعم كامل للإنجليزية. التحديث الحيّ يقرأ من الأحداث المحفوظة عبر SSE، وإعادة الاتصال تستأنف من آخر تسلسل دون إعادة تنفيذ أي خطوة.</p>
             <ul class="clean-list">
               <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg><span data-en="Idempotent send via client_message_id — retry never duplicates a message">إرسال غير مكرر عبر معرّف العميل — إعادة المحاولة لا تكرر الرسالة</span></li>
               <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg><span data-en="Cooperative cancel keeps partial text with an explicit cancelled state">إيقاف تعاوني يحتفظ بالنص الجزئي مع حالة «ملغى» واضحة</span></li>
@@ -372,7 +376,7 @@ export function renderLandingPage(): string {
             <ul class="clean-list">
               <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg><span data-en="manual_review stops blind retries after external side effects">مراجعة يدوية تمنع إعادة المحاولة عند احتمال حدوث أثر خارجي</span></li>
               <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg><span data-en="Artifact cards and previews render only inside empty-sandbox iframes">بطاقات ومعاينات المخرجات داخل إطارات معزولة بلا صلاحيات نهائيًا</span></li>
-              <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg><span data-en="Scoped memory with owner/tenant/customer/task boundaries">ذاكرة بنطاقات واضحة وحدود خصوصية لا تتجاوز المالك أو المنشأة</span></li>
+              <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg><span data-en="Scoped memory with owner/workspace/customer/task boundaries">ذاكرة بنطاقات واضحة وحدود خصوصية لا تتجاوز المالك أو مساحة العمل</span></li>
             </ul>
           </article>
         </div>
@@ -384,12 +388,12 @@ export function renderLandingPage(): string {
         <div class="sec-head">
           <span class="sec-kicker" data-en="WHO IT IS FOR">لمن صُمّمت مساحة العمل؟</span>
           <h2 data-en="Built for the people accountable for the outcome.">صُمّمت للأشخاص المسؤولين عن النتيجة — لا لمجرد مشاهدة الرسوم.</h2>
-          <p data-en="Roles, membership and tenant status are re-checked in D1 on every request. Missing permission is displayed as a clear gate, never as a fake button.">الأدوار والعضوية وحالة المنشأة تُعاد مراجعتها في قاعدة البيانات مع كل طلب. وغياب الصلاحية يظهر كحدّ واضح مكتوب — لا كزرّ صامت لا يعمل.</p>
+          <p data-en="Roles, membership and workspace status are re-checked in D1 on every request. Missing permission is displayed as a clear gate, never as a fake button.">الأدوار والعضوية وحالة مساحة العمل تُعاد مراجعتها في قاعدة البيانات مع كل طلب. وغياب الصلاحية يظهر كحدّ واضح مكتوب — لا كزرّ صامت لا يعمل.</p>
         </div>
 
         <div class="grid-3">
           <article class="card persona-card">
-            <h3 data-en="Tenant administrators &amp; operations leads">مسؤولو المنشأة وقادة التشغيل</h3>
+            <h3 data-en="Workspace administrators &amp; operations leads">مسؤولو مساحة العمل وقادة التشغيل</h3>
             <p data-en="Start your day from what actually needs a human: drafts awaiting review, blocked tasks, and external attempts with unknown outcomes.">ابدأ يومك مما يحتاج قرارًا بشريًا فعلًا: مسودات بانتظار المراجعة، مهام متوقفة بسبب عائق، ومحاولات خارجية نتيجتها غير معروفة.</p>
             <ul class="clean-list">
               <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg><span data-en="Full mizan.workspace.v1 and Glass Box read access">وصول كامل لعقد التنفيذ وقراءة أدلة الصندوق الزجاجي</span></li>
@@ -403,13 +407,13 @@ export function renderLandingPage(): string {
             <p data-en="Explicit approval before any external business write to CRM or Desk. Provider receipts prove the provider record — never customer response.">الموافقة الصريحة شرط أساسي قبل أي كتابة خارجية في نظام إدارة العملاء أو الدعم. إيصال المزوّد يثبت سجل المزوّد — وليس استجابة العميل.</p>
             <ul class="clean-list">
               <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg><span data-en="Approval expiry is explicit; expired approvals never execute">انتهاء صلاحية الموافقة واضح؛ والموافقة المنتهية لا تُنفَّذ</span></li>
-              <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg><span data-en="Private owner memory never leaks into tenant prompts">ذاكرة المالك الخاصة لا تدخل في سياق المستأجر أبدًا</span></li>
+              <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg><span data-en="Private owner memory never leaks into workspace prompts">ذاكرة المالك الخاصة لا تدخل في سياق مساحة العمل أبدًا</span></li>
             </ul>
             <span class="persona-role">owner_business_actions · owner memory</span>
           </article>
 
           <article class="card persona-card" style="border-block-start-color: var(--violet)">
-            <h3 data-en="Reception &amp; tenant team members">فريق الاستقبال وأعضاء المنشأة</h3>
+            <h3 data-en="Reception &amp; workspace team members">فريق الاستقبال وأعضاء مساحة العمل</h3>
             <p data-en="Each member's workspace conversations are private to them. Teams follow up local requests with truthful states and know when an answer is local-only.">محادثات كل عضو في مساحة العمل خاصة به وحده. يتابع الفريق طلبات العملاء المحلية بحالات صادقة، ويعرف متى تكون الإجابة مسجلة محليًا دون دليل تسليم خارجي.</p>
             <ul class="clean-list">
               <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg><span data-en="Conversation and run APIs strictly scoped to conversation owner">واجهات المحادثات والتشغيل مقصورة تمامًا على صاحبها</span></li>
@@ -505,7 +509,7 @@ export function renderLandingPage(): string {
           <div>
             <span class="sec-kicker" data-en="MIZAN ARCHITECTURE">معمارية ميزان</span>
             <h2 id="architecture-title" data-en="Intelligence understands. Tools execute. Outcomes you can review.">ذكاء يفهم. أدوات تنفّذ. نتائج تقدر تراجعها.</h2>
-            <p data-en="Mizan combines customer communication, knowledge and business tools in one architecture, with tenant data separation and documented execution.">ميزان يجمع التواصل مع العملاء والمعرفة وأدوات الأعمال في معمارية واحدة، مع فصل بيانات المنشآت وتوثيق ما تم تنفيذه.</p>
+            <p data-en="Mizan combines customer communication, knowledge and business tools in one architecture, with workspace data separation and documented execution.">ميزان يجمع التواصل مع العملاء والمعرفة وأدوات العمل في معمارية واحدة، مع فصل بيانات مساحات العمل وتوثيق ما تم تنفيذه.</p>
           </div>
           <div class="arch-brand">
             <img src="/brand/mizan-mark.webp" alt="" width="52" height="42">
@@ -516,14 +520,14 @@ export function renderLandingPage(): string {
           <div class="arch-inputs" aria-label="قنوات التواصل" data-en-aria="Communication channels">
             <span data-en="Voice calls">المكالمات الصوتية</span>
             <span data-en="Connected messaging channels">قنوات الرسائل المتصلة</span>
-            <span data-en="Business owner">صاحب المنشأة</span>
+            <span data-en="Workspace owner">صاحب مساحة العمل</span>
           </div>
           <div class="arch-connector" aria-hidden="true"></div>
           <article class="arch-core">
             <div class="arch-core-heading">
               <span class="arch-kicker">CORE INTELLIGENCE</span>
               <h3 dir="ltr">Mizan Core</h3>
-              <p data-en="The intelligent core of the business agent">النواة الذكية لوكيل الأعمال</p>
+              <p data-en="The intelligent core of your Mizan assistant">النواة الذكية لمساعد ميزان</p>
             </div>
             <div class="arch-capabilities">
               <span data-en="Knowledge &amp; memory">المعرفة والذاكرة</span>
@@ -544,7 +548,7 @@ export function renderLandingPage(): string {
               <span class="arch-kicker">INFRASTRUCTURE</span>
               <h3 data-en="Operations and monitoring infrastructure">بنية تشغيل ومراقبة</h3>
               <p dir="ltr">Cloudflare Workers · Durable Objects · D1 · Langfuse</p>
-              <small data-en="Sessions, knowledge, operation logs and tenant-level isolation.">جلسات ومعرفة وسجلات تشغيل وعزل على مستوى المنشأة.</small>
+              <small data-en="Sessions, knowledge, operation logs and workspace-level isolation.">جلسات ومعرفة وسجلات تشغيل وعزل على مستوى مساحة العمل.</small>
             </article>
           </div>
           <div class="arch-connector" aria-hidden="true"></div>
@@ -569,10 +573,10 @@ export function renderLandingPage(): string {
             <a href="https://ai.mizanconsult.com" class="arch-link">استكشف API Gate <span aria-hidden="true">↗</span></a>
           </div>
         </div>
-        <p class="arch-note" data-en="Simplified architecture diagram. External integrations and confirmed outcomes depend on tenant setup and service availability.">مخطط مبسّط للمعمارية. التكاملات الخارجية والنتائج المؤكدة تعتمد على إعداد المنشأة وتوافر الخدمة. <span dir="ltr">Intelligence. Connectivity. Accountability.</span></p>
+        <p class="arch-note" data-en="Simplified architecture diagram. External integrations and confirmed outcomes depend on workspace setup and service availability.">مخطط مبسّط للمعمارية. التكاملات الخارجية والنتائج المؤكدة تعتمد على إعداد مساحة العمل وتوافر الخدمة. <span dir="ltr">Intelligence. Connectivity. Accountability.</span></p>
         <div class="hero-ctas">
           <a class="btn" href="/c/mizan-hq" data-en="Try Mizan">جرّب ميزان</a>
-          <a class="btn outline" href="#contact" data-en="Discuss your organization's needs">ناقش احتياجات منشأتك</a>
+          <a class="btn outline" href="#contact" data-en="Discuss your needs">ناقش احتياجاتك</a>
         </div>
       </div>
     </section>
@@ -582,13 +586,13 @@ export function renderLandingPage(): string {
         <div class="sec-head">
           <span class="sec-kicker">MIZAN WORKSPACE</span>
           <h2 data-en="Daily tools for your team — not just a phone call.">أدوات يومية لفريقك، مش مجرد مكالمة.</h2>
-          <p data-en="Available features depend on your plan and the services connected to your organization.">تتحدد الوظائف المتاحة حسب الباقة وإعداد الخدمات المرتبطة بالمنشأة.</p>
+          <p data-en="Available features depend on your plan and the services connected to your workspace.">تتحدد الوظائف المتاحة حسب الباقة وإعداد الخدمات المرتبطة بمساحة العمل.</p>
         </div>
         <div class="grid-3 grid-4">
           <article class="card">
             <span class="feature-index">01 / VOICE</span>
             <h3 data-en="An assistant that speaks Egyptian Arabic">مساعد يتكلم بالمصري</h3>
-            <p data-en="Receive inquiries through a call link and answer from your organization's knowledge.">استقبال الاستفسارات عبر رابط المكالمة، والرد من معرفة منشأتك.</p>
+            <p data-en="Receive inquiries through a call link and answer from your workspace knowledge.">استقبال الاستفسارات عبر رابط المكالمة، والرد من معرفة مساحة عملك.</p>
           </article>
           <article class="card">
             <span class="feature-index">02 / INBOX</span>
@@ -608,7 +612,7 @@ export function renderLandingPage(): string {
         </div>
         <div class="section-actions">
           <a class="btn" href="/login" data-en="Open workspace">افتح مساحة العمل</a>
-          <a class="btn outline" href="#contact" data-en="Discuss your organization's needs">ناقش احتياجات منشأتك</a>
+          <a class="btn outline" href="#contact" data-en="Discuss your needs">ناقش احتياجاتك</a>
         </div>
       </div>
     </section>
@@ -641,7 +645,7 @@ export function renderLandingPage(): string {
         <div class="sec-head">
           <span class="sec-kicker" data-en="PACKAGES">الباقات</span>
           <h2 data-en="Choose a starting point, and we will shape the details with you">اختر نقطة البداية، ونبني التفاصيل معك</h2>
-          <p data-en="Pricing depends on your organization's needs — contact us for a free quote.">السعر حسب احتياجات منشأتك — تواصل لطلب عرض سعر مجانًا.</p>
+          <p data-en="Pricing depends on your needs — contact us for a free quote.">السعر حسب احتياجاتك — تواصل لطلب عرض سعر مجانًا.</p>
         </div>
         <div class="grid-3">${packagesHtml}</div>
         <p class="muted package-note" data-en="Usage limits, concurrency, support, delivery time and third-party fees are defined in the quote. A booking request is not a confirmed booking. No paid work begins before an explicit agreement.">حدود الاستخدام والتزامن والدعم ومدة التنفيذ ورسوم مزودي الخدمة تُحدد في عرض السعر. تسجيل طلب حجز ليس تأكيد حجز. لا تبدأ أعمال مدفوعة قبل اتفاق صريح.</p>
@@ -654,7 +658,7 @@ export function renderLandingPage(): string {
           <span class="sec-kicker" data-en="PRIVACY">الخصوصية</span>
           <h2 data-en="Privacy is part of how the service is designed">الخصوصية جزء من تصميم الخدمة</h2>
           <p data-en="We define protection and permission controls according to each project, and explain data processing and service providers.">نحدد ضوابط الحماية والصلاحيات حسب طبيعة المشروع، ونوضح معالجة البيانات ومزودي الخدمة.</p>
-          <p data-en="We encrypt sensitive fields and enforce access controls, and a private deployment inside infrastructure you own is available. These controls alone do not establish every legal compliance requirement.">نستخدم تشفيرًا للحقول الحساسة وضوابط وصول، ويتوفر خيار تجهيز نشر خاص داخل بنية تملكها المنشأة. لا تعني هذه الضوابط وحدها استكمال كل متطلبات الامتثال القانوني.</p>
+          <p data-en="We encrypt sensitive fields and enforce access controls, and a private deployment inside infrastructure you own is available. These controls alone do not establish every legal compliance requirement.">نستخدم تشفيرًا للحقول الحساسة وضوابط وصول، ويتوفر خيار تجهيز نشر خاص داخل بنية تملكها أنت. لا تعني هذه الضوابط وحدها استكمال كل متطلبات الامتثال القانوني.</p>
           <a href="${legal.privacy}" target="_blank" rel="noopener noreferrer" data-en="Read the privacy policy ←">اقرأ سياسة الخصوصية ←</a>
         </div>
         <div class="card">
@@ -681,7 +685,7 @@ export function renderLandingPage(): string {
             <label><span data-en="Contact name">اسم التواصل</span><input name="name" autocomplete="name" required maxlength="80"></label>
             <label><span data-en="Email">البريد الإلكتروني</span><input name="email" type="email" dir="ltr" autocomplete="email" required maxlength="254"></label>
             <label><span data-en="Business phone (optional)">هاتف الأعمال (اختياري)</span><input name="phone" type="tel" dir="ltr" autocomplete="tel" maxlength="30"></label>
-            <label><span data-en="Organization name (optional)">اسم المنشأة (اختياري)</span><input name="organization" autocomplete="organization" maxlength="120"></label>
+            <label><span data-en="Activity or workspace name (optional)">اسم النشاط أو مساحة العمل (اختياري)</span><input name="organization" autocomplete="off" maxlength="120"></label>
             <label><span data-en="Service needed">الخدمة المطلوبة</span><select name="service" required>
               <option value="" data-en="Choose a service">اختر الخدمة</option>
               <option value="voice-start" data-en="Mizan Voice Start">Mizan Voice بداية</option>
@@ -703,9 +707,7 @@ export function renderLandingPage(): string {
           <aside class="contact-aside">
             <h3 data-en="Let's talk about your project">نتكلم عن مشروعك</h3>
             <p data-en="Requesting a quote is free. We will review your needs and contact you as soon as possible, with no obligation to contract by submitting the request.">${esc(p.quotePromise)}</p>
-            <p><a class="btn outline" href="${mail}" data-en="Email us">راسلنا بالبريد</a></p>
-            <p><a href="mailto:${p.email}" dir="ltr">${p.email}</a></p>
-            <p><a dir="ltr" href="tel:${p.phone}">${p.phoneDisplay}</a></p>
+            <!--mizan:contact-aside--><p class="muted" data-en="Use the quote form alongside to reach our team.">استخدم نموذج طلب عرض السعر للتواصل معنا.</p><!--/mizan:contact-aside-->
             <p data-en="Address: Alexandria, Egypt">العنوان: ${esc(p.city)}، ${esc(p.country)}</p>
             <p class="muted" data-en="Sending a request does not require an account and creates no obligation to contract or pay.">لا يتطلب إرسال الطلب إنشاء حساب، ولا يترتب عليه التزام بالتعاقد أو دفع رسوم.</p>
           </aside>
@@ -744,7 +746,7 @@ export function renderLandingPage(): string {
         <div class="footer-links">${footerLinks}</div>
       </div>
       <div class="footer-contact">
-        <p><a href="mailto:${p.email}" dir="ltr">${p.email}</a> · <a dir="ltr" href="tel:${p.phone}">${p.phoneDisplay}</a></p>
+        <!--mizan:contact-footer--><p><a href="#contact" data-en="Contact form">نموذج التواصل</a></p><!--/mizan:contact-footer-->
         <p data-en="Address: Alexandria, Egypt">العنوان: ${esc(p.city)}، ${esc(p.country)}</p>
       </div>
     </div>

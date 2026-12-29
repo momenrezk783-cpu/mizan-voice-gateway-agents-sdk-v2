@@ -65,7 +65,7 @@ import {
 import { MAX_CALL_SECONDS, releaseVoiceCall } from "./lib/voice-access";
 import { recordHandoffEvent, type HandoffStage } from "./lib/telephony/handoff";
 import { enqueueCallJob } from "./lib/background-outbox";
-import {MIZAN_PROFILE,MIZAN_HQ_FACTS} from "./lib/mizan-profile";
+import { MIZAN_PROFILE, buildMizanHqFacts, resolveMizanContact, type MizanContactEnv } from "./lib/mizan-profile";
 import {validatePrivateContact,saveCallContact,maskContactText,type PrivateContact} from "./lib/private-contact";
 import { redactPII } from "./lib/crypto";
 import { Observability, countPiiRedactions, type PiiRedactionInput } from "./lib/observability";
@@ -77,7 +77,7 @@ import {
 } from "./lib/deepgram-stt";
 import { FinalTranscriptQueue } from "./lib/final-transcript-queue";
 
-export interface Env extends TracingEnv {
+export interface Env extends TracingEnv, MizanContactEnv {
   INTEGRATION_ALLOWED_HOSTS?:string;
   ASSETS?: Fetcher;
   DB: D1Database;
@@ -357,7 +357,7 @@ export class MizanVoiceAgent extends Agent<Env> {
 
     const knowledge = await getTenantKnowledge(this.tenantSlug, this.env);
     this.businessHours = knowledge.schedules ?? knowledge.hours ?? null;
-    this.knowledgeContext = this.tenantSlug === "mizan-hq" ? MIZAN_HQ_FACTS : Object.entries(knowledge)
+    this.knowledgeContext = this.tenantSlug === "mizan-hq" ? buildMizanHqFacts(this.env) : Object.entries(knowledge)
       .map(([category, value]) => "[" + category + "]: " + value)
       .join("\n");
     if(this.tenantSlug === "mizan-hq") this.businessHours=null;
@@ -631,7 +631,10 @@ export class MizanVoiceAgent extends Agent<Env> {
 
   private protect(text:string):string {
     // These are approved public business contacts, not caller-provided secrets.
-    const publicContacts=this.tenantSlug === "mizan-hq" ? [MIZAN_PROFILE.email,MIZAN_PROFILE.phone,MIZAN_PROFILE.phoneDisplay] : [];
+    const contact = resolveMizanContact(this.env);
+    const publicContacts = this.tenantSlug === "mizan-hq"
+      ? [contact.email, contact.phone, contact.phoneDisplay].filter(Boolean)
+      : [];
     let safe=text;
     publicContacts.forEach((value,index)=>{safe=safe.split(value).join(`PUBLICCONTACTTOKEN${index}END`)});
     safe=maskContactText(safe,this.privateContact ?? {},this.spokenNames);
@@ -1755,7 +1758,7 @@ export class MizanVoiceAgent extends Agent<Env> {
 
   private buildSystemPrompt(language: "ar" | "en") {
     const toolDeps = this.createToolDeps();
-    const safeContext={...toolDeps.ctx,business:{...toolDeps.ctx.business,knowledge:this.tenantSlug === "mizan-hq" ? MIZAN_HQ_FACTS : this.protect(toolDeps.ctx.business.knowledge ?? ""),hours:this.protect(toolDeps.ctx.business.hours ?? "")},callerPhone:null,caller:{firstName:null,title:null,gender:"unknown" as const,lastSummary:null,lastCallAt:null,email:null}};
+    const safeContext={...toolDeps.ctx,business:{...toolDeps.ctx.business,knowledge:this.tenantSlug === "mizan-hq" ? buildMizanHqFacts(this.env) : this.protect(toolDeps.ctx.business.knowledge ?? ""),hours:this.protect(toolDeps.ctx.business.hours ?? "")},callerPhone:null,caller:{firstName:null,title:null,gender:"unknown" as const,lastSummary:null,lastCallAt:null,email:null}};
     const active = this.intents.find(intent => intent.id === this.cmSession.intent);
     const known = Object.fromEntries(Object.entries(this.cmSession.slots).map(([key,slot]) => [key,{value:["name","phone","email"].includes(key) ? "[provided privately]" : this.protect(slot.value),confirmed:slot.confirmed}]));
     const actionContext = JSON.stringify({intent:this.cmSession.intent,known,
