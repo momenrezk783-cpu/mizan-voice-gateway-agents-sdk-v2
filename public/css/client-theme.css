@@ -1,0 +1,367 @@
+/* ============================================================================
+   Mizan Client Portal — "Moss & Paper" theme (client.html ONLY)
+   Scoped to body[data-tour-context="client"] so the shared dashboard.css /
+   workspace.css stay untouched for admin and other surfaces.
+   Warm paper neutrals, deep moss accent, Alexandria type, hairline borders,
+   no gradients, no glass. Dark mode mirrors the same system.
+   ============================================================================ */
+@import url('https://fonts.googleapis.com/css2?family=Alexandria:wght@300;400;500;600;700&family=Azeret+Mono:wght@400;500;600&display=swap');
+
+body[data-tour-context="client"] {
+  /* Workspace token layer remapped to Moss & Paper (light). */
+  --ws-bg: #f4f1ea;
+  --ws-bg-soft: #edeae1;
+  --ws-panel: #ffffff;
+  --ws-panel-2: #faf8f3;
+  --ws-panel-3: #f3efe6;
+  --ws-ink: #211d15;
+  --ws-ink-2: #46402f;
+  --ws-muted: #6e6657;
+  --ws-faint: #948c7b;
+  --ws-line: #e4ded0;
+  --ws-line-strong: #d4ccb9;
+  --ws-brand: #211d15;
+  --ws-brand-strong: #0e0c08;
+  --ws-brand-soft: #edeae1;
+  --ws-brand-ink: #f4f1ea;
+  --ws-accent: #3d5a45;
+  --ws-accent-strong: #2c4333;
+  --ws-accent-ink: #ffffff;
+  --ws-accent-soft: #edf2ec;
+  --ws-accent-soft-ink: #2c4333;
+  --ws-gold: #a96e22;
+  --ws-gold-soft: #f8efe0;
+  --ws-ok: #2f5a3e;
+  --ws-ok-soft: #e6efe7;
+  --ws-warn: #a96e22;
+  --ws-warn-soft: #f8efe0;
+  --ws-danger: #a33f2b;
+  --ws-danger-soft: #f7e9e4;
+  --ws-info: #3a5a72;
+  --ws-info-soft: #e9eff4;
+  --ws-neutral: #5d5a52;
+  --ws-neutral-soft: #efece4;
+  --ws-focus: 0 0 0 3px rgba(61, 90, 69, .32);
+  --ws-sidebar: #ffffff;
+  --ws-sidebar-ink: #211d15;
+  --ws-sidebar-muted: #6e6657;
+  --ws-sidebar-active: #edf2ec;
+  --ws-sidebar-active-ink: #2c4333;
+  --ws-shadow-1: 0 1px 2px rgba(33, 29, 21, .05);
+  --ws-shadow-2: 0 1px 3px rgba(33, 29, 21, .05);
+  --ws-shadow-3: 0 2px 8px rgba(33, 29, 21, .07);
+
+  /* Legacy dashboard tokens follow the same system. */
+  --bg: var(--ws-bg);
+  --surface: var(--ws-panel);
+  --surface-subtle: var(--ws-panel-2);
+  --text: var(--ws-ink);
+  --text-sec: var(--ws-ink-2);
+  --text-muted: var(--ws-muted);
+  --border: var(--ws-line);
+  --border-strong: var(--ws-line-strong);
+  --primary: var(--ws-ink);
+  --primary-hover: var(--ws-brand-strong);
+  --primary-deep: var(--ws-brand-strong);
+  --navy: var(--ws-brand);
+  --secondary: var(--ws-accent);
+  --secondary-light: var(--ws-accent-strong);
+  --secondary-tint: var(--ws-accent-soft);
+  --secondary-border: var(--ws-line-strong);
+  --accent: var(--ws-accent);
+  --accent-hover: var(--ws-accent-strong);
+  --accent-tint: var(--ws-accent-soft);
+  --green: var(--ws-ok);
+  --green-bg: var(--ws-ok-soft);
+  --yellow: var(--ws-warn);
+  --yellow-bg: var(--ws-warn-soft);
+  --red: var(--ws-danger);
+  --red-bg: var(--ws-danger-soft);
+  --ai-canvas: var(--ws-bg);
+  --ai-border: var(--ws-line);
+  --ai-ink: var(--ws-ink);
+  --ai-ice: var(--ws-accent-soft);
+  --ai-teal: var(--ws-accent);
+  --ai-aqua: var(--ws-accent);
+  --ai-success-text: var(--ws-ok);
+  --ai-alert-text: var(--ws-danger);
+  --ai-navy: var(--ws-ink);
+  --ai-slate: var(--ws-ink-2);
+  --ai-abyss: var(--ws-brand-strong);
+  --font: var(--ws-font);
+  --mono: 'Azeret Mono', ui-monospace, monospace;
+  color-scheme: light;
+}
+
+body[data-tour-context="client"][data-workspace-theme="dark"] {
+  --ws-bg: #16140f;
+  --ws-bg-soft: #1c1913;
+  --ws-panel: #201d17;
+  --ws-panel-2: #262219;
+  --ws-panel-3: #2b271e;
+  --ws-ink: #ece7db;
+  --ws-ink-2: #c4bca9;
+  --ws-muted: #948c7b;
+  --ws-faint: #6e6657;
+  --ws-line: #353026;
+  --ws-line-strong: #474033;
+  --ws-brand: #ece7db;
+  --ws-brand-strong: #ffffff;
+  --ws-brand-soft: #262219;
+  --ws-brand-ink: #16140f;
+  --ws-accent: #9cc0a2;
+  --ws-accent-strong: #b7d4bc;
+  --ws-accent-ink: #16140f;
+  --ws-accent-soft: #25302a;
+  --ws-accent-soft-ink: #b7d4bc;
+  --ws-gold: #d19a55;
+  --ws-gold-soft: #332a1b;
+  --ws-ok: #9cc0a2;
+  --ws-ok-soft: #25302a;
+  --ws-warn: #d19a55;
+  --ws-warn-soft: #332a1b;
+  --ws-danger: #d27463;
+  --ws-danger-soft: #37231d;
+  --ws-info: #8fb3c9;
+  --ws-info-soft: #1d2a33;
+  --ws-neutral: #c4bca9;
+  --ws-neutral-soft: #262219;
+  --ws-focus: 0 0 0 3px rgba(156, 192, 162, .36);
+  --ws-sidebar: #1b1813;
+  --ws-sidebar-ink: #ece7db;
+  --ws-sidebar-muted: #948c7b;
+  --ws-sidebar-active: #25302a;
+  --ws-sidebar-active-ink: #b7d4bc;
+  color-scheme: dark;
+}
+
+/* ---- Signature Moss & Paper traits (client surface only) ------------------ */
+
+/* Paper canvas + hairline cards instead of floating soft shadows. */
+body[data-tour-context="client"] { background: var(--ws-bg); }
+body[data-tour-context="client"] .card {
+  border: 1px solid var(--ws-line);
+  box-shadow: none;
+}
+body[data-tour-context="client"] .card:hover { border-color: var(--ws-line-strong); }
+
+/* Sidebar: flat paper panel, moss marker for the active item. */
+body[data-tour-context="client"] .sb {
+  background: var(--ws-sidebar);
+  border-inline-start: 1px solid var(--ws-line);
+  box-shadow: none;
+}
+body[data-tour-context="client"] .sb .lg { border-bottom-color: var(--ws-line); }
+body[data-tour-context="client"] .sb .lt span {
+  font-family: 'Azeret Mono', ui-monospace, monospace;
+  letter-spacing: 0.14em;
+}
+body[data-tour-context="client"] .lm {
+  background: var(--ws-accent);
+  border-radius: 10px;
+  box-shadow: none;
+  color: #fff;
+}
+body[data-tour-context="client"][data-workspace-theme="dark"] .lm { color: #16140f; }
+body[data-tour-context="client"] .nv { border-radius: 8px; min-height: 40px; }
+body[data-tour-context="client"] .nv.on {
+  background: var(--ws-sidebar-active);
+  color: var(--ws-sidebar-active-ink);
+  box-shadow: none;
+}
+body[data-tour-context="client"] .nv.on::before { background: var(--ws-accent); }
+body[data-tour-context="client"] .nv svg { color: var(--ws-muted); }
+body[data-tour-context="client"] .nv.on svg { color: var(--ws-sidebar-active-ink); }
+
+/* Header: one hairline, no elevation. */
+body[data-tour-context="client"] .tb {
+  background: var(--ws-panel);
+  border-bottom: 1px solid var(--ws-line);
+  box-shadow: none;
+  height: 64px;
+}
+
+/* Buttons: ink primary / hairline outline, moss hover. */
+body[data-tour-context="client"] .btn,
+body[data-tour-context="client"] .cta {
+  border-radius: 8px;
+  background: var(--ws-brand);
+  border-color: var(--ws-brand);
+  color: var(--ws-brand-ink);
+  box-shadow: none;
+}
+body[data-tour-context="client"][data-workspace-theme="dark"] .btn,
+body[data-tour-context="client"][data-workspace-theme="dark"] .cta { color: #16140f; }
+body[data-tour-context="client"] .btn:hover,
+body[data-tour-context="client"] .cta:hover {
+  background: var(--ws-accent);
+  border-color: var(--ws-accent);
+  color: #fff;
+  transform: none;
+}
+body[data-tour-context="client"][data-workspace-theme="dark"] .btn:hover,
+body[data-tour-context="client"][data-workspace-theme="dark"] .cta:hover { color: #16140f; }
+body[data-tour-context="client"] .btn.o {
+  background: var(--ws-panel);
+  border-color: var(--ws-line-strong);
+  color: var(--ws-ink);
+  box-shadow: none;
+}
+body[data-tour-context="client"] .btn.o:hover {
+  background: var(--ws-accent-soft);
+  border-color: var(--ws-accent);
+  color: var(--ws-accent-soft-ink);
+}
+
+/* KPI numerals: mono, tabular — a monitor surface reads numbers, not badges. */
+body[data-tour-context="client"] .kv,
+body[data-tour-context="client"] .num,
+body[data-tour-context="client"] .ltr,
+body[data-tour-context="client"] .fr b,
+body[data-tour-context="client"] .ms div b,
+body[data-tour-context="client"] .bv {
+  font-family: 'Azeret Mono', ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+body[data-tour-context="client"] .ki {
+  background: var(--ws-accent-soft);
+  color: var(--ws-accent-soft-ink);
+  border: 1px solid var(--ws-line);
+  border-radius: 8px;
+}
+
+/* Bars & progress: solid moss, no gradient. */
+body[data-tour-context="client"] .bar { background: var(--ws-accent); border-radius: 6px 6px 0 0; }
+body[data-tour-context="client"] .bar.hi { background: var(--ws-accent-strong); }
+body[data-tour-context="client"] .fl { background: var(--ws-accent); }
+body[data-tour-context="client"] .tr { background: var(--ws-panel-2); border: 1px solid var(--ws-line); }
+
+/* Badges: tinted pills keyed to the semantic roles. */
+body[data-tour-context="client"] .ok { background: var(--ws-ok-soft); color: var(--ws-ok); }
+body[data-tour-context="client"] .mi { background: var(--ws-danger-soft); color: var(--ws-danger); }
+body[data-tour-context="client"] .wip { background: var(--ws-warn-soft); color: var(--ws-warn); }
+body[data-tour-context="client"] .bl { background: var(--ws-accent-soft); color: var(--ws-accent-soft-ink); }
+
+/* Tables: hairline rows, warm hover. */
+body[data-tour-context="client"] th {
+  background: var(--ws-panel-2);
+  color: var(--ws-muted);
+  border-color: var(--ws-line);
+  font-weight: 600;
+}
+body[data-tour-context="client"] tbody tr:hover td { background: var(--ws-panel-2); }
+body[data-tour-context="client"] tr.sel td { background: var(--ws-accent-soft); }
+
+/* Chips: solid moss when active. */
+body[data-tour-context="client"] .chip.on {
+  background: var(--ws-accent);
+  border-color: var(--ws-accent);
+  color: #fff;
+  box-shadow: none;
+}
+body[data-tour-context="client"][data-workspace-theme="dark"] .chip.on { color: #16140f; }
+
+/* Inputs: quiet fill, moss focus ring. */
+body[data-tour-context="client"] input[type=text],
+body[data-tour-context="client"] input[type=search],
+body[data-tour-context="client"] input[type=email],
+body[data-tour-context="client"] input[type=number],
+body[data-tour-context="client"] select,
+body[data-tour-context="client"] textarea {
+  background: var(--ws-panel);
+  border-color: var(--ws-line-strong);
+  border-radius: 8px;
+}
+body[data-tour-context="client"] input:focus,
+body[data-tour-context="client"] select:focus,
+body[data-tour-context="client"] textarea:focus {
+  border-color: var(--ws-accent);
+  box-shadow: var(--ws-focus);
+}
+
+/* Toast: ink block, no accent rail. */
+body[data-tour-context="client"] .toast-banner {
+  background: var(--ws-brand);
+  color: var(--ws-brand-ink);
+  border-radius: 12px;
+  border: 0;
+  box-shadow: var(--ws-shadow-3);
+}
+body[data-tour-context="client"][data-workspace-theme="dark"] .toast-banner { color: #16140f; }
+
+/* Waveform: moss on moss tint. */
+body[data-tour-context="client"] .wave { background: var(--ws-accent-soft); border: 1px solid var(--ws-line); }
+body[data-tour-context="client"] .wave i { background: var(--ws-accent); }
+
+/* ============================================================================
+   Data Plane — بنية التشغيل (Monitor surface: architecture, glanceable)
+   ============================================================================ */
+body[data-tour-context="client"] .dp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 14px;
+}
+
+body[data-tour-context="client"] .dp-item {
+  border: 1px solid var(--ws-line);
+  border-radius: 12px;
+  background: var(--ws-panel);
+  padding: 15px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+body[data-tour-context="client"] .dp-code {
+  font: 600 11px 'Azeret Mono', ui-monospace, monospace;
+  color: var(--ws-accent-soft-ink);
+  background: var(--ws-accent-soft);
+  border: 1px solid var(--ws-line);
+  border-radius: 6px;
+  padding: 2px 8px;
+  align-self: flex-start;
+  direction: ltr;
+}
+
+body[data-tour-context="client"] .dp-item b { font-size: 14px; color: var(--ws-ink); font-weight: 600; }
+body[data-tour-context="client"] .dp-item p { margin: 0; font-size: 12.5px; color: var(--ws-muted); line-height: 1.7; }
+
+body[data-tour-context="client"] .dp-flow { display: grid; }
+
+body[data-tour-context="client"] .dp-rule {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--ws-line);
+  font-size: 13.5px;
+  color: var(--ws-ink-2);
+}
+body[data-tour-context="client"] .dp-rule:last-child { border-bottom: 0; }
+body[data-tour-context="client"] .dp-rule::before { content: "→"; color: var(--ws-accent); font-family: 'Azeret Mono', ui-monospace, monospace; flex: none; }
+
+body[data-tour-context="client"] .dp-note {
+  border: 1px dashed var(--ws-line-strong);
+  border-radius: 12px;
+  background: var(--ws-panel-2);
+  padding: 14px 16px;
+  font-size: 13px;
+  color: var(--ws-muted);
+  line-height: 1.8;
+}
+body[data-tour-context="client"] .dp-note b { color: var(--ws-ink); }
+
+/* ============================================================================
+   Focus + reduced motion (client surface only)
+   ============================================================================ */
+body[data-tour-context="client"] :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--ws-accent);
+  outline-offset: 2px;
+}
+
+@media(prefers-reduced-motion:reduce) {
+  body[data-tour-context="client"] *, body[data-tour-context="client"] *::before, body[data-tour-context="client"] *::after {
+    scroll-behavior: auto!important; animation-duration:.01ms!important; transition-duration:.01ms!important;
+  }
+}
