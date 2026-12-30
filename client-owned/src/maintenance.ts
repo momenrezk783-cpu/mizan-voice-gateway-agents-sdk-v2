@@ -4,7 +4,9 @@
 
 import { ensureInstallation } from "./claim";
 import { shouldAcceptMessage, recordAcceptedMessage } from "./conversation-coordinator";
-import { ClientEnv } from "./index";
+import type { ClientEnv } from "./index";
+import type { DBLike } from "./db";
+import { runOpsChecks, type OpsReport } from "./ops";
 
 /** Minimal in-memory DO storage stand-in when the DO binding is not wired. */
 function memoryStorage() {
@@ -17,7 +19,7 @@ function memoryStorage() {
 
 /** Persist one message to D1 (the durable copy), coordinated by the DO. */
 export async function persistMessage(
-  env: { DB: D1Database },
+  env: { DB: DBLike },
   message: { channel: string; conversationId: string; externalId: string | null; body: string; occurredAt: number },
   storage: ReturnType<typeof memoryStorage> = memoryStorage(),
 ): Promise<{ accepted: boolean; duplicate: boolean }> {
@@ -67,7 +69,7 @@ export async function processQueueMessage(env: ClientEnv, body: { type: string; 
  * plane. Here: stale unclaimed claim codes are cleared; retention deletes
  * messages older than RETENTION_DAYS (only when set).
  */
-export async function runCron(env: ClientEnv): Promise<{ health: string; clearedClaim: boolean; deletedMessages: number }> {
+export async function runCron(env: ClientEnv): Promise<{ health: string; clearedClaim: boolean; deletedMessages: number; ops: OpsReport | null }> {
   const now = Math.floor(Date.now() / 1000);
   const installation = await ensureInstallation(env);
 
@@ -93,10 +95,20 @@ export async function runCron(env: ClientEnv): Promise<{ health: string; cleared
     deletedMessages = result.meta.changes ?? 0;
   }
 
+  // Slice-3 ops checks: token expiry risk, webhook/queue failures, usage
+  // limits, storage/retention, update availability. Best-effort and guarded —
+  // a missing slice-3 table or binding never breaks the cron.
+  let ops: OpsReport | null = null;
+  try {
+    ops = await runOpsChecks(env);
+  } catch {
+    ops = null;
+  }
+
   const health = await env.DB.prepare(`SELECT 1 AS ok`).first() ? "ok" : "degraded";
   await env.DB.prepare(
     `INSERT INTO audit_events (id, actor, action, detail, created_at) VALUES (?, 'system', 'cron_tick', ?, ?)`,
-  ).bind(crypto.randomUUID(), JSON.stringify({ health, clearedClaim, deletedMessages }), now).run();
+  ).bind(crypto.randomUUID(), JSON.stringify({ health, clearedClaim, deletedMessages, ops }), now).run();
 
-  return { health, clearedClaim, deletedMessages };
+  return { health, clearedClaim, deletedMessages, ops };
 }

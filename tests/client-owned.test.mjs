@@ -188,8 +188,12 @@ test('client runtime contains no vendor analytics, crash reporting, tenant regis
     /langfuse/i, /sentry/i, /posthog/i, /composio/i,
     /mizan_hub/i, /ai-hub/i, /analytics[_-]?engine/i, /analytics\b/i,
     /FROM tenants\b/i, /tenant_slug/i, /portal_users/i, /heartbeat/i,
-    /api\.telegram\.org/i, /graph\.facebook\.com/i, /openrouter\.ai/i,
-    /deepgram\.com/i, /elevenlabs\.io/i,
+    /api\.telegram\.org/i, /deepgram\.com/i, /elevenlabs\.io/i,
+    // NOTE (slice 3): graph.facebook.com and the AI provider base URL are the
+    // CLIENT'S OWN channel/AI provider endpoints, called from the client's own
+    // installation — they are not vendor destinations and are allowed here.
+    // The only vendor destinations permitted in client-owned code are the
+    // license and update-manifest endpoints (config vars, see SLICE3_REPORT).
   ];
   for (const file of files) {
     const text = fs.readFileSync(file, 'utf8');

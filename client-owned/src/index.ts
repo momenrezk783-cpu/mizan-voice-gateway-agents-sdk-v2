@@ -17,10 +17,11 @@ import { ensureInstallation, issueClaimCode, claimInstallation, createFirstAdmin
 import { storeCredential, readCredential } from "./credentials";
 import { getSessionUser } from "../../src/lib/auth";
 import { runCron, processQueueMessage } from "./maintenance";
+import { processClientQueueMessage } from "./client-queue";
+import { recordWebhookSuccess } from "./ops";
+import { handleAdminRoutes as handleSlice3AdminRoutes } from "./slice3-routes";
 import { handleSetupRoutes, handleAdminRoutes, handleChannelWebhook } from "./slice2-routes";
-import { persistMessage } from "./maintenance";
-import { handleInboundMessage } from "./channels";
-import type { Channel } from "./channels";
+import type { RouteEnv } from "./slice2-routes";
 
 export interface ClientEnv {
   DB: D1Database;
@@ -31,6 +32,15 @@ export interface ClientEnv {
   CONVERSATION_COORDINATOR: DurableObjectNamespace;
   RETENTION_DAYS?: string;
   VERSION?: string;
+  // --- slice 3 (all optional, client-configured) ---
+  MIZAN_LICENSE_ENDPOINT?: string;   // ONLY vendor outbound destination #1
+  MIZAN_UPDATE_ENDPOINT?: string;    // ONLY vendor outbound destination #2
+  MIZAN_RELEASE_PUBLIC_KEY?: string; // pinned vendor release verify key (base64 SPKI)
+  BACKUPS?: {
+    put(key: string, value: ArrayBuffer | string): Promise<unknown>;
+    get(key: string): Promise<{ body: ReadableStream; arrayBuffer(): Promise<ArrayBuffer> } | null>;
+  };
+  fetchImpl?: (url: string, init?: RequestInit) => Promise<Response>; // test seam
 }
 
 const encoder = new TextEncoder();
@@ -141,6 +151,12 @@ async function handleWebhook(request: Request, env: ClientEnv, url: URL): Promis
   return json({ queued: true }, 202);
 }
 
+/** Slice 2/3 route handlers expect the installation id; resolve it once here. */
+async function withInstallationId(env: ClientEnv): Promise<ClientEnv & { INSTALLATION_ID: string }> {
+  const installation = await ensureInstallation(env);
+  return { ...env, INSTALLATION_ID: installation.installation_id };
+}
+
 async function verifySession(request: Request, env: ClientEnv): Promise<Response | null> {
   const user = await getSessionUser(request, { SESSION_SECRET: env.SESSION_SECRET, DB: env.DB });
   return user ? null : json({ error: "unauthorized" }, 401);
@@ -172,25 +188,31 @@ export default {
     }
 
     if (url.pathname.startsWith("/setup/wizard") || url.pathname.startsWith("/setup/checklist") || url.pathname.startsWith("/setup/business-profile")) {
-      return handleSetupRoutes(request, env, url, async (req) => {
+      return handleSetupRoutes(request, await withInstallationId(env), url, async (req) => {
         const user = await getSessionUser(req, { SESSION_SECRET: env.SESSION_SECRET, DB: env.DB });
         return user !== null;
       });
     }
     if (url.pathname.startsWith("/setup/")) return handleSetup(request, env, url);
     if (url.pathname.startsWith("/admin/")) {
-      const slice2 = await handleAdminRoutes(request, env, url, async (req) => {
+      const routeEnv = await withInstallationId(env);
+      const verify = async (req: Request) => {
         const user = await getSessionUser(req, { SESSION_SECRET: env.SESSION_SECRET, DB: env.DB });
         return user !== null;
-      });
+      };
+      const slice2 = await handleAdminRoutes(request, routeEnv, url, verify);
       if (slice2.status !== 404) return slice2;
+      const slice3 = await handleSlice3AdminRoutes(request, routeEnv, url, verify);
+      if (slice3.status !== 404) return slice3;
       return handleAdmin(request, env, url);
     }
     if (url.pathname.startsWith("/webhooks/")) {
       const channel = url.pathname.split("/").pop()!;
       if (channel === "messenger" || channel === "whatsapp") {
         // Meta signature/challenge verification inside the handler.
-        return handleChannelWebhook(request, env, url, channel);
+        const result = await handleChannelWebhook(request, await withInstallationId(env), url, channel);
+        if (result.status < 400) await recordWebhookSuccess(env.DB);
+        return result;
       }
       const unauthorized = await verifyWebhook(request, env, url);
       if (unauthorized) return unauthorized;

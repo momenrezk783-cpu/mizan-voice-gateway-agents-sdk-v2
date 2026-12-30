@@ -10,6 +10,8 @@
 // (`openssl rand -base64 32` output). It is stored as a Worker secret in the
 // CLIENT's own hosting account and is never sent anywhere, never logged.
 
+import type { DBLike } from "./db";
+
 const encoder = new TextEncoder();
 
 export const CREDENTIAL_AAD_VERSION = "mizan-client-owned:v1";
@@ -85,7 +87,7 @@ export async function decryptCredential(
 
 /** Store or update one credential row, fully encrypted. Never logs plaintext. */
 export async function storeCredential(
-  env: { DB: D1Database; MASTER_KEY: string },
+  env: { DB: DBLike; MASTER_KEY: string },
   installationId: string,
   credentialType: string,
   plaintext: string,
@@ -102,7 +104,7 @@ export async function storeCredential(
 
 /** Read back one credential. Wrong MASTER_KEY or corrupted rows throw. */
 export async function readCredential(
-  env: { DB: D1Database; MASTER_KEY: string },
+  env: { DB: DBLike; MASTER_KEY: string },
   installationId: string,
   credentialType: string,
 ): Promise<string | null> {

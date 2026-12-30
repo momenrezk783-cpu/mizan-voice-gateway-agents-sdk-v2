@@ -10,6 +10,7 @@
 // setup instructions tell the client to delete or rotate the secret.
 
 import { hashPassword, verifyPassword, createSessionResponse } from "../../src/lib/auth";
+import type { DBLike } from "./db";
 
 const encoder = new TextEncoder();
 
@@ -42,7 +43,7 @@ export type InstallationRow = {
 };
 
 /** Read the single installation row, creating it (Unclaimed) on first use. */
-export async function ensureInstallation(env: { DB: D1Database }): Promise<InstallationRow> {
+export async function ensureInstallation(env: { DB: DBLike }): Promise<InstallationRow> {
   const existing = await env.DB.prepare(
     `SELECT installation_id, status, claim_code_hash, claim_expires_at, claim_attempts FROM installation_state WHERE id = 'installation'`,
   ).first<InstallationRow>();
@@ -66,7 +67,7 @@ export async function ensureInstallation(env: { DB: D1Database }): Promise<Insta
  * Issue a fresh display claim code: stores only its SHA-256 in D1, returns the
  * plaintext code exactly once for the setup page.
  */
-export async function issueClaimCode(env: { DB: D1Database }): Promise<{ code: string; expiresAt: number }> {
+export async function issueClaimCode(env: { DB: DBLike }): Promise<{ code: string; expiresAt: number }> {
   const installation = await ensureInstallation(env);
   if (installation.status === "claimed") throw new Error("Installation already claimed");
   const bytes = crypto.getRandomValues(new Uint8Array(24));
@@ -149,7 +150,7 @@ export async function claimInstallation(
 
 /** Create the first admin account; allowed only on a claimed installation. */
 export async function createFirstAdmin(
-  env: { DB: D1Database },
+  env: { DB: DBLike },
   email: string,
   password: string,
 ): Promise<{ ok: boolean; status: number; error?: string }> {

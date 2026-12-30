@@ -8,9 +8,10 @@
 // from D1 so that eviction or restart loses nothing durable.
 
 import { sha256Hex } from "./claim";
+import type { DBLike } from "./db";
 
 export interface CoordinatorEnv {
-  DB: D1Database;
+  DB: DBLike;
   /** DO in-memory storage (ctx.storage / test fake). */
   storage: {
     get<T>(key: string): Promise<T | undefined>;
@@ -72,7 +73,12 @@ export async function recordAcceptedMessage(
  * durable copy is always the D1 row written by the caller.
  */
 export class ConversationCoordinator {
-  constructor(private readonly state: { storage: CoordinatorEnv["storage"] }, private readonly env: { DB: D1Database }) {}
+  private readonly state: { storage: CoordinatorEnv["storage"] };
+  private readonly env: { DB: D1Database };
+  constructor(state: { storage: CoordinatorEnv["storage"] }, env: { DB: D1Database }) {
+    this.state = state;
+    this.env = env;
+  }
 
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
