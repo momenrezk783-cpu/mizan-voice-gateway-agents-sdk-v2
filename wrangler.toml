@@ -75,6 +75,8 @@ MIZAN_ACCOUNT_ORIGIN = "https://www.mizanconsult.com"
 CENTRAL_AUTH_ENABLED = "true"
 MIZAN_HUB_ORIGIN = "https://ai.mizanconsult.com"
 MIZAN_HUB_CLIENT_ID = "mizan-voice"
+# Hub tenant -> voice tenant slug (fallback when no hub_tenant_links row exists).
+MIZAN_HUB_TENANT_MAP = "{\"mizan-hq\":\"mizan-hq\"}"
 # Commercial entitlements are enforced at call admission; limits come from
 # tenant_entitlements (no row or no limits means no call).
 ENTITLEMENTS_ENFORCED = "true"
