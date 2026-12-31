@@ -966,11 +966,24 @@ function callTopic(c) {
 function callState(c) {
   return ({completed:'مكتملة',abandoned:'غير مكتملة',active:'جارية'})[c.call_status] || 'غير محدد';
 }
-function callOutcome(c) {
-  if (c.booking_confirmed === 1) return 'موعد مؤكد';
-  if (c.intent_resolved === 1 && ['business_request','callback_request','complaint','book_appointment'].includes(c.intent_id)) return 'إجراء مسجل';
-  return c.call_status === 'active' ? 'قيد المعالجة' : 'لا توجد نتيجة مؤكدة';
+function callActionLine(c) {
+  // One plain-language line: what the agent actually did on this call.
+  const slot = c.selected_slot ? String(c.selected_slot) : '';
+  const who = c.selected_doctor ? String(c.selected_doctor) : '';
+  if (c.booking_confirmed === 1) return 'تم تأكيد حجز موعد' + (slot ? ' بتوقيت ' + slot : '') + (who ? ' — ' + who : '');
+  if (c.intent_resolved === 1) {
+    const verbs = {
+      business_request: 'طلب أعمال تم تسجيله ومتابعته',
+      callback_request: 'طلب معاودة اتصال — هنتصل تاني',
+      complaint: 'شكوى تم استقبالها وتسجيلها للمراجعة',
+      book_appointment: 'طلب موعد تم تسجيله — بالانتظار تأكيد الحجز',
+    };
+    if (verbs[c.intent_id]) return verbs[c.intent_id];
+    return 'طلب تم تسجيله ومتابعته';
+  }
+  return c.call_status === 'active' ? 'المكالمة قيد المعالجة الآن' : 'انتهت المكالمة من غير نتيجة مؤكدة';
 }
+function callOutcome(c) { return callActionLine(c); }
 function callDuration(c) {
   if (!Number.isFinite(c.started_at) || !Number.isFinite(c.ended_at)) return '—';
   const seconds = Math.max(0,c.ended_at-c.started_at);
