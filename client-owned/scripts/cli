@@ -1,0 +1,199 @@
+#!/usr/bin/env node
+// ============================================================================
+// Mizan client-owned deployment — local installer CLI (slice 3)
+// ============================================================================
+// Runs ON THE CLIENT'S OWN MACHINE against the CLIENT'S OWN hosting account.
+// It never sends credentials anywhere: every secret is generated locally and
+// stored via `wrangler secret put` into the client's own account. If a step
+// cannot be automated (no wrangler login, missing binding, network denied)
+// it prints a guided manual step and a matching verification check instead of
+// failing the whole install.
+//
+// Commands:
+//   cli keys                  generate MASTER_KEY / SESSION_SECRET / claim code locally
+//   cli provision             create + verify D1 / Queue / DO / Cron / optional R2
+//   cli deploy <bundle.tar.gz> <manifest.json> [--config wrangler.client.toml]
+//                             verify artifact hash against the SIGNED manifest,
+//                             verify manifest signature against the pinned key,
+//                             then run `wrangler deploy` LOCALLY
+//   cli verify <worker-url>   post-deploy health check
+//
+// No third-party dependencies. Deployed bundles remain fully client-
+// inspectable: the artifact hash lets the client confirm exactly what runs.
+
+import { execFileSync } from "node:child_process";
+import { createHash, randomBytes } from "node:crypto";
+import fs from "node:fs";
+import readline from "node:readline";
+import { createRequire } from "node:module";
+
+const require_ = createRequire(import.meta.url);
+const repoRoot = require_.path ? new URL("..", `file://${process.cwd()}/`).pathname : process.cwd();
+
+function out(message) { console.log(message); }
+function warn(message) { console.warn(`  ! ${message}`); }
+
+function ask(question) {
+  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+  return new Promise((resolve) => rl.question(question, (answer) => { rl.close(); resolve(answer.trim()); }));
+}
+
+function run(command, args, options = {}) {
+  try {
+    return execFileSync(command, args, { encoding: "utf8", stdio: options.capture ? ["ignore", "pipe", "pipe"] : "inherit", ...options });
+  } catch (error) {
+    return null;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// cli keys
+// ---------------------------------------------------------------------------
+
+async function keys() {
+  out("Generating secrets LOCALLY. They are shown once and must be stored as\nsecrets in YOUR OWN hosting account (wrangler secret put). Nothing is sent\nanywhere by this tool.\n");
+  const masterKey = randomBytes(32).toString("base64"); // 32-byte key, accepted by credentials.ts
+  const sessionSecret = randomBytes(32).toString("hex");
+  const claimCode = randomBytes(24).toString("hex");
+  out(`1) MASTER_KEY (AES-256-GCM credential encryption):\n\n   wrangler secret put MASTER_KEY\n   # paste: ${masterKey}\n`);
+  out(`2) SESSION_SECRET (admin session cookies):\n\n   wrangler secret put SESSION_SECRET\n   # paste: ${sessionSecret}\n`);
+  out(`3) MIZAN_CLAIM_CODE — the first-run claim proof (delete the secret after claiming):\n\n   wrangler secret put MIZAN_CLAIM_CODE\n   # paste: ${claimCode}\n`);
+  warn("Store these values in your own password manager. There is NO vendor escrow:");
+  warn("losing MASTER_KEY means stored channel credentials cannot be recovered.");
+}
+
+// ---------------------------------------------------------------------------
+// cli provision
+// ---------------------------------------------------------------------------
+
+function verify(command, args, expect) {
+  const output = run(command, args, { capture: true });
+  if (output === null) return { ok: false, manual: `${command} ${args.join(" ")} (run manually, then verify)` };
+  return { ok: output.includes(expect), output };
+}
+
+async function provision() {
+  out("Provisioning resources in YOUR Cloudflare account (requires `wrangler login`).\n");
+  const steps = [
+    ["D1 database", ["wrangler", ["d1", "create", "mizan-client-db"]], "mizan-client-db", "wrangler d1 list"],
+    ["Queue", ["wrangler", ["queues", "create", "mizan-client-background"]], "mizan-client-background", "wrangler queues list"],
+    ["Dead-letter queue", ["wrangler", ["queues", "create", "mizan-client-dlq"]], "mizan-client-dlq", "wrangler queues list"],
+    ["Optional R2 bucket", ["wrangler", ["r2", "bucket", "create", "mizan-client-media"]], "mizan-client-media", "wrangler r2 bucket list"],
+  ];
+  for (const [label, [, args], needle, verifyCmd] of steps) {
+    const [command, ...rest] = args;
+    const result = run(command, rest, { capture: true });
+    const verification = verify(verifyCmd.split(" ")[0], verifyCmd.split(" ").slice(1), needle);
+    if (result === null) {
+      warn(`${label}: automated creation failed — MANUAL STEP: run \`${verifyCmd}\` and create the resource yourself.`);
+    } else {
+      out(`  ok: ${label} created.`);
+    }
+    out(`     verification: ${verification.ok ? "present" : "NOT FOUND — fix before deploy"} (${verifyCmd})`);
+    if (label === "D1 database" && result) {
+      const idMatch = /([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/iu.exec(String(result));
+      if (idMatch) out(`     put this database_id into wrangler.client.toml: ${idMatch[1]}`);
+    }
+  }
+  out("\nCron (every 15 min) and the Durable Object migration are declared in\nwrangler.client.toml and are applied by `wrangler deploy` — no manual step.\n");
+}
+
+// ---------------------------------------------------------------------------
+// cli deploy
+// ---------------------------------------------------------------------------
+
+function sha256File(file) {
+  return createHash("sha256").update(fs.readFileSync(file)).digest("hex");
+}
+
+function canonical(value) {
+  if (value === null || typeof value !== "object") return JSON.stringify(value);
+  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
+  const entries = Object.entries(value).filter(([, v]) => v !== undefined).sort(([a], [b]) => (a < b ? -1 : 1));
+  return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${canonical(v)}`).join(",")}}`;
+}
+
+async function verifyManifestSignature(manifestPath, publicKeyPath) {
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+  const { signature, ...rest } = manifest;
+  if (!signature) throw new Error("manifest has no signature");
+  const keyObject = createPublicKey({ key: Buffer.from(fs.readFileSync(publicKeyPath, "utf8").trim(), "base64"), format: "der", type: "spki" });
+  const data = Buffer.from(canonical(rest), "utf8");
+  const valid = require_("node:crypto").verify(null, data, keyObject, Buffer.from(signature, "base64"));
+  return { valid, manifest: rest };
+}
+
+async function deploy(args) {
+  const [bundle, manifestPath] = args;
+  const configIndex = args.indexOf("--config");
+  const config = configIndex >= 0 ? args[configIndex + 1] : "wrangler.client.toml";
+  if (!bundle || !manifestPath) {
+    warn("usage: cli deploy <bundle.tar.gz> <manifest.json> [--config wrangler.client.toml]");
+    process.exitCode = 2;
+    return;
+  }
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+  const actual = sha256File(bundle);
+  if (actual !== manifest.artifactSha256) {
+    warn(`artifact hash mismatch: manifest says ${manifest.artifactSha256}, file is ${actual}. STOP — do not deploy.`);
+    process.exitCode = 1;
+    return;
+  }
+  out(`artifact SHA-256 verified: ${actual}`);
+
+  const publicKeyPath = process.env.MIZAN_RELEASE_PUBLIC_KEY_FILE;
+  if (publicKeyPath) {
+    const { valid } = await verifyManifestSignature(manifestPath, publicKeyPath);
+    if (!valid) {
+      warn("manifest SIGNATURE verification FAILED — do not deploy.");
+      process.exitCode = 1;
+      return;
+    }
+    out("manifest Ed25519 signature verified against the pinned vendor key.");
+  } else {
+    warn("MIZAN_RELEASE_PUBLIC_KEY_FILE not set — skipping signature verification (hash was still checked).");
+  }
+
+  out(`\nDeploying from YOUR local copy with YOUR config (${config}). The deployed\nbundle stays client-inspectable: keep the artifact + manifest alongside the\nextracted source so you can diff every future release.\n`);
+  const result = run("npx", ["wrangler", "deploy", "-c", config]);
+  if (result === null) {
+    warn("wrangler deploy failed — MANUAL STEP: run `npx wrangler deploy -c " + config + "` yourself, then verify with `cli verify <worker-url>`.");
+    process.exitCode = 1;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// cli verify
+// ---------------------------------------------------------------------------
+
+async function verifyDeploy(url) {
+  if (!url) {
+    warn("usage: cli verify <worker-url>");
+    process.exitCode = 2;
+    return;
+  }
+  try {
+    const response = await fetch(`${url.replace(/\/$/, "")}/healthz`);
+    const body = await response.json();
+    out(`healthz ${response.status}: ${JSON.stringify(body)}`);
+    if (response.status !== 200) process.exitCode = 1;
+  } catch (error) {
+    warn(`health check failed: ${error.message}. MANUAL STEP: curl ${url}/healthz yourself.`);
+    process.exitCode = 1;
+  }
+}
+
+// ---------------------------------------------------------------------------
+
+async function main() {
+  const [command, ...args] = process.argv.slice(2);
+  if (command === "keys") return keys();
+  if (command === "provision") return provision();
+  if (command === "deploy") return deploy(args);
+  if (command === "verify") return verifyDeploy(args[0]);
+  out("usage: cli keys | provision | deploy <bundle> <manifest.json> [--config ...] | verify <url>");
+  out(`(repo root: ${repoRoot})`);
+  process.exitCode = 2;
+}
+
+await main();

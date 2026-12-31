@@ -1,0 +1,9 @@
+{
+  "version": "2.1.0",
+  "channel": "stable",
+  "artifactUrl": "https://releases.vendor.example/mizan-client/2.1.0/bundle.tar.gz",
+  "artifactSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "migrations": ["migration-2.1.0.sql"],
+  "releasedAt": "2027-01-15T09:00:00Z",
+  "notes": "Example manifest. `signature` is base64(Ed25519) over the canonical JSON (sorted keys, no whitespace) of this object WITHOUT the signature field. The referenced migration file must be purely additive (CREATE ... IF NOT EXISTS / ALTER TABLE ... ADD COLUMN) so the previous release keeps working during rollback."
+}
