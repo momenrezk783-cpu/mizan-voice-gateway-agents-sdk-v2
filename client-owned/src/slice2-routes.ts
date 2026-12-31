@@ -23,6 +23,16 @@ import { MESSENGER_INFO, parseMessengerWebhook, sendMessengerMessage } from "./m
 import { WHATSAPP_INFO, parseWhatsAppWebhook, sendWhatsAppMessage } from "./whatsapp";
 import { evaluateLaunchGate, enableAutomaticReplies, recordGateCheck } from "./launch-gate";
 import { ensureInstallation } from "./claim";
+import { LANDING_PAGE_HTML } from "./landing-page";
+
+/** Static landing page: what this installation is and how the client uses it. */
+export function serveLanding(url: URL): Response | null {
+  if (url.pathname === "/landing") {
+    return new Response(LANDING_PAGE_HTML, { status: 200, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+  }
+  if (url.pathname === "/") return Response.redirect(`${url.origin}/landing`, 302);
+  return null;
+}
 
 export type RouteEnv = ChannelEnv & { MIZAN_QUEUE: Queue };
 
