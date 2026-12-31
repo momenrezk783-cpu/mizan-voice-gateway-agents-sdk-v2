@@ -7,6 +7,7 @@
 <title>بوابة المنشأة — Mizan Voice AI</title>
 <link rel="stylesheet" href="/css/dashboard.css">
 <link rel="stylesheet" href="/css/workspace.css">
+<link rel="stylesheet" href="/css/client-call.css">
 <link rel="stylesheet" href="/css/client-theme.css">
 </head>
 <body data-tour-context="client">
@@ -284,9 +285,12 @@
         </div>
         <div class="card" id="call-detail-panel" hidden>
           <div class="ch"><h3 tabindex="-1" id="cd-heading">تفاصيل الاتصال</h3><button type="button" class="btn o" onclick="closeCallDetail()">إغلاق</button></div>
-          <p class="sub" id="cd-meta"></p>
-          <div style="display:flex;gap:8px;margin:16px 0;flex-wrap:wrap"><span class="bd" id="cd-status"></span><span class="bd" id="cd-topic"></span></div>
-          <p id="cd-outcome"></p>
+          <p class="call-detail-meta" id="cd-meta"></p>
+          <div class="call-detail-badges"><span class="bd" id="cd-status"></span><span class="bd" id="cd-topic"></span></div>
+          <div class="call-detail-kv">
+            <span class="k">نتيجة العمل</span>
+            <p class="v" id="cd-outcome"></p>
+          </div>
           <details id="cd-transcript"><summary>تفاصيل الحوار المحمية</summary><div id="cd-turns" style="max-height:28rem;overflow:auto"></div></details>
         </div>
       </div>
