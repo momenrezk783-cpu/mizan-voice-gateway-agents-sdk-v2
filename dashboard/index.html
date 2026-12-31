@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mizan Client Console</title>
+<style>
+  :root{
+    --bg:#0b0f14; --panel:#121821; --panel2:#171f2b; --line:#232d3c;
+    --ink:#e8edf4; --ink-dim:#8a97a8; --ink-faint:#5b6879;
+    --accent:#3ddc97; --accent-ink:#04120b; --accent-soft:rgba(61,220,151,.12);
+    --warn:#f0b429; --bad:#f0526a; --info:#5aa7f0;
+    --r:14px; --shadow:0 1px 3px rgba(0,0,0,.4);
+  }
+  html[data-theme="light"]{
+    --bg:#f6f4ef; --panel:#ffffff; --panel2:#f0ede6; --line:#e3ded4;
+    --ink:#1c2430; --ink-dim:#5c6b7d; --ink-faint:#9aa5b1;
+    --accent:#149e6a; --accent-ink:#ffffff; --accent-soft:rgba(20,158,106,.10);
+    --warn:#b77b0a; --bad:#d0334e; --info:#2b6cb0;
+    --shadow:0 1px 3px rgba(30,40,60,.08);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font:14px/1.55 "Inter",-apple-system,"Segoe UI",Tahoma,sans-serif;-webkit-font-smoothing:antialiased;transition:background .25s,color .25s}
+  html[dir="rtl"] body{font-family:"Noto Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif}
+  .shell{display:grid;grid-template-columns:228px 1fr;min-height:100vh;min-height:100dvh}
+  html[dir="rtl"] .shell{grid-template-columns:1fr 228px}
+
+  .side{background:var(--panel);border-right:1px solid var(--line);padding:20px 14px;display:flex;flex-direction:column;gap:4px}
+  html[dir="rtl"] .side{border-right:none;border-left:1px solid var(--line)}
+  .brand{display:flex;align-items:center;gap:10px;padding:4px 10px 22px}
+  .logo{width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#0d7a52);display:grid;place-items:center;font-weight:800;color:var(--accent-ink);flex:none}
+  .brand b{letter-spacing:.5px;font-size:15px}
+  .brand small{display:block;color:var(--ink-faint);font-size:11px;font-weight:400}
+  .nav a{display:flex;align-items:center;gap:11px;padding:9px 12px;border-radius:10px;color:var(--ink-dim);text-decoration:none;font-weight:500;cursor:pointer}
+  .nav a:hover{color:var(--ink);background:var(--panel2)}
+  .nav a.on{color:var(--accent);background:var(--accent-soft)}
+  .nav a .ico{width:18px;text-align:center}
+  .nav a .badge{margin-inline-start:auto;background:var(--bad);color:#fff;font-size:10px;font-weight:700;border-radius:99px;padding:1px 7px}
+  html[dir="rtl"] .nav a .badge{margin-inline-start:0;margin-inline-end:auto}
+  .side .foot{margin-top:auto;padding-top:14px;border-top:1px solid var(--line);color:var(--ink-dim);font-size:12px}
+  .status{display:flex;align-items:center;gap:8px;color:var(--accent);font-weight:600}
+  .pulse{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);animation:p 2s infinite}
+  @keyframes p{50%{opacity:.4}}
+
+  .main{padding:26px 32px 40px;max-width:1180px;width:100%}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:22px;flex-wrap:wrap}
+  .top h1{font-size:21px;font-weight:700}
+  .top .meta{color:var(--ink-dim);font-size:13px;margin-top:2px}
+  .topbtns{display:flex;gap:8px;align-items:center}
+  .btn{padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-weight:600;font-size:13px;cursor:pointer;font-family:inherit}
+  .btn:hover{border-color:var(--accent);color:var(--accent)}
+  .btn.primary{background:var(--accent);border-color:transparent;color:var(--accent-ink)}
+  .btn.primary:hover{opacity:.92;color:var(--accent-ink)}
+  .iconbtn{width:36px;height:36px;padding:0;display:grid;place-items:center;font-size:15px}
+
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}
+  .kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;box-shadow:var(--shadow)}
+  .kpi .lbl{color:var(--ink-dim);font-size:12px;font-weight:500;margin-bottom:6px}
+  .kpi .val{font-size:27px;font-weight:700;letter-spacing:-.5px}
+  .kpi .sub{font-size:12px;margin-top:4px}
+  .up{color:var(--accent)} .down{color:var(--bad)} .flat{color:var(--ink-faint)}
+
+  .grid{display:grid;grid-template-columns:2fr 1fr;gap:14px;margin-bottom:14px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px;box-shadow:var(--shadow)}
+  .card h2{font-size:12px;font-weight:600;color:var(--ink-dim);text-transform:uppercase;letter-spacing:.7px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center}
+  .card h2 a{color:var(--info);text-decoration:none;font-size:12px;text-transform:none;letter-spacing:0;cursor:pointer}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:start;color:var(--ink-faint);font-weight:500;font-size:11px;text-transform:uppercase;letter-spacing:.5px;padding:6px 8px;border-bottom:1px solid var(--line)}
+  td{padding:10px 8px;border-bottom:1px solid var(--line)}
+  html[dir="rtl"] td,html[dir="rtl"] th{text-align:start}
+  tr:last-child td{border-bottom:none}
+  .tag{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:99px;font-size:11px;font-weight:600;white-space:nowrap}
+  .tag.ok{background:var(--accent-soft);color:var(--accent)}
+  .tag.warn{background:rgba(240,180,41,.14);color:var(--warn)}
+  .tag.bad{background:rgba(240,82,106,.14);color:var(--bad)}
+  .tag.info{background:rgba(90,167,240,.14);color:var(--info)}
+  html[data-theme="light"] .tag.warn{background:rgba(183,123,10,.12)}
+  html[data-theme="light"] .tag.bad{background:rgba(208,51,78,.10)}
+  html[data-theme="light"] .tag.info{background:rgba(43,108,176,.10)}
+  .mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-size:12px;color:var(--ink-dim);unicode-bidi:isolate}
+  html[dir="rtl"] .mono{direction:ltr;display:inline-block}
+
+  .bars{display:flex;flex-direction:column;gap:13px}
+  .bar-row{display:grid;grid-template-columns:110px 1fr 48px;align-items:center;gap:12px;font-size:13px}
+  .bar{height:7px;border-radius:99px;background:var(--panel2);overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#0d7a52,var(--accent))}
+  html[data-theme="light"] .bar i{background:linear-gradient(90deg,#0d7a52,#27b983)}
+
+  .kv{display:flex;flex-direction:column;gap:10px;font-size:13px}
+  .kv .row{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:var(--panel2);border-radius:10px}
+  .kv .row span:first-child{color:var(--ink-dim)}
+  .alerts .item{display:flex;gap:12px;padding:11px 13px;border-radius:10px;background:var(--panel2);margin-bottom:9px;font-size:13px}
+  .alerts .ic{width:8px;height:8px;border-radius:50%;margin-top:7px;flex:none}
+  .alerts .t{color:var(--ink-faint);font-size:11px;margin-top:2px}
+
+  /* chart */
+  .chart{display:flex;align-items:flex-end;gap:10px;height:170px;padding-top:6px}
+  .chart .col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px}
+  .chart .bar-c{width:100%;max-width:34px;border-radius:7px 7px 3px 3px;background:linear-gradient(180deg,var(--accent),rgba(61,220,151,.25))}
+  html[data-theme="light"] .chart .bar-c{background:linear-gradient(180deg,#27b983,rgba(20,158,106,.25))}
+  .chart .d{font-size:11px;color:var(--ink-faint)}
+
+  footer{color:var(--ink-faint);font-size:12px;padding:14px 2px 0}
+
+  .view{display:none} .view.on{display:block;animation:fade .25s}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+  .field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+  .field label{font-size:12px;font-weight:600;color:var(--ink-dim)}
+  .field input,.field select,.field textarea{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--ink);font:inherit;outline:none}
+  .field input:focus{border-color:var(--accent)}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .toggle{position:relative;width:42px;height:24px;background:var(--panel2);border:1px solid var(--line);border-radius:99px;cursor:pointer;flex:none}
+  .toggle::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--ink-faint);transition:.2s}
+  .toggle.on{background:var(--accent-soft);border-color:var(--accent)}
+  .toggle.on::after{left:20px;background:var(--accent)}
+  html[dir="rtl"] .toggle::after{left:auto;right:2px}
+  html[dir="rtl"] .toggle.on::after{right:20px}
+  .setrow{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 14px;background:var(--panel2);border-radius:10px;margin-bottom:10px}
+  .setrow .st{font-size:13px;font-weight:600}
+  .setrow .sd{font-size:12px;color:var(--ink-faint)}
+
+  @media(max-width:960px){
+    .shell{grid-template-columns:1fr}
+    .side{flex-direction:row;align-items:center;overflow-x:auto;padding:12px;border-inline-end:none;border-bottom:1px solid var(--line)}
+    .side .foot{display:none}.brand{padding:0 10px 0 0}.nav{display:flex;gap:4px}
+    .kpis{grid-template-columns:repeat(2,1fr)}
+    .grid{grid-template-columns:1fr}
+    .row2{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <div class="brand"><div class="logo">M</div><div><b>Mizan</b><small data-i18n="console">Client Console</small></div></div>
+    <nav class="nav" id="nav">
+      <a data-view="overview" class="on"><span class="ico">◎</span><span data-i18n="nav_overview">Overview</span></a>
+      <a data-view="conversations"><span class="ico">💬</span><span data-i18n="nav_conversations">Conversations</span><span class="badge">3</span></a>
+      <a data-view="channels"><span class="ico">📡</span><span data-i18n="nav_channels">Channels</span></a>
+      <a data-view="ai"><span class="ico">✦</span><span data-i18n="nav_ai">AI Provider</span></a>
+      <a data-view="queue"><span class="ico">⚙</span><span data-i18n="nav_queue">Queue &amp; Jobs</span></a>
+      <a data-view="audit"><span class="ico">☰</span><span data-i18n="nav_audit">Audit Log</span></a>
+      <a data-view="settings"><span class="ico">⚙</span><span data-i18n="nav_settings">Settings</span></a>
+    </nav>
+    <div class="foot">
+      <div class="status"><span class="pulse"></span><span data-i18n="worker_ok">Worker · healthy</span></div>
+      <div style="margin-top:6px" class="mono">DO: 4 · D1 ok</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="top">
+      <div>
+        <h1 data-i18n="title">Client Console — Data Plane</h1>
+        <div class="meta"><span data-i18n="workspace">workspace</span>: <span class="mono">acme-eg</span> · license: <span class="tag ok" data-i18n="active">active</span></div>
+      </div>
+      <div class="topbtns">
+        <button class="btn iconbtn" id="langBtn" title="EN / AR">ع</button>
+        <button class="btn iconbtn" id="themeBtn" title="light/dark">🌙</button>
+        <button class="btn" data-i18n="export">Export</button>
+        <button class="btn primary" data-i18n="connect_channel">+ Connect channel</button>
+      </div>
+    </div>
+
+    <!-- ============ OVERVIEW ============ -->
+    <section class="view on" id="v-overview">
+      <div class="kpis">
+        <div class="kpi"><div class="lbl" data-i18n="kpi_conv">Conversations (24h)</div><div class="val">1,284</div><div class="sub up">▲ 12%</div></div>
+        <div class="kpi"><div class="lbl" data-i18n="kpi_resp">Median first response</div><div class="val">1.8s</div><div class="sub up" data-i18n="faster">faster</div></div>
+        <div class="kpi"><div class="lbl" data-i18n="kpi_failed">Failed jobs</div><div class="val">3</div><div class="sub down" data-i18n="needs_attention">needs attention</div></div>
+        <div class="kpi"><div class="lbl" data-i18n="kpi_budget">Token budget used</div><div class="val">64%</div><div class="sub flat" data-i18n="resets">resets in 9 days</div></div>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <h2><span data-i18n="recent_conv">Recent conversations</span><a data-i18n="view_all" data-goto="conversations">view all →</a></h2>
+          <table>
+            <tr><th>ID</th><th data-i18n="channel">Channel</th><th data-i18n="status">Status</th><th data-i18n="activity">Last activity</th></tr>
+            <tr><td class="mono">#c-8f21</td><td>WhatsApp</td><td><span class="tag ok" data-i18n="resolved">resolved</span></td><td class="mono" data-i18n="ago2">2 min ago</td></tr>
+            <tr><td class="mono">#c-8f1e</td><td>Web chat</td><td><span class="tag info">active · DO</span></td><td class="mono" data-i18n="now">just now</td></tr>
+            <tr><td class="mono">#c-8f19</td><td>WhatsApp</td><td><span class="tag warn" data-i18n="waiting_human">waiting human</span></td><td class="mono" data-i18n="ago4">4 min ago</td></tr>
+            <tr><td class="mono">#c-8f17</td><td>Instagram</td><td><span class="tag ok" data-i18n="resolved">resolved</span></td><td class="mono" data-i18n="ago11">11 min ago</td></tr>
+            <tr><td class="mono">#c-8f12</td><td>WhatsApp</td><td><span class="tag bad" data-i18n="dedupe">dedupe triggered</span></td><td class="mono" data-i18n="ago15">15 min ago</td></tr>
+          </table>
+        </div>
+        <div class="card">
+          <h2 data-i18n="health">Health checks</h2>
+          <div class="kv">
+            <div class="row"><span data-i18n="lic_ep">License endpoint</span><span class="tag ok" data-i18n="reachable">reachable</span></div>
+            <div class="row"><span data-i18n="ai_prov">AI provider</span><span class="tag ok">200 OK · 412ms</span></div>
+            <div class="row"><span data-i18n="d1">D1 persistent store</span><span class="tag ok" data-i18n="healthy">healthy</span></div>
+            <div class="row"><span data-i18n="backlog">Queue backlog</span><span class="tag warn">12</span></div>
+            <div class="row"><span data-i18n="r2">Media (R2)</span><span class="tag ok">2.1 GB</span></div>
+            <div class="row"><span data-i18n="cron">Token expiry cron</span><span class="tag ok">00:00</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <h2><span data-i18n="vol7">Message volume · 7 days</span></h2>
+          <div class="chart" id="chart"></div>
+        </div>
+        <div class="card alerts">
+          <h2 data-i18n="alerts">Alerts &amp; retention</h2>
+          <div class="item"><span class="ic" style="background:var(--warn)"></span><div><b data-i18n="al1">Queue backlog above 10</b><div class="t" data-i18n="al1t">consumer lag — auto-retry armed</div></div></div>
+          <div class="item"><span class="ic" style="background:var(--bad)"></span><div><b data-i18n="al2">3 failed media jobs</b><div class="t" data-i18n="al2t">retry available in Queue &amp; Jobs</div></div></div>
+          <div class="item"><span class="ic" style="background:var(--info)"></span><div><b data-i18n="al3">Retention cron ran</b><div class="t" data-i18n="al3t">pruned 1,046 rows older than 90d</div></div></div>
+        </div>
+      </div>
+      <footer data-i18n="privacy_note">Zero analytics leaves this deployment by default · persistent state lives in D1 · DO state is coordination-only.</footer>
+    </section>
+
+    <!-- ============ CONVERSATIONS ============ -->
+    <section class="view" id="v-conversations">
+      <div class="kpis" style="grid-template-columns:repeat(3,1fr)">
+        <div class="kpi"><div class="lbl" data-i18n="open_conv">Open</div><div class="val">37</div></div>
+        <div class="kpi"><div class="lbl" data-i18n="ai_handled">AI-handled today</div><div class="val">96%</div></div>
+        <div class="kpi"><div class="lbl" data-i18n="escalated">Escalated to human</div><div class="val">4</div></div>
+      </div>
+      <div class="card">
+        <h2 data-i18n="all_conv">All conversations</h2>
+        <table>
+          <tr><th>ID</th><th data-i18n="channel">Channel</th><th data-i18n="customer">Customer</th><th data-i18n="status">Status</th><th data-i18n="activity">Last activity</th></tr>
+          <tr><td class="mono">#c-8f21</td><td>WhatsApp</td><td class="mono">+20••••28</td><td><span class="tag ok" data-i18n="resolved">resolved</span></td><td class="mono" data-i18n="ago2">2 min ago</td></tr>
+          <tr><td class="mono">#c-8f1e</td><td>Web chat</td><td data-i18n="anon">anonymous</td><td><span class="tag info">active · DO</span></td><td class="mono" data-i18n="now">just now</td></tr>
+          <tr><td class="mono">#c-8f19</td><td>WhatsApp</td><td class="mono">+20••••77</td><td><span class="tag warn" data-i18n="waiting_human">waiting human</span></td><td class="mono" data-i18n="ago4">4 min ago</td></tr>
+          <tr><td class="mono">#c-8f17</td><td>Instagram</td><td class="mono">ig_4471</td><td><span class="tag ok" data-i18n="resolved">resolved</span></td><td class="mono" data-i18n="ago11">11 min ago</td></tr>
+          <tr><td class="mono">#c-8f12</td><td>WhatsApp</td><td class="mono">+20••••10</td><td><span class="tag bad" data-i18n="dedupe">dedupe triggered</span></td><td class="mono" data-i18n="ago15">15 min ago</td></tr>
+          <tr><td class="mono">#c-8f0d</td><td>Web chat</td><td data-i18n="anon">anonymous</td><td><span class="tag ok" data-i18n="resolved">resolved</span></td><td class="mono" data-i18n="ago32">32 min ago</td></tr>
+        </table>
+      </div>
+    </section>
+
+    <!-- ============ CHANNELS ============ -->
+    <section class="view" id="v-channels">
+      <div class="grid">
+        <div class="card">
+          <h2 data-i18n="connected">Connected channels</h2>
+          <table>
+            <tr><th data-i18n="channel">Channel</th><th data-i18n="status">Status</th><th data-i18n="volume24">Volume 24h</th><th></th></tr>
+            <tr><td><b>WhatsApp Cloud API</b></td><td><span class="tag ok" data-i18n="connected">connected</span></td><td>842</td><td><a style="color:var(--info);cursor:pointer" data-i18n="manage">manage</a></td></tr>
+            <tr><td><b>Messenger</b></td><td><span class="tag ok" data-i18n="connected">connected</span></td><td>311</td><td><a style="color:var(--info);cursor:pointer" data-i18n="manage">manage</a></td></tr>
+            <tr><td><b>Instagram DM</b></td><td><span class="tag warn" data-i18n="token_exp">token expiring</span></td><td>236</td><td><a style="color:var(--info);cursor:pointer" data-i18n="manage">manage</a></td></tr>
+            <tr><td><b>Web chat</b></td><td><span class="tag ok" data-i18n="connected">connected</span></td><td>419</td><td><a style="color:var(--info);cursor:pointer" data-i18n="manage">manage</a></td></tr>
+          </table>
+        </div>
+        <div class="card">
+          <h2 data-i18n="add_channel">Add a channel</h2>
+          <p style="color:var(--ink-dim);font-size:13px;margin-bottom:14px" data-i18n="add_channel_desc">Tokens are stored encrypted inside this installation only — they never leave this deployment.</p>
+          <div class="kv">
+            <div class="row"><span>WhatsApp Cloud API</span><button class="btn" data-i18n="connect">connect</button></div>
+            <div class="row"><span>Messenger</span><button class="btn" data-i18n="connect">connect</button></div>
+            <div class="row"><span>Instagram DM</span><button class="btn" data-i18n="connect">connect</button></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ AI ============ -->
+    <section class="view" id="v-ai">
+      <div class="grid">
+        <div class="card">
+          <h2 data-i18n="ai_config">AI configuration</h2>
+          <div class="field"><label data-i18n="provider">Provider</label>
+            <select><option>OpenAI</option><option>Anthropic</option><option>DeepSeek</option><option>Custom / OpenAI-compatible</option></select></div>
+          <div class="row2">
+            <div class="field"><label data-i18n="api_key">API key (stored encrypted)</label><input type="password" value="sk-••••••••••••4f2a"></div>
+            <div class="field"><label data-i18n="model">Model</label><select><option>gpt-4o-mini</option><option>claude-sonnet</option><option>deepseek-chat</option></select></div>
+          </div>
+          <div class="row2">
+            <div class="field"><label data-i18n="daily_cap">Daily spend cap (USD)</label><input value="20.00"></div>
+            <div class="field"><label data-i18n="conv_cap">Per-conversation cap (USD)</label><input value="1.50"></div>
+          </div>
+          <button class="btn primary" data-i18n="test_prov">Run provider test</button>
+        </div>
+        <div class="card">
+          <h2 data-i18n="usage">Usage today</h2>
+          <div class="kv">
+            <div class="row"><span data-i18n="tokens">Tokens</span><b>1.42M</b></div>
+            <div class="row"><span data-i18n="spend">Spend</span><b>$12.84 / $20.00</b></div>
+            <div class="row"><span data-i18n="calls">AI calls</span><b>3,102</b></div>
+            <div class="row"><span data-i18n="cap_enforced">Caps enforced before calls</span><span class="tag ok" data-i18n="yes">yes</span></div>
+            <div class="row"><span data-i18n="usage_signal">Usage signal</span><span class="tag info">provider-reported</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ QUEUE ============ -->
+    <section class="view" id="v-queue">
+      <div class="kpis" style="grid-template-columns:repeat(4,1fr)">
+        <div class="kpi"><div class="lbl" data-i18n="pending">Pending</div><div class="val">12</div></div>
+        <div class="kpi"><div class="lbl" data-i18n="retrying">Retrying</div><div class="val">5</div></div>
+        <div class="kpi"><div class="lbl" data-i18n="failed">Failed</div><div class="val">3</div></div>
+        <div class="kpi"><div class="lbl" data-i18n="done24">Done (24h)</div><div class="val">4,881</div></div>
+      </div>
+      <div class="card">
+        <h2 data-i18n="jobs">Recent jobs</h2>
+        <table>
+          <tr><th>ID</th><th data-i18n="type">Type</th><th data-i18n="status">Status</th><th data-i18n="attempts">Attempts</th><th></th></tr>
+          <tr><td class="mono">#j-9912</td><td>whatsapp.send</td><td><span class="tag ok" data-i18n="done">done</span></td><td>1</td><td></td></tr>
+          <tr><td class="mono">#j-9911</td><td>media.fetch</td><td><span class="tag bad" data-i18n="failed">failed</span></td><td>3</td><td><a style="color:var(--info);cursor:pointer" data-i18n="retry">retry</a></td></tr>
+          <tr><td class="mono">#j-9910</td><td>whatsapp.send</td><td><span class="tag warn" data-i18n="retrying">retrying</span></td><td>2</td><td></td></tr>
+          <tr><td class="mono">#j-9908</td><td>ai.reply</td><td><span class="tag ok" data-i18n="done">done</span></td><td>1</td><td></td></tr>
+          <tr><td class="mono">#j-9906</td><td>media.fetch</td><td><span class="tag bad" data-i18n="failed">failed</span></td><td>3</td><td><a style="color:var(--info);cursor:pointer" data-i18n="retry">retry</a></td></tr>
+        </table>
+      </div>
+    </section>
+
+    <!-- ============ AUDIT ============ -->
+    <section class="view" id="v-audit">
+      <div class="card">
+        <h2 data-i18n="audit_log">Audit log</h2>
+        <table>
+          <tr><th data-i18n="time">Time</th><th data-i18n="actor">Actor</th><th data-i18n="action">Action</th><th data-i18n="detail">Detail</th></tr>
+          <tr><td class="mono">14:22:08</td><td>system</td><td>retention.cron</td><td class="mono" data-i18n="aud1">pruned 1,046 rows (&gt;90d)</td></tr>
+          <tr><td class="mono">13:58:41</td><td>owner</td><td>settings.update</td><td class="mono" data-i18n="aud2">daily cap 15.00 → 20.00</td></tr>
+          <tr><td class="mono">12:31:02</td><td>system</td><td>channel.refresh</td><td class="mono" data-i18n="aud3">Instagram token refresh (expires 12d)</td></tr>
+          <tr><td class="mono">09:04:55</td><td>owner</td><td>ai.test</td><td class="mono" data-i18n="aud4">provider test passed (412ms)</td></tr>
+        </table>
+      </div>
+    </section>
+
+    <!-- ============ SETTINGS ============ -->
+    <section class="view" id="v-settings">
+      <div class="grid">
+        <div class="card">
+          <h2 data-i18n="business">Business profile</h2>
+          <div class="field"><label data-i18n="biz_name">Business name</label><input value="Acme Egypt"></div>
+          <div class="field"><label data-i18n="persona">Agent persona</label><textarea rows="3">Friendly, concise, answers in Arabic or English.</textarea></div>
+          <div class="field"><label data-i18n="kb">Knowledge base source</label><input value="kb/acme-faq.md"></div>
+        </div>
+        <div class="card">
+          <h2 data-i18n="guardrails">Guardrails</h2>
+          <div class="setrow"><div><div class="st" data-i18n="auto_replies">Automatic replies</div><div class="sd" data-i18n="auto_replies_sd">Launch gate must pass first</div></div><div class="toggle on"></div></div>
+          <div class="setrow"><div><div class="st" data-i18n="human_escalation">Human escalation</div><div class="sd" data-i18n="he_sd">After 2 failed intents or on request</div></div><div class="toggle on"></div></div>
+          <div class="setrow"><div><div class="st" data-i18n="offline_data">Send data to vendor</div><div class="sd" data-i18n="off_sd">Always off — enforced by build</div></div><div class="toggle" style="opacity:.5"></div></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+/* ---------- i18n ---------- */
+const I18N={
+ en:{console:"Client Console",nav_overview:"Overview",nav_conversations:"Conversations",nav_channels:"Channels",nav_ai:"AI Provider",nav_queue:"Queue & Jobs",nav_audit:"Audit Log",nav_settings:"Settings",worker_ok:"Worker · healthy",title:"Client Console — Data Plane",workspace:"workspace",active:"active",export:"Export",connect_channel:"+ Connect channel",
+ kpi_conv:"Conversations (24h)",kpi_resp:"Median first response",kpi_failed:"Failed jobs",kpi_budget:"Token budget used",faster:"faster",needs_attention:"needs attention",resets:"resets in 9 days",
+ recent_conv:"Recent conversations",view_all:"view all →",channel:"Channel",status:"Status",activity:"Last activity",resolved:"resolved",waiting_human:"waiting human",dedupe:"dedupe triggered",ago2:"2 min ago",ago4:"4 min ago",ago11:"11 min ago",ago15:"15 min ago",ago32:"32 min ago",now:"just now",anon:"anonymous",customer:"Customer",
+ health:"Health checks",lic_ep:"License endpoint",reachable:"reachable",ai_prov:"AI provider",d1:"D1 persistent store",healthy:"healthy",backlog:"Queue backlog",r2:"Media (R2)",cron:"Token expiry cron",
+ vol7:"Message volume · 7 days",alerts:"Alerts & retention",al1:"Queue backlog above 10",al1t:"consumer lag — auto-retry armed",al2:"3 failed media jobs",al2t:"retry available in Queue & Jobs",al3:"Retention cron ran",al3t:"pruned 1,046 rows older than 90d",
+ privacy_note:"Zero analytics leaves this deployment by default · persistent state lives in D1 · DO state is coordination-only.",
+ open_conv:"Open",ai_handled:"AI-handled today",escalated:"Escalated to human",all_conv:"All conversations",
+ connected:"Connected channels",volume24:"Volume 24h",token_exp:"token expiring",manage:"manage",add_channel:"Add a channel",add_channel_desc:"Tokens are stored encrypted inside this installation only — they never leave this deployment.",connect:"connect",
+ ai_config:"AI configuration",provider:"Provider",api_key:"API key (stored encrypted)",model:"Model",daily_cap:"Daily spend cap (USD)",conv_cap:"Per-conversation cap (USD)",test_prov:"Run provider test",
+ usage:"Usage today",tokens:"Tokens",spend:"Spend",calls:"AI calls",cap_enforced:"Caps enforced before calls",yes:"yes",usage_signal:"Usage signal",
+ pending:"Pending",retrying:"Retrying",failed:"Failed",done24:"Done (24h)",jobs:"Recent jobs",type:"Type",attempts:"Attempts",done:"done",retry:"retry",
+ audit_log:"Audit log",time:"Time",actor:"Actor",action:"Action",detail:"Detail",aud1:"pruned 1,046 rows (>90d)",aud2:"daily cap 15.00 → 20.00",aud3:"Instagram token refresh (expires 12d)",aud4:"provider test passed (412ms)",
+ business:"Business profile",biz_name:"Business name",persona:"Agent persona",kb:"Knowledge base source",guardrails:"Guardrails",auto_replies:"Automatic replies",auto_replies_sd:"Launch gate must pass first",human_escalation:"Human escalation",he_sd:"After 2 failed intents or on request",offline_data:"Send data to vendor",off_sd:"Always off — enforced by build"},
+ ar:{console:"لوحة العميل",nav_overview:"النظرة العامة",nav_conversations:"المحادثات",nav_channels:"القنوات",nav_ai:"مزود الذكاء الاصطناعي",nav_queue:"الطوابير والمهام",nav_audit:"سجل التغييرات",nav_settings:"الإعدادات",worker_ok:"Worker · يعمل بشكل سليم",title:"لوحة العميل — مستوى البيانات",workspace:"مساحة العمل",active:"نشط",export:"تصدير",connect_channel:"+ ربط قناة",
+ kpi_conv:"المحادثات (24 ساعة)",kpi_resp:"متوسط زمن أول رد",kpi_failed:"مهام فاشلة",kpi_budget:"الميزانية المستهلكة",faster:"أسرع",needs_attention:"تحتاج انتباه",resets:"تتجدد بعد 9 أيام",
+ recent_conv:"أحدث المحادثات",view_all:"عرض الكل ←",channel:"القناة",status:"الحالة",activity:"آخر نشاط",resolved:"مكتملة",waiting_human:"بانتظار موظف",dedupe:"تم تفعيل إلغاء التكرار",ago2:"قبل دقيقتين",ago4:"قبل 4 دقائق",ago11:"قبل 11 دقيقة",ago15:"قبل 15 دقيقة",ago32:"قبل 32 دقيقة",now:"الآن",anon:"مجهول",customer:"العميل",
+ health:"فحوصات الحالة",lic_ep:"نقطة الترخيص",reachable:"متاحة",ai_prov:"مزود الذكاء الاصطناعي",d1:"قاعدة البيانات D1",healthy:"سليمة",backlog:"الطابور المتراكم",r2:"الوسائط (R2)",cron:"جدول تحديث التوكن",
+ vol7:"حجم الرسائل · 7 أيام",alerts:"التنبيهات والاحتفاظ",al1:"الطابور تجاوز 10",al1t:"تأخر في المعالجة — إعادة المحاولة تلقائية",al2:"3 مهام وسائط فاشلة",al2t:"إعادة المحاولة متاحة في صفحة المهام",al3:"جدول التنظيف اشتغل",al3t:"حذف 1,046 صف أقدم من 90 يوم",
+ privacy_note:"لا تخرج أي بيانات تحليلية من هذا التثبيت افتراضيًا · البيانات الدائمة في D1 · حالة DO للتنسيق فقط.",
+ open_conv:"مفتوحة",ai_handled:"معالجة آلية اليوم",escalated:"محوّلة لموظف",all_conv:"كل المحادثات",
+ connected:"القنوات المتصلة",volume24:"الحجم 24 ساعة",token_exp:"التوكن قارب الانتهاء",manage:"إدارة",add_channel:"إضافة قناة",add_channel_desc:"التوكنات تُخزَّن مشفّرة داخل هذا التثبيت فقط — لا تخرج أبدًا منه.",connect:"ربط",
+ ai_config:"إعداد الذكاء الاصطناعي",provider:"المزود",api_key:"مفتاح API (مشفّر)",model:"الموديل",daily_cap:"الحد اليومي للإنفاق (دولار)",conv_cap:"حد المحادثة الواحدة (دولار)",test_prov:"اختبار المزود",
+ usage:"الاستهلاك اليوم",tokens:"التوكنات",spend:"الإنفاق",calls:"طلبات الذكاء الاصطناعي",cap_enforced:"الحدود تُفحص قبل كل طلب",yes:"نعم",usage_signal:"مصدر بيانات الاستهلاك",
+ pending:"قيد الانتظار",retrying:"قيد إعادة المحاولة",failed:"فاشلة",done24:"منجزة (24 ساعة)",jobs:"أحدث المهام",type:"النوع",attempts:"المحاولات",done:"منجزة",retry:"إعادة",
+ audit_log:"سجل التغييرات",time:"الوقت",actor:"المنفذ",action:"الإجراء",detail:"التفاصيل",aud1:"حذف 1,046 صف (>90 يوم)",aud2:"الحد اليومي 15.00 → 20.00",aud3:"تحديث توكن انستجرام (ينتهي بعد 12 يوم)",aud4:"اختبار المزود نجح (412ms)",
+ business:"ملف النشاط",biz_name:"اسم النشاط",persona:"شخصية المساعد",kb:"مصدر قاعدة المعرفة",guardrails:"ضوابط التشغيل",auto_replies:"الردود التلقائية",auto_replies_sd:"لا تُفعَّل قبل اجتياز بوابة الإطلاق",human_escalation:"التحويل لموظف",he_sd:"بعد فشل نيتين أو عند طلب العميل",offline_data:"إرسال بيانات للمزوّد",off_sd:"مُعطَّل دائمًا — مفروض من البناء"}
+};
+function setLang(l){
+  const ar=l==="ar";
+  document.documentElement.lang=l;
+  document.documentElement.dir=ar?"rtl":"ltr";
+  document.querySelectorAll("[data-i18n]").forEach(el=>{
+    const k=el.getAttribute("data-i18n"); if(I18N[l][k])el.textContent=I18N[l][k];
+  });
+  document.getElementById("langBtn").textContent=ar?"EN":"ع";
+  localStorage.setItem("mizan_lang",l);
+  // re-apply the current view's title so language switch doesn't reset it
+  const cur=document.querySelector("#nav a.on");
+  if(cur){const t=titles[cur.dataset.view]; const h1=document.querySelector(".top h1"); if(t&&h1)h1.textContent=I18N[l][t];}
+}
+document.getElementById("langBtn").onclick=()=>setLang(document.documentElement.lang==="ar"?"en":"ar");
+/* ---------- theme ---------- */
+const themeBtn=document.getElementById("themeBtn");
+function setTheme(t){
+  document.documentElement.setAttribute("data-theme",t);
+  themeBtn.textContent=t==="light"?"☀️":"🌙";
+  localStorage.setItem("mizan_theme",t);
+}
+themeBtn.onclick=()=>setTheme(document.documentElement.getAttribute("data-theme")==="light"?"dark":"light");
+setTheme(localStorage.getItem("mizan_theme")||"dark");
+/* ---------- navigation ---------- */
+const titles={overview:"title",conversations:"nav_conversations",channels:"nav_channels",ai:"nav_ai",queue:"nav_queue",audit:"nav_audit",settings:"nav_settings"};
+setLang(localStorage.getItem("mizan_lang")||"en");
+document.getElementById("nav").addEventListener("click",e=>{
+  const a=e.target.closest("a"); if(!a)return; show(a.dataset.view);
+});
+document.addEventListener("click",e=>{
+  const g=e.target.closest("[data-goto]"); if(g)show(g.dataset.goto);
+});
+function show(v){
+  document.querySelectorAll(".view").forEach(s=>s.classList.remove("on"));
+  document.getElementById("v-"+v).classList.add("on");
+  document.querySelectorAll("#nav a").forEach(a=>a.classList.toggle("on",a.dataset.view===v));
+  const el=document.querySelector("#nav a[data-view='"+v+"'] [data-i18n]");
+  document.querySelector(".top h1").textContent=I18N[document.documentElement.lang][titles[v]];
+}
+/* ---------- demo chart ---------- */
+const data=[["Sat",620],["Sun",780],["Mon",940],["Tue",810],["Wed",1020],["Thu",1284],["Fri",760]];
+const max=Math.max(...data.map(d=>d[1]));
+document.getElementById("chart").innerHTML=data.map(([d,v])=>
+  `<div class="col"><div class="bar-c" style="height:${Math.round(v/max*140)}px"></div><div class="d">${d}<br><b style="color:var(--ink)">${v}</b></div></div>`).join("");
+/* toggles */
+document.querySelectorAll(".toggle:not([style])").forEach(t=>t.onclick=()=>t.classList.toggle("on"));
+</script>
+</body>
+</html>
