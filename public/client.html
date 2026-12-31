@@ -3,10 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#f4f6f9">
+<meta name="theme-color" content="#f4f1ea">
 <title>بوابة المنشأة — Mizan Voice AI</title>
 <link rel="stylesheet" href="/css/dashboard.css">
 <link rel="stylesheet" href="/css/workspace.css">
+<link rel="stylesheet" href="/css/client-theme.css">
 </head>
 <body data-tour-context="client">
 <a class="ws-skip-link" href="#main-content">تخطَّ إلى المحتوى</a>
@@ -59,6 +60,7 @@
         الفواتير
       </a>
       <div class="nv-divider">التجهيز والتكاملات</div>
+      <a class="nv" data-page="data-plane" href="#page-data-plane" onclick="showPage('data-plane', this); return false">بنية التشغيل</a>
       <a class="nv" data-page="channels" href="#page-channels" onclick="showPage('channels',this); return false">قنوات الرسائل</a>
       <a class="nv" data-page="voice-devices" href="#page-voice-devices" onclick="showPage('voice-devices', this); return false">أجهزة بوابة ميزان</a>
       <a class="nv" data-page="settings" href="#page-settings" onclick="showPage('settings', this); return false">
@@ -588,6 +590,49 @@
           <div id="device-events"></div>
         </div>
       </section>
+
+      <!-- Data Plane documentation page -->
+      <div id="page-data-plane" class="page" hidden>
+        <div class="hd"><div><h1 tabindex="-1">بنية التشغيل عند العميل (Data Plane)</h1><p>نسخة العميل تعمل بالكامل داخل حساب العميل — هذه الصفحة توثّق مكوناتها وحدود اتصالاتها.</p></div></div>
+        <section class="g2-eq">
+          <div class="card">
+            <h3>مكوّنات النسخة</h3>
+            <p class="sub" style="margin-bottom:14px">مكونات البنية السحابية التي تعمل داخل حساب العميل</p>
+            <div class="dp-grid">
+              <div class="dp-item"><span class="dp-code">Worker</span><b>لوحة التحكم، الـ webhooks، وواجهات الإدارة</b><p>نقطة الدخول لكل الطلبات من القنوات والواجهات</p></div>
+              <div class="dp-item"><span class="dp-code">Durable Object</span><b>محادثة نشطة واحدة لكل تنسيق، ويمنع الردود المكرّرة</b><p>تنسيق المحادثة الواحدة وتفادي الردود المزدوجة</p></div>
+              <div class="dp-item"><span class="dp-code">D1</span><b>الإعدادات والمحادثات والتدقيق والوظائف الفاشلة</b><p>قاعدة البيانات الدائمة للسجلات</p></div>
+              <div class="dp-item"><span class="dp-code">Queue</span><b>معالجة الرسائل والوسائط خارج زمن رد الـ webhook</b><p>طابور معالجة غير متزامن</p></div>
+              <div class="dp-item"><span class="dp-code">R2 (اختياري)</span><b>الوسائط والنسخ الاحتياطية داخل حساب العميل</b><p>تخزين اختياري حسب إعداد المنشأة</p></div>
+              <div class="dp-item"><span class="dp-code">Cron</span><b>فحص التوكنات والحدود والتنبيهات والاحتفاظ بالبيانات</b><p>مهام مجدولة دورية</p></div>
+            </div>
+          </div>
+          <div class="card">
+            <h3>قواعد البيانات الدائمة</h3>
+            <p class="sub" style="margin-bottom:14px">ما هو محفوظ فعليًا وأين</p>
+            <div class="dp-note">السجلات الدائمة محفوظة في D1، وحالة الـ Durable Object ليست النسخة الوحيدة من المحادثة — التصدير والاستعادة ممكنان دون الاعتماد على حالة داخلية.</div>
+          </div>
+        </section>
+        <section class="g2-eq">
+          <div class="card">
+            <h3>الاتصالات الخارجية المسموحة</h3>
+            <p class="sub" style="margin-bottom:14px">الوجهات الوحيدة التي تتصل بها نسخة العميل</p>
+            <div class="dp-flow">
+              <div class="dp-rule">واجهات قنوات التواصل التي ربطها العميل</div>
+              <div class="dp-rule">مزوّد الذكاء الاصطناعي الذي اختاره العميل</div>
+              <div class="dp-rule">نقطة الترخيص والتحديثات (بيانات محدودة)</div>
+              <div class="dp-rule">بريد أو webhook تنبيهات يحدده العميل</div>
+            </div>
+          </div>
+          <div class="card">
+            <h3>خصوصية البيانات</h3>
+            <div class="dp-note">
+              <b>لا توجد أدوات analytics أو crash reporting ترسل بيانات افتراضيًا.</b>
+              <p>لا يُرسل شيء إلى ميزان كونسلت إلا ما سبق ذكره صراحةً.</p>
+            </div>
+          </div>
+        </section>
+      </div>
 
       <!-- 10. Internal text search over tenant knowledge and redacted call records -->
       <div id="page-search" class="page" hidden>

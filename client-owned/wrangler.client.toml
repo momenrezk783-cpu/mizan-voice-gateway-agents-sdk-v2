@@ -1,0 +1,53 @@
+# ============================================================================
+# Mizan client-owned deployment — Wrangler configuration (slice 1)
+# ============================================================================
+# Deployed in the CLIENT's own Cloudflare account. The vendor never receives
+# credentials, webhooks, messages, logs or access to this account.
+#
+# Provision in the client account first:
+#   wrangler d1 create mizan-client-db
+#   wrangler queues create mizan-client-background
+#   wrangler r2 bucket create mizan-client-media        # optional (slice 3)
+#
+# Then set the client's own secrets (NEVER the vendor's):
+#   wrangler secret put SESSION_SECRET          # openssl rand -hex 32
+#   wrangler secret put MASTER_KEY              # openssl rand -base64 32
+#   wrangler secret put MIZAN_CLAIM_CODE        # the displayed claim code; delete after claim
+#
+name = "mizan-client-owned"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+
+[vars]
+# RETENTION_DAYS = "365"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "mizan-client-db"
+database_id = "REPLACE_WITH_CLIENT_D1_ID"
+
+[[durable_objects.bindings]]
+name = "CONVERSATION_COORDINATOR"
+class_name = "ConversationCoordinator"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["ConversationCoordinator"]
+
+[[queues.producers]]
+binding = "MIZAN_QUEUE"
+queue = "mizan-client-background"
+
+[[queues.consumers]]
+queue = "mizan-client-background"
+max_batch_size = 10
+max_retries = 3
+dead_letter_queue = "mizan-client-dlq"
+
+[triggers]
+crons = ["*/15 * * * *"]
+
+# Optional R2 for media and backups, bound only inside the client account:
+# [[r2_buckets]]
+# binding = "MEDIA"
+# bucket_name = "mizan-client-media"
