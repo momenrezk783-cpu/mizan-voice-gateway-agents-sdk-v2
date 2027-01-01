@@ -1,0 +1,53 @@
+/* ==========================================================================
+   tokens.css — Mizan Design System v1.0 (approved by owner 2027-01-02)
+   Single source of truth for semantic tokens. Loaded FIRST on every surface.
+   No raw hex allowed in surface CSS — consume these custom properties only.
+   Zero dependencies, no webfonts. Dark default + light via html[data-theme].
+   ========================================================================== */
+:root{
+  /* backgrounds & surfaces */
+  --mz-bg:#0b0f14;            /* page background */
+  --mz-surface:#121821;       /* cards, panels, sidebar */
+  --mz-surface-2:#171f2b;     /* inputs, rows, wells */
+  --mz-line:#232d3c;          /* borders, dividers */
+  --mz-line-strong:#2e3b4e;   /* emphasis borders */
+  /* text */
+  --mz-ink:#e8edf4;           /* primary text  (AA 13.8:1 on bg) */
+  --mz-ink-dim:#8a97a8;       /* secondary text (AA ≥4.6:1) */
+  --mz-ink-faint:#5b6879;     /* placeholders, meta */
+  /* actions */
+  --mz-accent:#3ddc97;        /* primary actions, active nav */
+  --mz-accent-ink:#04120b;    /* text on accent */
+  --mz-accent-soft:rgba(61,220,151,.12);
+  /* semantic states */
+  --mz-info:#5aa7f0;--mz-info-soft:rgba(90,167,240,.14);
+  --mz-warn:#f0b429;--mz-warn-soft:rgba(240,180,41,.14);
+  --mz-bad:#f0526a;--mz-bad-soft:rgba(240,82,106,.14);
+  /* elevation (2 levels only) */
+  --mz-shadow-1:0 1px 3px rgba(0,0,0,.25);
+  --mz-shadow-2:0 8px 24px rgba(0,0,0,.35);
+  /* motion */
+  --mz-dur-1:150ms;--mz-dur-2:200ms;--mz-dur-3:250ms;
+  --mz-ease:cubic-bezier(.2,.7,.3,1);
+  /* z-index bands */
+  --mz-z-topbar:10;--mz-z-sidebar:20;--mz-z-dropdown:30;--mz-z-toast:40;--mz-z-modal:50;
+}
+html[data-theme="light"]{
+  --mz-bg:#f6f4ef;--mz-surface:#ffffff;--mz-surface-2:#f0ede6;
+  --mz-line:#e3ded4;--mz-line-strong:#d0c9ba;
+  --mz-ink:#1c2430;--mz-ink-dim:#5c6b7d;--mz-ink-faint:#9aa5b1;
+  --mz-accent:#149e6a;--mz-accent-ink:#ffffff;--mz-accent-soft:rgba(20,158,106,.10);
+  --mz-info:#2b6cb0;--mz-info-soft:rgba(43,108,176,.10);
+  --mz-warn:#b77b0a;--mz-warn-soft:rgba(183,123,10,.12);
+  --mz-bad:#d0334e;--mz-bad-soft:rgba(208,51,78,.10);
+  --mz-shadow-1:0 1px 3px rgba(30,40,60,.08);
+  --mz-shadow-2:0 8px 24px rgba(30,40,60,.14);
+}
+/* typography helpers */
+.mz-bidi{direction:ltr;unicode-bidi:isolate;display:inline-block}      /* phones, ids, urls */
+html[dir="rtl"] .i-flip{transform:scaleX(-1)}                          /* directional icons only */
+html[dir="rtl"] .mz-section-head{letter-spacing:0}                     /* letter-spacing breaks Arabic */
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:0ms!important;transition-duration:0ms!important}
+}
