@@ -55,7 +55,7 @@
     "@cloudflare/workers-types": "5.20261110.1",
     "@playwright/test": "1.65.0",
     "typescript": "5.9.3",
-    "wrangler": "4.160.0"
+    "wrangler": "^4.177.0"
   },
   "license": "PolyForm-Noncommercial-1.0.0"
 }
