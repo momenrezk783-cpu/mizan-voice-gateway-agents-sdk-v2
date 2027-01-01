@@ -17,7 +17,7 @@ export async function currentChatRole(db: D1Database, slug: string, actor: ChatA
     if (actor.channel === "dashboard") {
       const member = await db.prepare(`SELECT u.role FROM portal_users u JOIN tenants t ON t.slug=u.tenant_slug
         WHERE u.id=? AND u.tenant_slug=? AND t.status<>'suspended'`).bind(actor.sender, slug).first<{ role: string }>();
-      const role = member?.role === "super_admin" ? "platform_owner" : member?.role === "clinic_admin" ? "tenant_admin"
+      const role = member?.role === "super_admin" ? "platform_owner" : member?.role === "clinic_admin" || member?.role === "tenant_admin" ? "tenant_admin"
         : member?.role === "employee" ? "employee" : "public_customer";
       // The legacy scope is "owner:<user id>". A Workspace conversation is an
       // equally valid scope only when D1 proves this user owns it in this tenant.

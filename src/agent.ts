@@ -293,6 +293,8 @@ export class MizanVoiceAgent extends Agent<Env> {
   // Guarded Conversation Manager state
   private cmSession: Session = newSession();
   private callContext: CallContext | null = null;
+  // Legacy MVP 'doctor' slot filtered out of intents (de-verticalization). The filter
+  // stays defensively in case DEFAULT_INTENTS ever reintroduces the slot.
   private intents: IntentSpec[] = DEFAULT_INTENTS.map(intent => ({...intent,slots:intent.slots.filter(slot => slot.name !== 'doctor')}));
   private metrics: CallMetrics = {
     honorificHits: 0,
@@ -327,6 +329,7 @@ export class MizanVoiceAgent extends Agent<Env> {
 
     this.tenantName = this.tenantSlug === "mizan-hq" ? MIZAN_PROFILE.status : tenant.name || this.tenantSlug;
     this.tenantIndustry = this.tenantSlug === "mizan-hq" ? "general" : (tenant.industry || "general");
+    // Same legacy 'doctor' slot filter (see note on field initializer above).
     this.intents=structuredClone(DEFAULT_INTENTS).map(intent => ({...intent,slots:intent.slots.filter(slot => slot.name !== 'doctor')}));
     this.voiceEnvironment = await loadVoiceEnvironment(this.env.DB,this.tenantSlug);
     this.reviewedGuidance = await readReviewedGuidance(this.env, this.tenantSlug, await resolveLearningPolicy(this.env, this.tenantSlug));

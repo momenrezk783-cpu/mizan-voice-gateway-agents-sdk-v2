@@ -158,7 +158,8 @@ export const DEFAULT_INTENTS: IntentSpec[] = [
       PHONE,
       { name: "date", label: "preferred date (YYYY-MM-DD)", required: true, validator: "date_iso", needsConfirm: true },
       { name: "time", label: "preferred time (HH:MM, 24h)", required: true, validator: "time_hhmm", needsConfirm: true },
-      { name: "doctor", label: "preferred doctor or specialty — OPTIONAL", required: false, validator: "text" },
+      // Legacy internal slot name (mapped to the selected_doctor column); label is generic.
+      { name: "doctor", label: "preferred contact person — OPTIONAL", required: false, validator: "text" },
       {
         name: "email",
         label: "email — OPTIONAL, only if the caller offers it",
@@ -1034,9 +1035,12 @@ export async function ingestCallerUtterance(
       slotsToUpdate.email = emailMatch[0].toLowerCase();
     }
 
+    // Legacy MVP extraction: callers may still verbally request a specific person by the
+    // old honorific. Kept for runtime compatibility, but stored WITHOUT the honorific
+    // prefix and never rendered back to the user (see db.ts lastSummary).
     const doctorMatch = stripMarks(utterance).match(/(?:دكتور|دكتورة|دكتوره)\s+([\u0621-\u064A]{2,18})/u);
     if (doctorMatch && targetIntentId === "book_appointment") {
-      slotsToUpdate.doctor = `د. ${doctorMatch[1]}`;
+      slotsToUpdate.doctor = doctorMatch[1];
     }
 
     if (targetIntentId === "callback_request" && !session.slots.topic && utterance.trim().length >= 4) {

@@ -7,7 +7,8 @@
 export interface SessionUser {
   id: string;
   email: string;
-  role: "super_admin" | "clinic_admin" | "employee";
+  // NOTE (legacy): 'clinic_admin' is the stored D1 role value (rename needs a migration).
+  role: "super_admin" | "clinic_admin" | "tenant_admin" | "employee";
   tenantSlug: string;
 }
 
@@ -78,7 +79,7 @@ export function clearSessionCookie(): string {
 
 /**
  * Verify that the authenticated user has access to the given tenant.
- * Super admins can access any tenant. Clinic admins are scoped to their own.
+ * Super admins can access any tenant. Tenant admins are scoped to their own.
  */
 export function canAccessTenant(
   user: SessionUser,
@@ -163,7 +164,7 @@ async function verifyToken(
       typeof claims.id !== "string" || !claims.id ||
       typeof claims.email !== "string" || !claims.email ||
       typeof claims.tenantSlug !== "string" || (claims.revision !== undefined && typeof claims.revision !== 'string') ||
-      (claims.role !== "super_admin" && claims.role !== "clinic_admin" && claims.role !== "employee")) {
+      (claims.role !== "super_admin" && claims.role !== "clinic_admin" && claims.role !== "tenant_admin" && claims.role !== "employee")) {
     throw new Error("Expired or invalid session claims");
   }
   return { id: claims.id, email: claims.email, role: claims.role, tenantSlug: claims.tenantSlug, revision: claims.revision };

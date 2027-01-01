@@ -612,7 +612,7 @@ export async function pageOwner(
     const chats = await env.DB.prepare(`SELECT DISTINCT g.chat_id AS chat_id FROM telegram_operator_grants g
       JOIN portal_users u ON u.id=g.portal_user_id AND u.tenant_slug=g.tenant_slug
       JOIN tenants t ON t.slug=g.tenant_slug
-      WHERE g.tenant_slug=? AND u.role IN ('clinic_admin','super_admin') AND t.status<>'suspended'`)
+      WHERE g.tenant_slug=? AND u.role IN ('clinic_admin','tenant_admin','super_admin') AND t.status<>'suspended'`)
       .bind(alert.tenantSlug).all<{ chat_id: string }>();
     if (chats.results.length) {
       const { sendTelegramMessage } = await import("../telegram");

@@ -333,6 +333,9 @@ export async function executeTenantBusinessAction(opts: {
         return { ok: false, detail: "Missing appointment date or time." };
       }
       const selectedSlot = `${dateStr} ${timeStr}`;
+      // Legacy internal name: the D1 column selected_doctor keeps its historical name
+      // (renaming needs a DB migration owner-run). Semantically it is a generic
+      // caller-requested contact/requested-party field.
       const selectedDoctor = slots.doctor ? cleanPromptLine(slots.doctor, 80) : null;
 
       const updateResult = await db
@@ -353,7 +356,8 @@ export async function executeTenantBusinessAction(opts: {
       await upsertCrmContact(db, tenantSlug, callerPhone, {
         name: callerName,
         email: slots.email ?? null,
-        lastSummary: `حجز موعد يوم ${dateStr} الساعة ${timeStr}${selectedDoctor ? ` مع ${selectedDoctor}` : ""}`
+        // User-facing summary stays fully generic (no stored contact name emitted).
+        lastSummary: `حجز موعد يوم ${dateStr} الساعة ${timeStr}`
       },contactEncKey!,sessionId);
     } else if (action === "request_callback" || action === "create_ticket" || action === "record_business_request") {
       const subject = action === "request_callback" ? "طلب معاودة اتصال" : action === "record_business_request" ? "طلب خدمة / فرصة بيع" : "شكوى عميل";
