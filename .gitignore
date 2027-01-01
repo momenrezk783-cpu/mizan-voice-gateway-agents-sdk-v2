@@ -27,3 +27,5 @@ __pycache__/
 # (untracked gitlinks without .gitmodules break Cloudflare git submodule update)
 .local-audit/
 repos/
+
+observability/mizan-adk-mirror/mizan_mirror/.adk/
