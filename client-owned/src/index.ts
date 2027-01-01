@@ -21,7 +21,7 @@ import { runCron, processQueueMessage } from "./maintenance";
 import { processClientQueueMessage } from "./client-queue";
 import { recordWebhookSuccess } from "./ops";
 import { handleAdminRoutes as handleSlice3AdminRoutes } from "./slice3-routes";
-import { handleSetupRoutes, handleAdminRoutes, handleChannelWebhook, serveLanding } from "./slice2-routes";
+import { handleSetupRoutes, handleAdminRoutes, handleChannelWebhook } from "./slice2-routes";
 import type { RouteEnv } from "./slice2-routes";
 
 export interface ClientEnv {
@@ -188,10 +188,6 @@ export default {
       );
     }
 
-    if (url.pathname === "/" || url.pathname === "/landing") {
-      const landing = serveLanding(url);
-      if (landing) return landing;
-    }
 
     if (url.pathname.startsWith("/setup/wizard") || url.pathname.startsWith("/setup/checklist") || url.pathname.startsWith("/setup/business-profile")) {
       return handleSetupRoutes(request, await withInstallationId(env), url, async (req) => {
