@@ -1,0 +1,122 @@
+/* ==========================================================================
+   components.css — Mizan Design System v1.0 (approved by owner 2027-01-02)
+   Shared component contracts with ALL states. Depends only on tokens.css.
+   Scoped under .mz-ui to avoid clashing with legacy CSS until migration.
+   RTL-safe (logical properties). Mobile-first. Zero dependencies.
+   ========================================================================== */
+
+/* ---- buttons ------------------------------------------------------------ */
+.mz-ui .btn{padding:8px 16px;border-radius:10px;border:1px solid var(--mz-line);
+  background:var(--mz-surface);color:var(--mz-ink);font-weight:600;font-size:13px;
+  cursor:pointer;font-family:inherit;transition:all var(--mz-dur-1) var(--mz-ease);
+  min-height:36px}
+.mz-ui .btn:hover{border-color:var(--mz-accent);color:var(--mz-accent)}
+.mz-ui .btn:focus-visible{outline:2px solid var(--mz-accent);outline-offset:2px}
+.mz-ui .btn:active{transform:translateY(1px)}
+.mz-ui .btn[disabled]{opacity:.45;pointer-events:none}
+.mz-ui .btn.primary{background:var(--mz-accent);border-color:transparent;color:var(--mz-accent-ink)}
+.mz-ui .btn.primary:hover{color:var(--mz-accent-ink);filter:brightness(1.05)}
+.mz-ui .btn.danger{background:var(--mz-bad);border-color:transparent;color:#fff}
+.mz-ui .btn.ghost{background:transparent;border-color:transparent;color:var(--mz-ink-dim)}
+.mz-ui .btn.ghost:hover{color:var(--mz-accent);background:var(--mz-accent-soft)}
+.mz-ui .btn[aria-busy="true"]{pointer-events:none;opacity:.8}
+.mz-ui .btn.iconbtn{width:36px;height:36px;padding:0;display:grid;place-items:center}
+
+/* ---- inputs ------------------------------------------------------------- */
+.mz-ui .field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.mz-ui .field>label{font-size:12px;font-weight:600;color:var(--mz-ink-dim)}
+.mz-ui input,.mz-ui select,.mz-ui textarea{background:var(--mz-surface-2);
+  border:1px solid var(--mz-line);border-radius:10px;padding:10px 12px;color:var(--mz-ink);
+  font:inherit;outline:none;transition:border-color var(--mz-dur-1) var(--mz-ease);min-height:36px}
+.mz-ui input:focus,.mz-ui select:focus,.mz-ui textarea:focus{border-color:var(--mz-accent)}
+.mz-ui input:focus-visible,.mz-ui select:focus-visible,.mz-ui textarea:focus-visible{outline:2px solid var(--mz-accent);outline-offset:2px}
+.mz-ui input:disabled,.mz-ui select:disabled,.mz-ui textarea:disabled{opacity:.5;cursor:not-allowed}
+.mz-ui .err-msg{color:var(--mz-bad);font-size:13px}
+.mz-ui [aria-invalid="true"]{border-color:var(--mz-bad)}
+
+/* ---- cards -------------------------------------------------------------- */
+.mz-ui .card{background:var(--mz-surface);border:1px solid var(--mz-line);border-radius:14px;
+  padding:16px 18px;box-shadow:var(--mz-shadow-1)}
+.mz-ui .card h3{font-size:14px;font-weight:600;margin-bottom:6px}
+.mz-ui .card p{color:var(--mz-ink-dim);font-size:13px}
+.mz-ui a.card{display:block;text-decoration:none;color:inherit;transition:transform var(--mz-dur-1) var(--mz-ease)}
+.mz-ui a.card:hover{transform:translateY(-2px)}
+
+/* ---- tables ------------------------------------------------------------- */
+.mz-ui table{width:100%;border-collapse:collapse;font-size:13px;background:var(--mz-surface);
+  border:1px solid var(--mz-line);border-radius:14px;overflow:hidden}
+.mz-ui th{text-align:start;color:var(--mz-ink-faint);font-weight:500;font-size:11px;
+  text-transform:uppercase;letter-spacing:.5px;padding:10px 12px;border-bottom:1px solid var(--mz-line)}
+html[dir="rtl"] .mz-ui th{letter-spacing:0;font-size:12px;text-transform:none}
+.mz-ui td{padding:11px 12px;border-bottom:1px solid var(--mz-line)}
+.mz-ui tr:last-child td{border-bottom:none}
+.mz-ui tbody tr:hover{background:var(--mz-surface-2)}
+@media(max-width:520px){.mz-ui .table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}}
+
+/* ---- status pills ------------------------------------------------------- */
+.mz-ui .tag{display:inline-flex;align-items:center;gap:6px;padding:3px 12px;border-radius:99px;
+  font-size:11px;font-weight:600;white-space:nowrap}
+.mz-ui .tag.ok{background:var(--mz-accent-soft);color:var(--mz-accent)}
+.mz-ui .tag.info{background:var(--mz-info-soft);color:var(--mz-info)}
+.mz-ui .tag.warn{background:var(--mz-warn-soft);color:var(--mz-warn)}
+.mz-ui .tag.bad{background:var(--mz-bad-soft);color:var(--mz-bad)}
+.mz-ui .tag b,.mz-ui .tag strong{font-weight:inherit}
+
+/* ---- alerts & toasts ---------------------------------------------------- */
+.mz-ui .alert{display:flex;gap:12px;padding:12px 14px;border-radius:10px;background:var(--mz-surface);
+  border:1px solid var(--mz-line);border-inline-start:3px solid var(--mz-info);font-size:13px}
+.mz-ui .alert.ok{border-inline-start-color:var(--mz-accent)}
+.mz-ui .alert.warn{border-inline-start-color:var(--mz-warn)}
+.mz-ui .alert.bad{border-inline-start-color:var(--mz-bad)}
+.mz-ui .toast{position:fixed;bottom:20px;inset-inline-start:20px;background:var(--mz-surface);
+  border:1px solid var(--mz-line);border-inline-start:3px solid var(--mz-accent);border-radius:10px;
+  padding:12px 18px;font-size:13px;box-shadow:var(--mz-shadow-2);z-index:var(--mz-z-toast);
+  animation: mz-fade var(--mz-dur-2) var(--mz-ease)}
+.mz-ui .toast[role="status"]{min-width:200px}
+
+/* ---- modal / dialog ----------------------------------------------------- */
+.mz-ui .backdrop{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:var(--mz-z-modal);display:none;place-items:center}
+.mz-ui .backdrop.open{display:grid}
+.mz-ui .modal{background:var(--mz-surface);border:1px solid var(--mz-line);border-radius:14px;
+  box-shadow:var(--mz-shadow-2);padding:22px;width:min(420px,92vw);
+  animation: mz-fade var(--mz-dur-3) var(--mz-ease)}
+.mz-ui .modal:focus-visible{outline:2px solid var(--mz-accent)}
+
+/* ---- tabs --------------------------------------------------------------- */
+.mz-ui .tabs{display:flex;gap:2px;border-bottom:2px solid var(--mz-line)}
+.mz-ui .tab{padding:9px 16px;font-weight:600;font-size:13px;color:var(--mz-ink-dim);cursor:pointer;
+  border-bottom:2px solid transparent;margin-bottom:-2px;transition:color var(--mz-dur-1) var(--mz-ease)}
+.mz-ui .tab:hover{color:var(--mz-ink)}
+.mz-ui .tab[aria-selected="true"]{color:var(--mz-accent);border-bottom-color:var(--mz-accent)}
+.mz-ui .tab:focus-visible{outline:2px solid var(--mz-accent);outline-offset:-2px}
+
+/* ---- nav ---------------------------------------------------------------- */
+.mz-ui .nav a{display:flex;align-items:center;gap:11px;padding:9px 12px;border-radius:10px;
+  color:var(--mz-ink-dim);text-decoration:none;font-weight:500;
+  transition:color var(--mz-dur-1) var(--mz-ease),background var(--mz-dur-1) var(--mz-ease)}
+.mz-ui .nav a:hover{color:var(--mz-ink);background:var(--mz-surface-2)}
+.mz-ui .nav a[aria-current="page"]{color:var(--mz-accent);background:var(--mz-accent-soft)}
+.mz-ui .nav a:focus-visible{outline:2px solid var(--mz-accent);outline-offset:-2px}
+
+/* ---- states ------------------------------------------------------------- */
+.mz-ui .state{padding:22px;text-align:center;border:1px dashed var(--mz-line-strong);
+  border-radius:14px;color:var(--mz-ink-dim);font-size:13px}
+.mz-ui .state b{display:block;color:var(--mz-ink);font-size:14px;margin-bottom:4px}
+.mz-ui .skel{height:12px;border-radius:6px;background:var(--mz-surface-2);overflow:hidden}
+.mz-ui .skel::after{content:"";display:block;height:100%;background:var(--mz-surface);
+  opacity:.5;animation: mz-shimmer 1.2s infinite}
+.mz-ui .pulse{width:8px;height:8px;border-radius:50%;background:var(--mz-accent);
+  box-shadow:0 0 0 3px var(--mz-accent-soft);animation:mz-pulse 2s infinite;display:inline-block}
+
+@keyframes mz-fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@keyframes mz-shimmer{50%{opacity:.2}}
+@keyframes mz-pulse{50%{opacity:.4}}
+
+@media (prefers-reduced-motion:reduce){
+  .mz-ui .skel::after,.mz-ui .pulse{animation:none}
+  .mz-ui .skel::after{opacity:0}
+}
+@media(max-width:780px){
+  .mz-ui .btn{min-height:40px}
+  .mz-ui .nav a{min-height:40px}
+}
