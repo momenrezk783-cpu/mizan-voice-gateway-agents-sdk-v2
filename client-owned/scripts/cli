@@ -22,7 +22,7 @@
 // inspectable: the artifact hash lets the client confirm exactly what runs.
 
 import { execFileSync } from "node:child_process";
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, createPublicKey, randomBytes } from "node:crypto";
 import fs from "node:fs";
 import readline from "node:readline";
 import { createRequire } from "node:module";
@@ -123,6 +123,48 @@ async function verifyManifestSignature(manifestPath, publicKeyPath) {
   return { valid, manifest: rest };
 }
 
+// ---------------------------------------------------------------------------
+// cli manifest schema (defect #8)
+// ---------------------------------------------------------------------------
+
+const MANIFEST_SCHEMA = {
+  version: "string — release version, e.g. \"0.1.0-staging.6\"",
+  artifactSha256: "string — 64 lowercase hex chars, sha256 of the bundle tar.gz (canonical; legacy alias bundleSha256 is accepted with a warning)",
+  releasedAt: "string — ISO-8601 UTC timestamp, e.g. \"2027-01-01T00:00:00Z\"",
+  channel: "string — \"stable\" or \"beta\"",
+  signature: "string — base64 Ed25519 signature over the canonical JSON of the manifest minus the signature field",
+  // optional:
+  minPreviousVersion: "string (optional) — minimum previous version allowed for in-place updates",
+  notes: "string (optional) — human-readable release notes",
+};
+
+/** Validate a parsed manifest. Returns { ok, errors[], manifest }. Errors name the field and expected type. */
+function validateManifest(manifest) {
+  const errors = [];
+  if (!manifest || typeof manifest !== "object" || Array.isArray(manifest)) {
+    return { ok: false, errors: ["manifest: expected a JSON object"], manifest: null };
+  }
+  for (const field of ["version", "artifactSha256", "releasedAt", "channel", "signature"]) {
+    if (typeof manifest[field] !== "string" || manifest[field].length === 0) {
+      errors.push(`${field}: expected a non-empty string (${MANIFEST_SCHEMA[field]})`);
+    }
+  }
+  if (typeof manifest.artifactSha256 === "string" && !/^[0-9a-f]{64}$/.test(manifest.artifactSha256)) {
+    errors.push("artifactSha256: expected 64 lowercase hex characters (sha256 of the bundle)");
+  }
+  if (manifest.channel !== undefined && manifest.channel !== null && !["stable", "beta"].includes(manifest.channel)) {
+    errors.push("channel: expected \"stable\" or \"beta\"");
+  }
+  if (typeof manifest.releasedAt === "string" && Number.isNaN(Date.parse(manifest.releasedAt))) {
+    errors.push("releasedAt: expected a parseable ISO-8601 timestamp");
+  }
+  if (manifest.artifactSha256 === undefined && typeof manifest.bundleSha256 === "string") {
+    warn("manifest uses legacy field `bundleSha256` — canonical field is `artifactSha256`. Update the manifest before the next release.");
+    manifest.artifactSha256 = manifest.bundleSha256;
+  }
+  return { ok: errors.length === 0, errors, manifest };
+}
+
 async function deploy(args) {
   const [bundle, manifestPath] = args;
   const configIndex = args.indexOf("--config");
@@ -132,10 +174,25 @@ async function deploy(args) {
     process.exitCode = 2;
     return;
   }
-  const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+  let parsed;
+  try {
+    parsed = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+  } catch (error) {
+    warn(`manifest: invalid JSON — ${error.message}`);
+    process.exitCode = 1;
+    return;
+  }
+  const validation = validateManifest(parsed);
+  if (!validation.ok) {
+    for (const e of validation.errors) warn(`manifest invalid — ${e}`);
+    warn(`expected schema:\n  ${Object.entries(MANIFEST_SCHEMA).map(([k, v]) => `${k}: ${v}`).join("\n  ")}`);
+    process.exitCode = 1;
+    return;
+  }
+  const manifest = validation.manifest;
   const actual = sha256File(bundle);
   if (actual !== manifest.artifactSha256) {
-    warn(`artifact hash mismatch: manifest says ${manifest.artifactSha256}, file is ${actual}. STOP — do not deploy.`);
+    warn(`artifact hash mismatch: manifest.artifactSha256 says ${manifest.artifactSha256}, file is ${actual}. STOP — do not deploy.`);
     process.exitCode = 1;
     return;
   }
@@ -155,9 +212,23 @@ async function deploy(args) {
   }
 
   out(`\nDeploying from YOUR local copy with YOUR config (${config}). The deployed\nbundle stays client-inspectable: keep the artifact + manifest alongside the\nextracted source so you can diff every future release.\n`);
-  const result = run("npx", ["wrangler", "deploy", "-c", config]);
+  // Deploy success = wrangler exit status 0 AND a live healthz afterwards.
+  // Never judged from output text alone (defect #5).
+  const result = run("npx", ["wrangler", "deploy", "-c", config], { capture: true });
   if (result === null) {
-    warn("wrangler deploy failed — MANUAL STEP: run `npx wrangler deploy -c " + config + "` yourself, then verify with `cli verify <worker-url>`.");
+    warn("wrangler deploy exited non-zero — MANUAL STEP: run `npx wrangler deploy -c " + config + "` yourself, then verify with `cli verify <worker-url>`.");
+    process.exitCode = 1;
+    return;
+  }
+  const urlMatch = /https:\/\/[a-z0-9.-]+\.workers\.dev/i.exec(result);
+  const deployedUrl = urlMatch ? urlMatch[0] : null;
+  if (deployedUrl) {
+    out(`deploy command exited 0 — post-deploy verification against ${deployedUrl}/healthz ...`);
+    await verifyDeploy(deployedUrl);
+    if (process.exitCode !== 1) out("post-deploy healthz check PASSED — deploy is live and healthy.");
+    else warn("deploy command exited 0 but the healthz check FAILED — treat the deploy as NOT verified.");
+  } else {
+    warn("deploy exited 0 but no workers.dev URL found in output — MANUAL STEP: run `cli verify <worker-url>` to confirm the deploy.");
     process.exitCode = 1;
   }
 }
@@ -191,7 +262,23 @@ async function main() {
   if (command === "provision") return provision();
   if (command === "deploy") return deploy(args);
   if (command === "verify") return verifyDeploy(args[0]);
-  out("usage: cli keys | provision | deploy <bundle> <manifest.json> [--config ...] | verify <url>");
+  if (command === "validate-manifest") {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(args[0], "utf8"));
+      const v = validateManifest(parsed);
+      if (v.ok) {
+        out(`manifest OK — version=${v.manifest.version} channel=${v.manifest.channel} artifactSha256=${v.manifest.artifactSha256}`);
+        return;
+      }
+      for (const e of v.errors) warn(e);
+      process.exitCode = 1;
+    } catch (error) {
+      warn(`manifest: invalid JSON — ${error.message}`);
+      process.exitCode = 1;
+    }
+    return;
+  }
+  out("usage: cli keys | provision | deploy <bundle> <manifest.json> [--config ...] | validate-manifest <manifest.json> | verify <url>");
   out(`(repo root: ${repoRoot})`);
   process.exitCode = 2;
 }

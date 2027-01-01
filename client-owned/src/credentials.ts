@@ -30,8 +30,8 @@ export function credentialAad(installationId: string, credentialType: string): U
   return encoder.encode(`${CREDENTIAL_AAD_VERSION}:${installationId}:${credentialType}`);
 }
 
-/** Import MASTER_KEY (64 hex digits or base64 32-byte) as an AES-GCM key. */
-export async function importMasterKey(masterKey: string): Promise<CryptoKey> {
+/** MASTER_KEY (64 hex digits or base64 32-byte) → raw 32 bytes, shared with credential encryption. */
+export async function importMasterKeyBytes(masterKey: string): Promise<Uint8Array> {
   const trimmed = masterKey.trim();
   let raw: Uint8Array;
   if (/^[0-9a-fA-F]{64}$/u.test(trimmed)) {
@@ -39,9 +39,13 @@ export async function importMasterKey(masterKey: string): Promise<CryptoKey> {
   } else {
     raw = base64Decode(trimmed);
   }
-  if (raw.length !== 32) {
-    throw new Error("MASTER_KEY must decode to exactly 32 bytes (openssl rand -base64 32)");
-  }
+  if (raw.length !== 32) throw new Error("MASTER_KEY must decode to exactly 32 bytes (openssl rand -base64 32)");
+  return raw;
+}
+
+/** Import MASTER_KEY (64 hex digits or base64 32-byte) as an AES-GCM key. */
+export async function importMasterKey(masterKey: string): Promise<CryptoKey> {
+  const raw = await importMasterKeyBytes(masterKey);
   return crypto.subtle.importKey("raw", raw, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
 }
 

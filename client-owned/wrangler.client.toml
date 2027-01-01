@@ -24,7 +24,7 @@ compatibility_date = "2026-11-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "mizan-client-db"
-database_id = "REPLACE_WITH_CLIENT_D1_ID"
+database_id = "d1e30ae1-e07d-4b16-9488-4386da316190"
 
 [[durable_objects.bindings]]
 name = "CONVERSATION_COORDINATOR"

@@ -13,9 +13,10 @@
 // registry: this installation IS the tenant. D1 is the durable source of
 // truth; the Durable Object only coordinates.
 
+export { ConversationCoordinator } from "./conversation-coordinator";
 import { ensureInstallation, issueClaimCode, claimInstallation, createFirstAdmin, adminLogin } from "./claim";
 import { storeCredential, readCredential } from "./credentials";
-import { getSessionUser } from "../../src/lib/auth";
+import { getAdminSessionUser } from "./admin-session";
 import { runCron, processQueueMessage } from "./maintenance";
 import { processClientQueueMessage } from "./client-queue";
 import { recordWebhookSuccess } from "./ops";
@@ -100,7 +101,7 @@ async function handleAdmin(request: Request, env: ClientEnv, url: URL): Promise<
     return json({ authenticated: true }, 200, { "Set-Cookie": result.cookie! });
   }
 
-  const user = await getSessionUser(request, { SESSION_SECRET: env.SESSION_SECRET, DB: env.DB });
+  const user = await getAdminSessionUser(request, env);
   if (!user) return json({ error: "unauthorized" }, 401);
 
   if (request.method === "GET" && url.pathname === "/admin/me") {
@@ -158,7 +159,7 @@ async function withInstallationId(env: ClientEnv): Promise<ClientEnv & { INSTALL
 }
 
 async function verifySession(request: Request, env: ClientEnv): Promise<Response | null> {
-  const user = await getSessionUser(request, { SESSION_SECRET: env.SESSION_SECRET, DB: env.DB });
+  const user = await getAdminSessionUser(request, env);
   return user ? null : json({ error: "unauthorized" }, 401);
 }
 
@@ -194,7 +195,7 @@ export default {
 
     if (url.pathname.startsWith("/setup/wizard") || url.pathname.startsWith("/setup/checklist") || url.pathname.startsWith("/setup/business-profile")) {
       return handleSetupRoutes(request, await withInstallationId(env), url, async (req) => {
-        const user = await getSessionUser(req, { SESSION_SECRET: env.SESSION_SECRET, DB: env.DB });
+        const user = await getAdminSessionUser(req, env);
         return user !== null;
       });
     }
@@ -202,7 +203,7 @@ export default {
     if (url.pathname.startsWith("/admin/")) {
       const routeEnv = await withInstallationId(env);
       const verify = async (req: Request) => {
-        const user = await getSessionUser(req, { SESSION_SECRET: env.SESSION_SECRET, DB: env.DB });
+        const user = await getAdminSessionUser(req, env);
         return user !== null;
       };
       const slice2 = await handleAdminRoutes(request, routeEnv, url, verify);

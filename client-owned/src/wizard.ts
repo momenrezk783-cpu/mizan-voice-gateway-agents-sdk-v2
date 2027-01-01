@@ -20,14 +20,6 @@ export const WIZARD_STEPS = [
 
 export type WizardStep = (typeof WIZARD_STEPS)[number];
 
-export type BusinessProfile = {
-  businessName: string;
-  agentPersona: string;
-  knowledgeBase: string;
-  actionBoundaries: string[];
-  escalationRules: string[];
-};
-
 export type AccountChecklist = {
   hostingAccount: boolean;
   businessAndMessagingAssets: boolean;
@@ -114,13 +106,53 @@ export async function completeAccountChecklist(db: DBLike, checklist: Partial<Ac
 }
 
 /** Step 2: business profile. Escalation rules must include a human handoff. */
-export async function saveBusinessProfile(db: DBLike, profile: Partial<BusinessProfile>): Promise<WizardState> {
+export type BusinessProfile = {
+  businessName: string;
+  agentPersona: string;
+  knowledgeBase: string;
+  actionBoundaries: string[];
+  escalationRules: string[];
+  // Slice-4 extensions (optional at save time, always present on the
+  // normalized profile as empty strings/arrays so the reply builder can
+  // interpolate without branching):
+  description?: string;
+  services?: string[];
+  hours?: string;
+  location?: string;
+  contactEmail?: string;
+  contactPhone?: string;
+  policies?: string;
+  languageTone?: string;
+  handoffContact?: string;
+};
+
+function asStringArray(value: unknown): string[] {
+  return Array.isArray(value) ? value.map((s) => String(s).trim()).filter(Boolean) : [];
+}
+
+/** Current profile version counter (number of saved versions). */
+export async function getBusinessProfileVersion(db: DBLike): Promise<number> {
+  try {
+    const row = await db.prepare(`SELECT COUNT(*) AS n FROM profile_versions`).first<{ n: number }>();
+    return row?.n ?? 0;
+  } catch (error) {
+    // profile_versions may not exist until migration-slice4 runs — fall back to 0.
+    if (error instanceof Error && /no such table/i.test(error.message)) return 0;
+    throw error;
+  }
+}
+
+function normalizeProfile(profile: Partial<BusinessProfile>): { errors: string[]; normalized: BusinessProfile } {
   const errors: string[] = [];
-  const name = (profile.businessName ?? "").trim();
-  const persona = (profile.agentPersona ?? "").trim();
-  const knowledge = (profile.knowledgeBase ?? "").trim();
-  const boundaries = (profile.actionBoundaries ?? []).map((s) => String(s).trim()).filter(Boolean);
-  const escalation = (profile.escalationRules ?? []).map((s) => String(s).trim()).filter(Boolean);
+  // Hard caps keep any single profile field from dominating the system prompt.
+  const cap = (value: string | undefined, max: number): string =>
+    typeof value === "string" ? value.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/gu, "").slice(0, max) : "";
+
+  const name = cap(profile.businessName, 120).trim();
+  const persona = cap(profile.agentPersona, 1000).trim();
+  const knowledge = cap(profile.knowledgeBase, 4000).trim();
+  const boundaries = asStringArray(profile.actionBoundaries);
+  const escalation = asStringArray(profile.escalationRules);
   if (!name) errors.push("businessName is required");
   if (!persona) errors.push("agentPersona is required");
   if (!knowledge) errors.push("knowledgeBase is required");
@@ -129,9 +161,46 @@ export async function saveBusinessProfile(db: DBLike, profile: Partial<BusinessP
   if (escalation.length > 0 && !escalation.some((rule) => /human|agent|person|staff|employee/iu.test(rule))) {
     errors.push("escalationRules must include a human-handoff trigger");
   }
+  const normalized: BusinessProfile = {
+    businessName: name,
+    agentPersona: persona,
+    knowledgeBase: knowledge,
+    actionBoundaries: boundaries,
+    escalationRules: escalation,
+    description: cap(profile.description, 1000).trim(),
+    services: asStringArray(profile.services),
+    hours: cap(profile.hours, 300).trim(),
+    location: cap(profile.location, 300).trim(),
+    contactEmail: cap(profile.contactEmail, 200).trim(),
+    contactPhone: cap(profile.contactPhone, 40).trim(),
+    policies: cap(profile.policies, 4000).trim(),
+    languageTone: cap(profile.languageTone, 300).trim(),
+    handoffContact: cap(profile.handoffContact, 300).trim(),
+  };
+  return { errors, normalized };
+}
+
+export async function saveBusinessProfile(db: DBLike, profile: Partial<BusinessProfile>): Promise<WizardState> {
+  const { errors, normalized } = normalizeProfile(profile);
   if (errors.length > 0) throw new Error(`invalid business profile: ${errors.join("; ")}`);
-  const normalized: BusinessProfile = { businessName: name, agentPersona: persona, knowledgeBase: knowledge, actionBoundaries: boundaries, escalationRules: escalation };
-  return completeStep(db, "business_profile", (state) => ({ ...state, businessProfile: normalized }));
+  const now = Math.floor(Date.now() / 1000);
+  const version = (await getBusinessProfileVersion(db)) + 1;
+  try {
+    await db
+      .prepare(`INSERT INTO profile_versions (id, version, profile, created_at) VALUES (?, ?, ?, ?)`)
+      .bind(crypto.randomUUID(), version, JSON.stringify(normalized), now)
+      .run();
+  } catch (error) {
+    // profile_versions may not exist until migration-slice4 runs — versioning
+    // is best-effort history and must never block saving the current profile.
+    if (!(error instanceof Error) || !/no such table/i.test(error.message)) throw error;
+  }
+  const state = await completeStep(db, "business_profile", (state) => ({ ...state, businessProfile: normalized }));
+  await db
+    .prepare(`INSERT INTO audit_events (id, actor, action, detail, created_at) VALUES (?, 'system', 'business_profile_saved', ?, ?)`)
+    .bind(crypto.randomUUID(), `version=${version}`, now)
+    .run();
+  return state;
 }
 
 export async function getBusinessProfile(db: DBLike): Promise<BusinessProfile | null> {

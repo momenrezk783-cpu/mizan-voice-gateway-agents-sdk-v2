@@ -148,6 +148,17 @@ const accountMailer = (env: Env): Mailer => {
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
+    // Canonical host: the session cookie is __Host- prefixed (host-only by
+    // definition), so a login completed on www would not follow the user to
+    // apex or the reverse. One canonical host keeps the session alive across
+    // every page. GET/HEAD only — webhook POSTs never arrive on www.
+    if (env.ENVIRONMENT !== "preview" &&
+        (url.hostname === "www.mizanconsult.com") &&
+        (request.method === "GET" || request.method === "HEAD")) {
+      const canonical = new URL(url.href);
+      canonical.hostname = "mizanconsult.com";
+      return Response.redirect(canonical.href, 301);
+    }
     // Keys and customer data never travel over plain http.
     const insecure = httpsOnlyResponse(request, url, securityHeaders);
     if (insecure) return insecure;

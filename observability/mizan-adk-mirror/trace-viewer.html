@@ -1,0 +1,65 @@
+<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8">
+<style>
+body { color: var(--foreground); font-family: var(--font-family, sans-serif); background: transparent; margin: 0; padding: 4px; max-width: 860px; }
+h1 { font-size: 18px; margin: 4px 0 2px; }
+p.sub { color: var(--muted-foreground); font-size: 12px; margin: 0 0 12px; }
+.card { border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; margin: 10px 0; background: var(--card); }
+.head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+h2 { font-size: 14px; margin: 6px 0; }
+.badge { font-size: 11px; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--border); }
+.badge.ok { color: #22c55e; }
+.badge.warn { color: #eab308; }
+.user { font-size: 13px; margin: 6px 0; }
+.mono { font-size: 12px; margin: 4px 0; }
+.dim { color: var(--muted-foreground); }
+table { width: 100%; border-collapse: collapse; font-size: 12px; margin: 6px 0; }
+th, td { border: 1px solid var(--border); padding: 3px 8px; text-align: right; }
+th { color: var(--muted-foreground); font-weight: 600; }
+.final { font-size: 12px; white-space: pre-wrap; border-top: 1px solid var(--border); padding-top: 6px; margin: 8px 0 0; }
+footer { color: var(--muted-foreground); font-size: 11px; margin-top: 14px; line-height: 1.6; }
+</style></head><body>
+<h1>mizan_mirror داخل ADK Trace — الحالات الأربع</h1>
+<p class="sub">كل رسالة → نداء أداة واحد send_to_mizan → نقطة دخول محلية (harness بذاكرة مؤقتة + مزوّد AI وهمي) → رد ميزان verbatim + أحداث الـ trace</p>
+
+<section class="card">
+  <div class="head"><h2>الحالة 1 — رسالة عربية عادية</h2><span class="badge ok">PASS</span></div>
+  <p class="user">رسالة المستخدم: <b>السلام عليكم، عايز أعرف الخدمات</b></p>
+  <p class="mono dim">① function_call → send_to_mizan({&#x27;message&#x27;: &#x27;السلام عليكم، عايز أعرف الخدمات&#x27;, &#x27;session_id&#x27;: &#x27;adk-mirror&#x27;})</p>
+  <p class="mono">② نتيجة الأداة: trace_id: trc-4c3d304f-653 · status: ok · duration_ms: 2 · error: -</p>
+  <table><tr><th>المصدر</th><th>الحدث</th><th>ms</th><th>الحالة</th></tr><tr><td>mirror_harness</td><td>message_received</td><td>0</td><td>ok</td></tr><tr><td>mizan_internal_placeholder</td><td>session_loaded</td><td>0</td><td>ok</td></tr><tr><td>mirror_harness</td><td>reply_generated</td><td>0</td><td>ok</td></tr><tr><td>mirror_harness</td><td>reply_mock_sent</td><td>0</td><td>ok</td></tr></table>
+  <pre class="final">③ رد الإجنت النهائي:
+رد ميزان (verbatim):
+أهلاً بيك في ميزان — أقدر أساعدك في الاستشارات المالية والضرائب. تحب تفاصيل الخدمات؟
+trace_id: trc-4c3d304f-653 | status: ok | duration_ms: 2
+trace_events: [{&quot;source&quot;: &quot;mirror_harness&quot;, &quot;event&quot;: &quot;message_received&quot;, &quot;trace_id&quot;: &quot;trc-4c3d304f-653&quot;, &quot;ts_start&quot;: 231053.693128, &quot;duration_ms&quot;: 0, &quot;status&quot;: &quot;ok&quot;}, {&quot;source&quot;: &quot;mizan_internal_placeholder&quot;, &quot;event&quot;: &quot;session_loaded&quot;, &quot;trace_id&quot;: &quot;trc-4c3d304f-653&quot;, &quot;ts_start&quot;: 231053.696048, &quot;duration_ms&quot;: 0, &quot;status&quot;: &quot;ok&quot;}, {&quot;source&quot;: &quot;mirror_harness&quot;, &quot;event&quot;: &quot;reply_generated&quot;, &quot;trace_id&quot;: &quot;trc-4c3d304f-653&quot;, &quot;ts_start&quot;: 231056.030387, &quot;duration_ms&quot;: 0, &quot;status&quot;: &quot;ok&quot;}, {&quot;source&quot;: &quot;mirror_harness&quot;, &quot;event&quot;: &quot;reply_mock_sent&quot;, &quot;trace_id&quot;: &quot;trc-4c3d304f-653&quot;, &quot;ts_start&quot;: 231056.032778, &quot;duration_ms&quot;: 0, &quot;status&quot;: &quot;ok&quot;}]</pre>
+</section>
+<section class="card">
+  <div class="head"><h2>الحالة 2 — رسالة ناقصة</h2><span class="badge ok">PASS (مسار خطأ ظاهر)</span></div>
+  <p class="user">رسالة المستخدم: <b>عايز</b></p>
+  <p class="mono dim">① function_call → send_to_mizan({&#x27;message&#x27;: &#x27;عايز&#x27;, &#x27;session_id&#x27;: &#x27;adk-mirror&#x27;})</p>
+  <p class="mono">② نتيجة الأداة: trace_id: None · status: error · duration_ms: 3 · error: HTTP Error 500: Internal Server Error</p>
+  <p class='dim'>لا trace_events (مسار الخطأ رجع قبل تسجيلها)</p>
+  <pre class="final">③ رد الإجنت النهائي:
+ما فيش رد من ميزان. status: error | trace_id: None | error: HTTPError: HTTP Error 500: Internal Server Error</pre>
+</section>
+<section class="card">
+  <div class="head"><h2>الحالة 3 — فشل مزوّد AI (500)</h2><span class="badge ok">PASS</span></div>
+  <p class="user">رسالة المستخدم: <b>مين انت</b></p>
+  <p class="mono dim">① function_call → send_to_mizan({&#x27;message&#x27;: &#x27;مين انت&#x27;, &#x27;session_id&#x27;: &#x27;adk-mirror&#x27;})</p>
+  <p class="mono">② نتيجة الأداة: trace_id: trc-aa476e91-045 · status: suppressed · duration_ms: 3 · error: replyReason=ai_error</p>
+  <table><tr><th>المصدر</th><th>الحدث</th><th>ms</th><th>الحالة</th></tr><tr><td>mirror_harness</td><td>message_received</td><td>0</td><td>ok</td></tr><tr><td>mizan_internal_placeholder</td><td>session_loaded</td><td>0</td><td>ok</td></tr><tr><td>mirror_harness</td><td>external_call_failed</td><td>0</td><td>suppressed</td></tr><tr><td>mirror_harness</td><td>reply_mock_sent</td><td>0</td><td>suppressed</td></tr></table>
+  <pre class="final">③ رد الإجنت النهائي:
+ما فيش رد من ميزان. status: suppressed | trace_id: trc-aa476e91-045 | error: reply_suppressed: replyReason=ai_error</pre>
+</section>
+<section class="card">
+  <div class="head"><h2>الحالة 4 — timeout من ميزان</h2><span class="badge ok">PASS</span></div>
+  <p class="user">رسالة المستخدم: <b>السلام عليكم</b></p>
+  <p class="mono dim">① function_call → send_to_mizan({&#x27;message&#x27;: &#x27;السلام عليكم&#x27;, &#x27;session_id&#x27;: &#x27;adk-mirror&#x27;})</p>
+  <p class="mono">② نتيجة الأداة: trace_id: trc-78fc8430-403 · status: timeout · duration_ms: 8000 · error: no response from AI call within 8s</p>
+  <table><tr><th>المصدر</th><th>الحدث</th><th>ms</th><th>الحالة</th></tr><tr><td>mirror_harness</td><td>message_received</td><td>0</td><td>ok</td></tr><tr><td>mizan_internal_placeholder</td><td>session_loaded</td><td>0</td><td>ok</td></tr><tr><td>mirror_harness</td><td>external_call_failed</td><td>0</td><td>timeout</td></tr><tr><td>mirror_harness</td><td>reply_mock_sent</td><td>0</td><td>timeout</td></tr></table>
+  <pre class="final">③ رد الإجنت النهائي:
+ما فيش رد من ميزان. status: timeout | trace_id: trc-78fc8430-403 | error: ai_timeout: no response from AI call within 8s</pre>
+</section>
+<footer>الظاهر هنا: نداء الأداة الخارجي + أحداث harness حول النداء (message_received / session_loaded / reply_generated / reply_mock_sent). <br>
+مش ظاهر: أحداث خط السير الداخلية لميزان نفسه (intent/tool/pipeline) — المنتج لا يصدر trace API داخلي، والحدث "session_loaded" معلّم source=mizan_internal_placeholder لأنه غير متاح من المنتج.</footer>
+</body></html>

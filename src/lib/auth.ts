@@ -52,15 +52,21 @@ export async function getSessionUser(
 
 /**
  * Create a signed session token and set it as a cookie header.
+ * `sameSite` defaults to "Strict" (password logins, same-site form post). The
+ * central-auth callback MUST use "Lax": the session cookie is written in the
+ * response to a cross-site redirect chain (AI Hub -> callback), and SameSite=Strict
+ * cookies are not sent on the navigation that immediately follows, so the user
+ * lands on the app unauthenticated and is bounced straight back to /login.
  */
 export async function createSessionResponse(
   user: SessionUser,
   env: { SESSION_SECRET: string },
   revision?: string | null,
+  sameSite: "Strict" | "Lax" = "Strict",
 ): Promise<string> {
   const now = Math.floor(Date.now() / 1000);
   const token = await signToken({ ...user, jti: crypto.randomUUID(), iat: now, exp: now + SESSION_TTL, ...(revision ? { revision } : {}) }, env.SESSION_SECRET);
-  return `${COOKIE_NAME}=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${SESSION_TTL}`;
+  return `${COOKIE_NAME}=${token}; Path=/; HttpOnly; Secure; SameSite=${sameSite}; Max-Age=${SESSION_TTL}`;
 }
 
 /**

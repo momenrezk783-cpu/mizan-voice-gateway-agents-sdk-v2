@@ -62,23 +62,33 @@ function credentialType(provider: AiProvider): string {
 // Configuration
 // ---------------------------------------------------------------------------
 
-export type AiConfigInput = { provider: AiProvider; apiKey: string; dailyCap: number; perConversationCap: number };
+export type AiConfigInput = { provider: AiProvider; apiKey: string; dailyCap: number; perConversationCap: number; baseUrl?: string };
+
+const AI_BASE_URL_KEY = "ai_base_url";
+
+/** Base URL for openai-compatible providers (e.g. https://openrouter.ai/api/v1). */
+export async function getAiBaseUrl(db: DBLike): Promise<string | null> {
+  const row = await readSetting<{ baseUrl: string }>(db, AI_BASE_URL_KEY);
+  return row?.baseUrl ?? null;
+}
 
 /** Store the provider key (encrypted) + caps. Caps must be positive numbers. */
 export async function configureAiProvider(
   env: { DB: DBLike; MASTER_KEY: string },
   installationId: string,
   input: AiConfigInput,
-): Promise<{ stored: true; provider: AiProvider; caps: SpendCaps }> {
+): Promise<{ stored: true; provider: AiProvider; caps: SpendCaps; baseUrl: string | null }> {
   if (!AI_PROVIDERS.includes(input.provider)) throw new Error(`unsupported AI provider: ${input.provider}`);
   if (!input.apiKey || !input.apiKey.trim()) throw new Error("AI key must not be empty");
   const caps: SpendCaps = { dailyCap: Number(input.dailyCap), perConversationCap: Number(input.perConversationCap) };
   if (!Number.isFinite(caps.dailyCap) || caps.dailyCap <= 0) throw new Error("dailyCap must be a positive number");
   if (!Number.isFinite(caps.perConversationCap) || caps.perConversationCap <= 0) throw new Error("perConversationCap must be a positive number");
+  const baseUrl = input.baseUrl?.trim() ? input.baseUrl.trim().replace(/\/+$/u, "") : null;
   await storeCredential(env, installationId, credentialType(input.provider), input.apiKey.trim());
   await writeSetting(env.DB, CAPS_KEY, caps);
   await writeSetting(env.DB, AI_PROVIDER_KEY, { provider: input.provider });
-  return { stored: true, provider: input.provider, caps };
+  await writeSetting(env.DB, AI_BASE_URL_KEY, { baseUrl });
+  return { stored: true, provider: input.provider, caps, baseUrl };
 }
 
 export async function getCaps(db: DBLike): Promise<SpendCaps | null> {
@@ -113,6 +123,7 @@ export async function testAiProvider(
   if (!provider) throw new Error("No AI provider configured");
   const key = await readAiKey(env, installationId, provider);
   if (!key) throw new Error("AI key not stored for provider");
+  const storedBaseUrl = await getAiBaseUrl(env.DB);
   const now = Math.floor(Date.now() / 1000);
   let result: AiTestResult;
   try {
@@ -125,7 +136,7 @@ export async function testAiProvider(
       if (!response.ok) throw new Error(`provider returned status ${response.status}`);
       result = { ok: true, at: now, detail: "mock provider test succeeded" };
     } else {
-      const baseUrl = (options.baseUrl ?? "https://api.openai.com/v1").replace(/\/+$/u, "");
+      const baseUrl = (options.baseUrl ?? storedBaseUrl ?? "https://api.openai.com/v1").replace(/\/+$/u, "");
       const response = await (options.fetchImpl ?? globalThis.fetch)(`${baseUrl}/chat/completions`, {
         method: "POST",
         headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
@@ -244,6 +255,7 @@ export async function aiReply(
   if (!provider) return { ok: false, reason: "not_configured", detail: "no AI provider selected" };
   const key = await readAiKey(env, installationId, provider);
   if (!key) return { ok: false, reason: "not_configured", detail: "AI key missing for selected provider" };
+  const storedBaseUrl = await getAiBaseUrl(env.DB);
 
   let text = "";
   let usage: UsageRecord;
@@ -270,7 +282,7 @@ export async function aiReply(
           }
         : { provider, conversationId: input.conversationId, promptTokens: null, completionTokens: null, costEstimate: 0, usagePrecision: "unavailable" };
     } else {
-      const baseUrl = (input.baseUrl ?? "https://api.openai.com/v1").replace(/\/+$/u, "");
+      const baseUrl = (input.baseUrl ?? storedBaseUrl ?? "https://api.openai.com/v1").replace(/\/+$/u, "");
       const response = await (input.fetchImpl ?? globalThis.fetch)(`${baseUrl}/chat/completions`, {
         method: "POST",
         headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
