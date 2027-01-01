@@ -277,7 +277,9 @@ enabled = true
 [env.preview]
 name = "mizan-voice-preview"
 workers_dev = true
-keep_vars = false
+# CRITICAL: env blocks inherit the top-level routes. Without this empty list a
+# preview deploy would REASSIGN mizanconsult.com + www away from production.
+routes = []
 
 [env.preview.vars]
 ENVIRONMENT = "preview"
