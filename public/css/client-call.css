@@ -1,8 +1,11 @@
 /* ==========================================================================
-   client-call.css — "Mizan console" restyle for the client gateway
+   client-call.css — "Mizan console" restyle for the ENTIRE client gateway
    Loaded AFTER /css/dashboard.css and /css/workspace.css.
    Visual-only overrides: dark charcoal default + light paper theme,
    mint accent, 14px radius, RTL-safe (logical properties).
+   Covers ALL views (overview, analytics, activity, analytics, clients,
+   orders, channels, links, voice devices, billing, settings, operations)
+   plus the calls view.
    ========================================================================== */
 
 /* ---- Design tokens (override the workspace token layer) ---------------- */
@@ -410,4 +413,559 @@ body[data-tour-context="client"] #notifications-list li {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
   }
+}
+
+/* ==========================================================================
+   GENERAL EXTENSION — all remaining client views
+   (overview, analytics, inbox, clients/orders, my-quotes, activity,
+   knowledge, performance, reports, billing, settings, links,
+   voice-devices, data-plane, search). Same token system, visual-only.
+   ========================================================================== */
+
+/* ---- Headings & page headers -------------------------------------------- */
+body[data-tour-context="client"] h1,
+body[data-tour-context="client"] h2,
+body[data-tour-context="client"] h3,
+body[data-tour-context="client"] h4,
+body[data-tour-context="client"] h5 { color: var(--mz-ink); }
+body[data-tour-context="client"] .hd h1 { letter-spacing: -0.01em; }
+body[data-tour-context="client"] .hd p { color: var(--mz-muted); }
+body[data-tour-context="client"] .hd { border-block-end: 1px solid var(--mz-line); }
+
+/* ---- Buttons ------------------------------------------------------------- */
+body[data-tour-context="client"] .btn {
+  background: var(--mz-mint);
+  border: 1px solid var(--mz-mint);
+  color: #0b0f14;
+  border-radius: 10px;
+  font-weight: 600;
+}
+body[data-tour-context="client"] .btn:hover { filter: brightness(1.08); }
+body[data-tour-context="client"] .btn:disabled { opacity: 0.45; filter: none; cursor: not-allowed; }
+body[data-tour-context="client"] .btn.o {
+  background: transparent;
+  border: 1px solid var(--mz-line);
+  color: var(--mz-muted);
+}
+body[data-tour-context="client"] .btn.o:hover {
+  color: var(--mz-ink);
+  border-color: color-mix(in srgb, var(--mz-mint) 55%, var(--mz-line));
+  background: var(--mz-panel-2);
+  filter: none;
+}
+body[data-tour-context="client"] .cta {
+  background: var(--mz-mint-soft);
+  border: 1px solid color-mix(in srgb, var(--mz-mint) 40%, transparent);
+  color: var(--mz-mint);
+  border-radius: 999px;
+  font-weight: 600;
+}
+body[data-tour-context="client"] .cta:hover { background: color-mix(in srgb, var(--mz-mint) 24%, transparent); }
+body[data-tour-context="client"] .lk {
+  color: var(--mz-mint);
+  background: transparent;
+  border: 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+body[data-tour-context="client"] .lk:hover { color: color-mix(in srgb, var(--mz-mint) 75%, var(--mz-ink)); }
+
+/* ---- Inputs / selects / textareas --------------------------------------- */
+body[data-tour-context="client"] input[type="text"],
+body[data-tour-context="client"] input[type="search"],
+body[data-tour-context="client"] input[type="tel"],
+body[data-tour-context="client"] input[type="month"],
+body[data-tour-context="client"] select,
+body[data-tour-context="client"] textarea {
+  background: var(--mz-panel-2);
+  border: 1px solid var(--mz-line);
+  border-radius: 10px;
+  color: var(--mz-ink);
+  font-family: inherit;
+  padding: 9px 14px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+body[data-tour-context="client"] input::placeholder,
+body[data-tour-context="client"] textarea::placeholder { color: var(--mz-faint); }
+body[data-tour-context="client"] input:focus,
+body[data-tour-context="client"] select:focus,
+body[data-tour-context="client"] textarea:focus {
+  outline: none;
+  border-color: color-mix(in srgb, var(--mz-mint) 55%, var(--mz-line));
+  box-shadow: 0 0 0 3px var(--mz-mint-soft);
+}
+body[data-tour-context="client"] select option { background: var(--mz-panel); color: var(--mz-ink); }
+body[data-tour-context="client"] .fld { display: flex; flex-direction: column; gap: 8px; margin-block: 14px; }
+body[data-tour-context="client"] .fld .l,
+body[data-tour-context="client"] label { color: var(--mz-muted); font-size: 13px; font-weight: 600; }
+body[data-tour-context="client"] .product-check { display: flex; align-items: center; gap: 8px; color: var(--mz-muted); font-weight: 400; }
+
+/* ---- Tables (all views) --------------------------------------------------- */
+body[data-tour-context="client"] .table-scroll table,
+body[data-tour-context="client"] #business-opportunities table,
+body[data-tour-context="client"] #business-tasks table {
+  border-collapse: separate;
+  border-spacing: 0;
+  inline-size: 100%;
+}
+body[data-tour-context="client"] th {
+  color: var(--mz-faint);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border-block-end: 1px solid var(--mz-line);
+  padding: 10px 14px;
+  text-align: start;
+}
+body[data-tour-context="client"] td {
+  color: var(--mz-ink);
+  border-block-end: 1px solid color-mix(in srgb, var(--mz-line) 60%, transparent);
+  padding: 12px 14px;
+  text-align: start;
+  vertical-align: middle;
+}
+body[data-tour-context="client"] tbody tr { transition: background 0.12s ease; }
+body[data-tour-context="client"] tbody tr:hover td { background: var(--mz-panel-2); }
+body[data-tour-context="client"] tbody tr:hover td:first-child { border-start-start-radius: 10px; border-end-start-radius: 10px; }
+body[data-tour-context="client"] tbody tr:hover td:last-child { border-start-end-radius: 10px; border-end-end-radius: 10px; }
+body[data-tour-context="client"] tbody tr:last-child td { border-block-end: 0; }
+
+/* ---- Card headers / sections --------------------------------------------- */
+body[data-tour-context="client"] .ch { gap: 12px; }
+body[data-tour-context="client"] .ch h2,
+body[data-tour-context="client"] .ch h3 { color: var(--mz-ink); }
+body[data-tour-context="client"] .ch p { color: var(--mz-muted); }
+body[data-tour-context="client"] .mt {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-block-end: 1px dashed color-mix(in srgb, var(--mz-line) 70%, transparent);
+}
+body[data-tour-context="client"] .mt:last-of-type { border-block-end: 0; }
+body[data-tour-context="client"] .mt span { color: var(--mz-muted); }
+body[data-tour-context="client"] .mt b { color: var(--mz-ink); font-variant-numeric: tabular-nums; }
+
+/* Status line with dot (assistant status) */
+body[data-tour-context="client"] .stt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  background: var(--mz-panel-2);
+  border: 1px solid var(--mz-line);
+  border-radius: 12px;
+  margin-block: 12px;
+  color: var(--mz-muted);
+}
+body[data-tour-context="client"] .dot {
+  inline-size: 9px;
+  block-size: 9px;
+  border-radius: 50%;
+  background: var(--mz-amber);
+  box-shadow: 0 0 0 3px var(--mz-amber-soft);
+  flex-shrink: 0;
+}
+
+/* ---- Overview KPIs / grids / mini stats ---------------------------------- */
+body[data-tour-context="client"] .kpi .ki {
+  color: var(--mz-faint);
+  background: var(--mz-panel-2);
+  border: 1px solid var(--mz-line);
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+body[data-tour-context="client"] .kd { color: var(--mz-faint); font-size: 12px; }
+body[data-tour-context="client"] .ms { display: flex; gap: 18px; flex-wrap: wrap; margin-block: 10px; }
+body[data-tour-context="client"] .ms > div { display: flex; flex-direction: column; gap: 2px; }
+body[data-tour-context="client"] .ms span { color: var(--mz-faint); font-size: 12px; }
+body[data-tour-context="client"] .ms b { color: var(--mz-ink); font-variant-numeric: tabular-nums; }
+
+/* Weekly bars chart */
+body[data-tour-context="client"] .bars { align-items: flex-end; }
+body[data-tour-context="client"] .bc .bar {
+  background: linear-gradient(to top, var(--mz-mint), color-mix(in srgb, var(--mz-mint) 40%, transparent));
+  border-radius: 6px 6px 2px 2px;
+}
+body[data-tour-context="client"] .bc .bv { color: var(--mz-muted); font-family: var(--mz-mono); font-size: 11px; }
+body[data-tour-context="client"] .bc .bn { color: var(--mz-faint); font-size: 11px; }
+
+/* Setup card */
+body[data-tour-context="client"] .setup-card { border-color: color-mix(in srgb, var(--mz-mint) 26%, var(--mz-line)); }
+body[data-tour-context="client"] .setup-grid { gap: 20px; }
+body[data-tour-context="client"] .setup-grid strong { color: var(--mz-ink); }
+body[data-tour-context="client"] .setup-grid p { color: var(--mz-muted); margin-block: 6px; }
+body[data-tour-context="client"] .jr { gap: 20px; }
+
+/* ---- Analytics view ------------------------------------------------------- */
+body[data-tour-context="client"] .workspace-controls { gap: 8px; flex-wrap: wrap; }
+body[data-tour-context="client"] .workspace-controls button,
+body[data-tour-context="client"] .workspace-period button {
+  background: transparent;
+  border: 1px solid var(--mz-line);
+  color: var(--mz-muted);
+  border-radius: 999px;
+  padding: 7px 16px;
+  font-family: inherit;
+  cursor: pointer;
+}
+body[data-tour-context="client"] .workspace-controls button:hover,
+body[data-tour-context="client"] .workspace-period button:hover { color: var(--mz-ink); background: var(--mz-panel-2); }
+body[data-tour-context="client"] .workspace-period button[aria-pressed="true"] {
+  background: var(--mz-mint);
+  border-color: var(--mz-mint);
+  color: #0b0f14;
+  font-weight: 600;
+}
+body[data-tour-context="client"] .workspace-period {
+  background: var(--mz-panel-2);
+  border: 1px solid var(--mz-line);
+  border-radius: 999px;
+  padding: 3px;
+  gap: 2px;
+  display: inline-flex;
+}
+body[data-tour-context="client"] #workspace-refresh {
+  background: transparent;
+  border: 1px solid var(--mz-line);
+  color: var(--mz-muted);
+  border-radius: 999px;
+  padding: 7px 18px;
+  cursor: pointer;
+}
+body[data-tour-context="client"] #workspace-refresh:hover { color: var(--mz-ink); background: var(--mz-panel-2); }
+body[data-tour-context="client"] .workspace-source,
+body[data-tour-context="client"] .workspace-analytics { color: var(--mz-muted); }
+body[data-tour-context="client"] .workspace-chart h3 { margin-block: 0 12px; }
+body[data-tour-context="client"] .workspace-breakdown { color: var(--mz-muted); }
+body[data-tour-context="client"] .workspace-sources-grid { gap: 10px; }
+
+/* ---- Inbox view ------------------------------------------------------------ */
+body[data-tour-context="client"] .inbox-filters {
+  display: flex;
+  gap: 14px;
+  align-items: end;
+  flex-wrap: wrap;
+  margin-block-end: 14px;
+}
+body[data-tour-context="client"] .inbox-list { display: flex; flex-direction: column; gap: 8px; }
+body[data-tour-context="client"] .inbox-list > * {
+  background: var(--mz-panel-2);
+  border: 1px solid var(--mz-line);
+  border-radius: 12px;
+  padding: 12px 16px;
+  color: var(--mz-ink);
+}
+
+/* ---- Channels view --------------------------------------------------------- */
+body[data-tour-context="client"] #channel-cards > * {
+  background: var(--mz-panel);
+  border: 1px solid var(--mz-line);
+  border-radius: var(--mz-radius);
+  padding: 16px 18px;
+  color: var(--mz-ink);
+}
+
+/* ---- Activity view (workspace + glassbox executions) ----------------------- */
+body[data-tour-context="client"] .ws-exec-slot {
+  background: var(--mz-panel);
+  border: 1px solid var(--mz-line);
+  border-radius: var(--mz-radius);
+  box-shadow: var(--mz-shadow);
+  padding: 18px 20px;
+  margin-block: 18px;
+}
+body[data-tour-context="client"] .ws-exec-head { align-items: start; }
+body[data-tour-context="client"] .ws-help { color: var(--mz-muted); }
+body[data-tour-context="client"] .ws-mono {
+  font-family: var(--mz-mono);
+  font-size: 12px;
+  color: var(--mz-mint);
+  background: var(--mz-mint-soft);
+  border-radius: 6px;
+  padding: 1px 6px;
+}
+body[data-tour-context="client"] .ws-btn {
+  background: transparent;
+  border: 1px solid var(--mz-line);
+  color: var(--mz-muted);
+  border-radius: 10px;
+  cursor: pointer;
+  font-family: inherit;
+}
+body[data-tour-context="client"] .ws-btn:hover { color: var(--mz-ink); background: var(--mz-panel-2); }
+body[data-tour-context="client"] .ws-toolbar { display: flex; gap: 12px; flex-wrap: wrap; margin-block: 14px; }
+body[data-tour-context="client"] .ws-segmented {
+  background: var(--mz-panel-2);
+  border: 1px solid var(--mz-line);
+  border-radius: 999px;
+  padding: 3px;
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+body[data-tour-context="client"] .ws-segmented button {
+  background: transparent;
+  border: 0;
+  color: var(--mz-muted);
+  border-radius: 999px;
+  padding: 5px 14px;
+  cursor: pointer;
+  font-family: inherit;
+}
+body[data-tour-context="client"] .ws-segmented button[aria-pressed="true"] {
+  background: var(--mz-mint);
+  color: #0b0f14;
+  font-weight: 600;
+}
+body[data-tour-context="client"] .ws-search {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--mz-panel-2);
+  border: 1px solid var(--mz-line);
+  border-radius: 999px;
+  padding: 4px 6px 4px 14px;
+  color: var(--mz-faint);
+}
+body[data-tour-context="client"] .ws-search input {
+  background: transparent;
+  border: 0;
+  color: var(--mz-ink);
+  box-shadow: none;
+  padding: 4px;
+  min-inline-size: 160px;
+}
+body[data-tour-context="client"] .ws-search input:focus { box-shadow: none; border: 0; }
+body[data-tour-context="client"] .ws-meta { color: var(--mz-faint); font-size: 12.5px; }
+body[data-tour-context="client"] .ws-cluster { display: flex; gap: 8px; flex-wrap: wrap; margin-block: 10px; }
+body[data-tour-context="client"] .ws-op-list { display: flex; flex-direction: column; gap: 8px; margin-block: 10px; }
+body[data-tour-context="client"] .ws-op-list > * {
+  background: var(--mz-panel-2);
+  border: 1px solid var(--mz-line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  color: var(--mz-ink);
+}
+
+/* ---- Clients / orders / business panels ------------------------------------ */
+body[data-tour-context="client"] #followups-panel,
+body[data-tour-context="client"] #business-panel { overflow: hidden; }
+body[data-tour-context="client"] #customer-profile {
+  background: var(--mz-panel-2);
+  border: 1px solid var(--mz-line);
+  border-radius: 12px;
+  padding: 16px 18px;
+  margin-block: 14px;
+}
+body[data-tour-context="client"] #cp-timeline p,
+body[data-tour-context="client"] #cp-calls p {
+  color: var(--mz-muted);
+  margin-block: 4px;
+  font-size: 13px;
+}
+body[data-tour-context="client"] #business-opportunities,
+body[data-tour-context="client"] #business-tasks { margin-block: 10px 18px; overflow-x: auto; }
+
+/* ---- Knowledge view --------------------------------------------------------- */
+body[data-tour-context="client"] #knowledge-list > div { border-block-end: 1px solid var(--mz-line) !important; }
+body[data-tour-context="client"] #knowledge-list > div:last-child { border-block-end: 0; }
+
+/* ---- Performance / reports --------------------------------------------------- */
+body[data-tour-context="client"] .fq { margin-block: 12px; }
+body[data-tour-context="client"] .fr {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+}
+body[data-tour-context="client"] .fr span { color: var(--mz-muted); }
+body[data-tour-context="client"] .fr b { color: var(--mz-ink); font-variant-numeric: tabular-nums; }
+body[data-tour-context="client"] .tr {
+  background: var(--mz-panel-2);
+  border: 1px solid var(--mz-line);
+  border-radius: 999px;
+  block-size: 10px;
+  margin-block-start: 8px;
+  overflow: hidden;
+}
+body[data-tour-context="client"] .fl {
+  block-size: 100%;
+  background: linear-gradient(to inline-end, var(--mz-mint), color-mix(in srgb, var(--mz-mint) 55%, transparent));
+  border-radius: 999px;
+  transition: inline-size 0.4s ease;
+}
+
+/* ---- Billing ------------------------------------------------------------------ */
+body[data-tour-context="client"] .subscription-details { color: var(--mz-muted); }
+body[data-tour-context="client"] .subscription-details dt { color: var(--mz-faint); font-size: 12px; }
+body[data-tour-context="client"] .subscription-details dd { color: var(--mz-ink); font-weight: 600; }
+body[data-tour-context="client"] .receipt-list { display: flex; flex-direction: column; gap: 8px; }
+body[data-tour-context="client"] .receipt-list li {
+  background: var(--mz-panel-2);
+  border: 1px solid var(--mz-line);
+  border-radius: 12px;
+  padding: 10px 14px;
+  color: var(--mz-ink);
+  font-size: 13.5px;
+}
+body[data-tour-context="client"] .product-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+body[data-tour-context="client"] #subscription-renew label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-block: 10px;
+}
+
+/* ---- Settings / voice devices --------------------------------------------------- */
+body[data-tour-context="client"] .wave {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  block-size: 42px;
+  margin-block: 10px;
+}
+body[data-tour-context="client"] .wave i {
+  inline-size: 5px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--mz-mint) 55%, var(--mz-line));
+  animation: mzWave 1.2s ease-in-out infinite;
+}
+body[data-tour-context="client"] .wave i:nth-child(2n) { animation-delay: 0.12s; }
+body[data-tour-context="client"] .wave i:nth-child(3n) { animation-delay: 0.24s; }
+@keyframes mzWave { 0%, 100% { block-size: 8px; } 50% { block-size: 34px; } }
+body[data-tour-context="client"] #device-list > * {
+  background: var(--mz-panel-2);
+  border: 1px solid var(--mz-line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-block: 8px;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+body[data-tour-context="client"] #device-list p { color: var(--mz-ink); margin: 0; flex: 1; min-inline-size: 220px; }
+body[data-tour-context="client"] #device-credentials {
+  background: var(--mz-panel-2);
+  border: 1px solid color-mix(in srgb, var(--mz-amber) 35%, var(--mz-line));
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-block: 12px;
+}
+body[data-tour-context="client"] #device-credential-text {
+  font-family: var(--mz-mono);
+  font-size: 12.5px;
+  color: var(--mz-amber);
+  background: color-mix(in srgb, #0b0f14 55%, var(--mz-panel));
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-block: 10px;
+}
+body[data-tour-context="client"] #device-events { color: var(--mz-muted); }
+body[data-tour-context="client"] #device-events p { border-block-end: 1px dashed color-mix(in srgb, var(--mz-line) 70%, transparent); padding-block: 6px; }
+
+/* ---- Data plane (operations structure) ------------------------------------------- */
+body[data-tour-context="client"] .dp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+body[data-tour-context="client"] .dp-item {
+  background: var(--mz-panel-2);
+  border: 1px solid var(--mz-line);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+body[data-tour-context="client"] .dp-item b { display: block; color: var(--mz-ink); margin-block: 8px 4px; }
+body[data-tour-context="client"] .dp-item p { color: var(--mz-faint); font-size: 12.5px; margin: 0; }
+body[data-tour-context="client"] .dp-code {
+  font-family: var(--mz-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--mz-mint);
+  background: var(--mz-mint-soft);
+  border: 1px solid color-mix(in srgb, var(--mz-mint) 30%, transparent);
+  border-radius: 999px;
+  padding: 2px 10px;
+  display: inline-block;
+}
+body[data-tour-context="client"] .dp-note {
+  background: var(--mz-panel-2);
+  border: 1px solid var(--mz-line);
+  border-inline-start: 3px solid var(--mz-mint);
+  border-radius: 12px;
+  padding: 14px 16px;
+  color: var(--mz-muted);
+}
+body[data-tour-context="client"] .dp-flow { display: flex; flex-direction: column; gap: 8px; }
+body[data-tour-context="client"] .dp-rule {
+  background: var(--mz-panel-2);
+  border: 1px solid var(--mz-line);
+  border-radius: 10px;
+  padding: 10px 14px;
+  color: var(--mz-ink);
+  font-size: 13.5px;
+}
+
+/* ---- Links / QR view -------------------------------------------------------------- */
+body[data-tour-context="client"] #call-url,
+body[data-tour-context="client"] #embed-code {
+  font-family: var(--mz-mono);
+  font-size: 12.5px;
+  direction: ltr;
+  flex: 1;
+  min-inline-size: 0;
+}
+body[data-tour-context="client"] #social-links .btn.o { border-radius: 999px; }
+body[data-tour-context="client"] #qr-img {
+  background: #ffffff !important;
+  border: 1px solid var(--mz-line) !important;
+}
+
+/* ---- Internal search view ---------------------------------------------------------- */
+body[data-tour-context="client"] #internal-search-results {
+  background: var(--mz-panel) !important;
+  border: 1px dashed var(--mz-line) !important;
+}
+body[data-tour-context="client"] #internal-search-results .ki {
+  background: var(--mz-panel-2);
+  border: 1px solid var(--mz-line);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--mz-faint);
+}
+body[data-tour-context="client"] #search-placeholder-desc { color: var(--mz-muted); }
+
+/* ---- Top-level shell bits ----------------------------------------------------------- */
+body[data-tour-context="client"] .account-menu summary { color: var(--mz-muted); border-radius: 999px; padding: 4px 10px; cursor: pointer; }
+body[data-tour-context="client"] .account-menu summary:hover { background: var(--mz-panel-2); }
+body[data-tour-context="client"] .account-menu[open] summary { background: var(--mz-panel-2); }
+body[data-tour-context="client"] .account-menu .btn.o { margin-block-start: 8px; }
+body[data-tour-context="client"] .toast-banner {
+  background: var(--mz-panel);
+  color: var(--mz-ink);
+  border: 1px solid color-mix(in srgb, var(--mz-mint) 45%, var(--mz-line));
+  border-radius: 999px;
+  box-shadow: var(--mz-shadow);
+}
+body[data-tour-context="client"] .workspace-overlay { background: rgba(5, 9, 14, 0.6); }
+body[data-tour-context="client"] ::selection { background: color-mix(in srgb, var(--mz-mint) 35%, transparent); }
+
+/* ---- Responsive (all views) ----------------------------------------------------------- */
+@media (max-width: 780px) {
+  body[data-tour-context="client"] .hd { flex-direction: column; align-items: stretch; gap: 10px; }
+  body[data-tour-context="client"] .g4 { grid-template-columns: repeat(2, 1fr); }
+  body[data-tour-context="client"] .g3 { grid-template-columns: 1fr; }
+  body[data-tour-context="client"] .setup-grid { grid-template-columns: 1fr; }
+  body[data-tour-context="client"] .ws-toolbar { flex-direction: column; align-items: stretch; }
+  body[data-tour-context="client"] .dp-grid { grid-template-columns: 1fr; }
+  body[data-tour-context="client"] .inbox-filters { flex-direction: column; align-items: stretch; }
+  body[data-tour-context="client"] table { font-size: 13px; }
+  body[data-tour-context="client"] th, body[data-tour-context="client"] td { padding: 9px 10px; }
+}
+@media (max-width: 520px) {
+  body[data-tour-context="client"] .g4 { grid-template-columns: 1fr; }
+  body[data-tour-context="client"] .g2 { grid-template-columns: 1fr; }
 }
