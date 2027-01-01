@@ -72,20 +72,26 @@ export function resolveProviderOrder(env: TtsEnv): TtsProviderId[] {
   const allowed = env.ELEVENLABS_TTS_ENABLED?.trim().toLowerCase() === "false"
     ? PROVIDERS.filter(provider => provider !== "elevenlabs")
     : PROVIDERS;
-  const forced = allowed.find(provider => provider === asProvider(env.TTS_PROVIDER));
-  const primary = forced ?? allowed[0];
-  const forcedFallback = allowed.find(provider => provider === asProvider(env.TTS_FALLBACK_PROVIDER));
+  // Rank first among providers that actually have credentials, so an
+  // unconfigured provider cannot silently demote the fallback into primary
+  // (the regression: with only Google+Gradium keys and
+  // TTS_FALLBACK_PROVIDER=gradium, dropping the keyless ElevenLabs from the
+  // front made Gradium primary instead of secondary).
+  const rankedAll = allowed.filter(provider => hasCredentials(provider, env));
+  const ranked = rankedAll.length > 0 ? rankedAll : allowed;
+  const forced = ranked.find(provider => provider === asProvider(env.TTS_PROVIDER));
+  const primary = forced ?? ranked[0];
+  const forcedFallback = ranked.find(provider => provider === asProvider(env.TTS_FALLBACK_PROVIDER));
   const secondary = forcedFallback && forcedFallback !== primary
     ? forcedFallback
-    : allowed.find(provider => provider !== primary);
+    : ranked.find(provider => provider !== primary);
 
-  const ordered = [primary, secondary, ...allowed].filter(
-    (provider, index, list) => Boolean(provider) && allowed.includes(provider!) && list.indexOf(provider) === index
+  const ordered = [primary, secondary, ...ranked].filter(
+    (provider, index, list) => Boolean(provider) && ranked.includes(provider!) && list.indexOf(provider) === index
   ) as TtsProviderId[];
 
-  const usable = ordered.filter((provider) => hasCredentials(provider, env));
   // When nothing is configured, keep the order so the thrown error names a provider.
-  return usable.length > 0 ? usable : ordered;
+  return ordered;
 }
 
 /** Shorten a provider error to something safe to log: no keys, no bodies. */
