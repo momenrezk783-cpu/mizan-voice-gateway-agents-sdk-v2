@@ -8,7 +8,7 @@ export interface SessionUser {
   id: string;
   email: string;
   // NOTE (legacy): 'clinic_admin' is the stored D1 role value (rename needs a migration).
-  role: "super_admin" | "clinic_admin" | "employee";
+  role: "super_admin" | "clinic_admin" | "tenant_admin" | "employee";
   tenantSlug: string;
 }
 
@@ -164,7 +164,7 @@ async function verifyToken(
       typeof claims.id !== "string" || !claims.id ||
       typeof claims.email !== "string" || !claims.email ||
       typeof claims.tenantSlug !== "string" || (claims.revision !== undefined && typeof claims.revision !== 'string') ||
-      (claims.role !== "super_admin" && claims.role !== "clinic_admin" && claims.role !== "employee")) {
+      (claims.role !== "super_admin" && claims.role !== "clinic_admin" && claims.role !== "tenant_admin" && claims.role !== "employee")) {
     throw new Error("Expired or invalid session claims");
   }
   return { id: claims.id, email: claims.email, role: claims.role, tenantSlug: claims.tenantSlug, revision: claims.revision };

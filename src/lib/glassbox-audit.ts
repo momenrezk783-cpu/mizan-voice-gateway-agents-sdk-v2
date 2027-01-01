@@ -9,7 +9,7 @@ import type { SessionUser } from './auth';
 import { glassboxTenantScope } from './glassbox-execution';
 
 export const AUDIT_SCHEMA_VERSION = 'glassbox.audit.v1' as const;
-const ROLES = new Set(['super_admin', 'clinic_admin', 'employee']);
+const ROLES = new Set(['super_admin', 'clinic_admin', 'tenant_admin', 'employee']);
 const STATE = /^[a-z][a-z0-9_.-]{0,40}$/;
 const TASK_ID = /^[A-Za-z0-9_.:-]{1,160}$/;
 

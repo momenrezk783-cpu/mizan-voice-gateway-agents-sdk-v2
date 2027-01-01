@@ -118,7 +118,7 @@ VOICE_STREAM_FIRST_SENTENCE = "true"
 ELEVENLABS_TTS_ENABLED = "true"
 # Streaming model for ElevenLabs TTS: eleven_v4 uses the HTTP stream;
 # eleven_v4_turbo uses the Text-to-Dialogue WebSocket.
-ELEVENLABS_MODEL = "eleven_v4"
+ELEVENLABS_MODEL = "eleven_v4_turbo"
 # Gradium cloud voice. Mizan's voice is Egyptian Arabic; any ar-eg voice from the
 # live catalog may replace this ID (GET https://api.gradium.ai/api/voices/?include_catalog=true&language=ar).
 # The product has no gender identity, so the voice is swappable within ar-eg.
@@ -300,7 +300,7 @@ DEEPGRAM_LANGUAGE = "multi"
 TTS_STREAM_ONLY = "true"
 VOICE_STREAM_FIRST_SENTENCE = "true"
 ELEVENLABS_TTS_ENABLED = "true"
-ELEVENLABS_MODEL = "eleven_v4"
+ELEVENLABS_MODEL = "eleven_v4_turbo"
 TTS_PROVIDER = "elevenlabs"
 TTS_FALLBACK_PROVIDER = "google"
 GOOGLE_TTS_STREAM_MODEL = "gemini-3.8-flash-lite-tts"

@@ -22,7 +22,7 @@ function seed() {
     ('t-a','tenant-a','منشأة ألف','active'),
     ('t-b','tenant-b','منشأة باء','active');`);
   raw.prepare(`INSERT INTO portal_users(id, tenant_slug, email, password_hash, role) VALUES (?,?,?,?,?)`)
-    .run('u-a', 'tenant-a', 'owner@example.test', 'hash', 'clinic_admin');
+    .run('u-a', 'tenant-a', 'owner@example.test', 'hash', 'tenant_admin');
   return { raw, db };
 }
 
@@ -205,7 +205,7 @@ test('the first Hub account bootstraps an empty tenant as its admin', async () =
   const response = await centralAuthCallback(env(db), request, fetcher);
   assert.equal(response.status, 302);
   const user = raw.prepare(`SELECT role, tenant_slug FROM portal_users WHERE tenant_slug='tenant-b'`).get();
-  assert.equal(user.role, 'clinic_admin');
+  assert.equal(user.role, 'tenant_admin');
   const link = raw.prepare(`SELECT hub_account_id FROM hub_account_links l JOIN portal_users u ON u.id=l.user_id WHERE u.tenant_slug='tenant-b'`).get();
   assert.equal(link.hub_account_id, 'hub-acc-1');
 });
@@ -240,8 +240,8 @@ test('tenant ids are validated, never guessed', async () => {
 });
 
 test('Hub roles map to Voice roles with least privilege', () => {
-  assert.equal(voiceRole('owner'), 'clinic_admin');
-  assert.equal(voiceRole('billing_admin'), 'clinic_admin');
+  assert.equal(voiceRole('owner'), 'tenant_admin');
+  assert.equal(voiceRole('billing_admin'), 'tenant_admin');
   assert.equal(voiceRole('operator'), 'employee');
   assert.equal(voiceRole('reviewer'), 'employee');
   assert.equal(voiceRole('observer'), 'employee');
