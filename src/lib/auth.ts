@@ -7,6 +7,7 @@
 export interface SessionUser {
   id: string;
   email: string;
+  // NOTE (legacy): 'clinic_admin' is the stored D1 role value (rename needs a migration).
   role: "super_admin" | "clinic_admin" | "employee";
   tenantSlug: string;
 }
@@ -78,7 +79,7 @@ export function clearSessionCookie(): string {
 
 /**
  * Verify that the authenticated user has access to the given tenant.
- * Super admins can access any tenant. Clinic admins are scoped to their own.
+ * Super admins can access any tenant. Tenant admins are scoped to their own.
  */
 export function canAccessTenant(
   user: SessionUser,

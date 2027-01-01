@@ -12,7 +12,7 @@ import { analyticsApi, type AnalyticsEnv } from './lib/analytics';
 // Single unified worker handling:
 //   - Voice agent WebSocket routing (via routeAgentRequest)
 //   - Public patient voice page (/c/:slug)
-//   - Clinic portal API (/api/client/*)
+//   - Client portal API (/api/client/*)
 //   - Admin dashboard API (/api/admin/*)
 //   - Background queue consumer (D1 recording, session finalization)
 //   - Scheduled tasks (pilot expiry, stale session cleanup)
@@ -593,6 +593,8 @@ async function portalLogin(request: Request, env: Env): Promise<Response> {
   const sessionUser = {
     id: user.id,
     email: user.email,
+    // NOTE (legacy): 'clinic_admin' is the stored D1 role value — renaming requires a
+    // DB migration owner-run, so all role-string comparisons below stay verbatim.
     role: user.role as "super_admin" | "clinic_admin" | "employee",
     tenantSlug: user.tenant_slug,
   };

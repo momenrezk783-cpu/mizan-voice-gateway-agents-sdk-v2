@@ -304,11 +304,11 @@ const L = {
 
   const NOW = Math.floor(Date.now() / 1000);
   const ago = m => NOW - m * 60;
-  const TENANT = "al-noor-clinic";
+  const TENANT = "al-noor-business";
   const heroRows = [
-    { labelAr: "مقبولة + إيصال موثّق", labelEn: "Accepted + receipt", exec: mapMessageExecution({ tenant_slug: TENANT, id: "msg_3098", state: "accepted", receipt_id: "wamid.HBgMOTcxNTU1MDEyMzQ", received_at: ago(300), updated_at: ago(22), thread_id: "thr_8810" }), summaryAr: "تأكيد موعد الفحص أُرسل عبر واتساب وقبله المزوّد.", summaryEn: "Appointment reminder confirmation accepted by the messaging provider." },
+    { labelAr: "مقبولة + إيصال موثّق", labelEn: "Accepted + receipt", exec: mapMessageExecution({ tenant_slug: TENANT, id: "msg_3098", state: "accepted", receipt_id: "wamid.HBgMOTcxNTU1MDEyMzQ", received_at: ago(300), updated_at: ago(22), thread_id: "thr_8810" }), summaryAr: "تأكيد الموعد أُرسل عبر واتساب وقبله المزوّد.", summaryEn: "Booking confirmation accepted by the messaging provider." },
     { labelAr: "نفس الحالة بلا إيصال", labelEn: "Same native, no receipt", exec: mapMessageExecution({ tenant_slug: TENANT, id: "msg_3088", state: "accepted", receipt_id: null, received_at: ago(420), updated_at: ago(54), thread_id: "thr_8782" }), summaryAr: "رد الاستقبال مُعلَّم «مقبول» في النظام المحلي لكن receipt_id غائب.", summaryEn: "Reception reply marked accepted in the source without a receipt_id." },
-    { labelAr: "حجز بتأكيد تقويم", labelEn: "Calendar booking", exec: mapBookingExecution({ tenant_slug: TENANT, idempotency_key: "bk_ses_7881_initial_consult", session_id: "sess_7881", status: "confirmed", external_id: "gcal_evt_99a72f18", created_at: ago(19) }), summaryAr: "حجز استشارة أسنان في التقويم الخارجي برقم تأكيد من مزوّد التقويم.", summaryEn: "Dental consultation booking confirmed with an external calendar event id." }
+    { labelAr: "حجز بتأكيد تقويم", labelEn: "Calendar booking", exec: mapBookingExecution({ tenant_slug: TENANT, idempotency_key: "bk_ses_7881_initial_consult", session_id: "sess_7881", status: "confirmed", external_id: "gcal_evt_99a72f18", created_at: ago(19) }), summaryAr: "حجز استشارة أعمال في التقويم الخارجي برقم تأكيد من مزوّد التقويم.", summaryEn: "Business consultation booking confirmed with an external calendar event id." }
   ];
   let heroIdx = 0;
   function statusPill(status) {
@@ -424,8 +424,8 @@ const L = {
       bodyEn: "The UI never passes a tenant override. The server re-reads membership, role and tenant status from D1 on every request. Cross-tenant parameter overrides are rejected.",
       ptsAr: ["حساب معلّق أو دور غير مصرح يتلقى 403 مع رسالة عربية واضحة.", "محادثات مساحة العمل خاصة بصاحبها حتى داخل نفس المنشأة."],
       ptsEn: ["Suspended tenants and forbidden roles receive 403 with an explicit reason.", "Workspace conversations stay private even to colleagues in the same tenant."],
-      demoAr: [{ t: "كوكي الجلسة الموقّع (__Host-)", p: "SessionUser.tenantSlug = 'al-noor-clinic'", b: "المصدر الوحيد للنطاق", c: "var(--green-bg);color:var(--green)" }, { t: "?tenant=other-tenant في الرابط", p: "Rejected: tenant override is not accepted", b: "مرفوض 400 / 403", c: "var(--red-bg);color:var(--red)" }],
-      demoEn: [{ t: "Signed __Host- session cookie", p: "SessionUser.tenantSlug = 'al-noor-clinic'", b: "Authoritative scope", c: "var(--green-bg);color:var(--green)" }, { t: "?tenant=other-tenant in URL", p: "Rejected: tenant override is not accepted", b: "Denied 400 / 403", c: "var(--red-bg);color:var(--red)" }]
+      demoAr: [{ t: "كوكي الجلسة الموقّع (__Host-)", p: "SessionUser.tenantSlug = 'al-noor-business'", b: "المصدر الوحيد للنطاق", c: "var(--green-bg);color:var(--green)" }, { t: "?tenant=other-tenant في الرابط", p: "Rejected: tenant override is not accepted", b: "مرفوض 400 / 403", c: "var(--red-bg);color:var(--red)" }],
+      demoEn: [{ t: "Signed __Host- session cookie", p: "SessionUser.tenantSlug = 'al-noor-business'", b: "Authoritative scope", c: "var(--green-bg);color:var(--green)" }, { t: "?tenant=other-tenant in URL", p: "Rejected: tenant override is not accepted", b: "Denied 400 / 403", c: "var(--red-bg);color:var(--red)" }]
     },
     {
       tabAr: "٥. الجزئي ليس غيابًا", tabEn: "5. Partial ≠ absence", num: "05",
@@ -458,8 +458,8 @@ const L = {
       rule: "content API → sanitized envelope only · external write → explicit owner approval",
       bodyAr: "واجهة سجل التنفيذ لا تفكّ تشفير رسائل ولا تعيد أرقام هواتف أو أسماء عملاء أو أسرار ربط. وأي كتابة خارجية تحتاج موافقة صريحة، والنتيجة غير المؤكدة تُطابَق مع المزوّد قبل أي إعادة.",
       bodyEn: "The ledger API never decrypts message text or returns phone numbers, names or credentials. External writes require explicit owner approval, and uncertain outcomes are reconciled before any retry.",
-      ptsAr: ["معرّفات المعرض تُطوى خلف زر «التفاصيل التقنية» لتقليل الضوضاء.", "الأدوار محدودة بـ super_admin و clinic_admin لواجهة عقد التنفيذ."],
-      ptsEn: ["Technical IDs stay tucked behind a details toggle to keep the UI calm.", "Execution ledger API is gated to super_admin and clinic_admin roles."],
+      ptsAr: ["معرّفات المعرض تُطوى خلف زر «التفاصيل التقنية» لتقليل الضوضاء.", "الأدوار محدودة بـ super_admin و tenant_admin لواجهة عقد التنفيذ."],
+      ptsEn: ["Technical IDs stay tucked behind a details toggle to keep the UI calm.", "Execution ledger API is gated to super_admin and tenant_admin roles."],
       demoAr: [{ t: "uncertain أو unconfirmed", p: "next_action = reconcile · recovery = manual_review", b: "مطابقة فقط — لا زر إعادة", c: "var(--rust-bg);color:var(--rust)" }, { t: "كتابة CRM / Desk خارجية", p: "owner_business_actions.state = awaiting_confirmation", b: "بانتظار موافقة المالك", c: "var(--amber-bg);color:var(--amber)" }],
       demoEn: [{ t: "uncertain or unconfirmed", p: "next_action = reconcile · recovery = manual_review", b: "Reconcile — no retry", c: "var(--rust-bg);color:var(--rust)" }, { t: "External CRM / Desk write", p: "owner_business_actions.state = awaiting_confirmation", b: "Owner approval required", c: "var(--amber-bg);color:var(--amber)" }]
     }

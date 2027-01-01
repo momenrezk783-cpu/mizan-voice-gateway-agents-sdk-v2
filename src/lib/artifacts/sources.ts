@@ -48,6 +48,8 @@ const MAX_SCAN_MESSAGES = 200;
 
 export function artifactActor(user: SessionUser): ChatActor {
   const role: OwnerRole = user.role === "super_admin" ? "platform_owner"
+    // NOTE (legacy): 'clinic_admin' is the stored D1 role value; mapped to the
+    // generic display role tenant_admin.
     : user.role === "clinic_admin" ? "tenant_admin" : "employee";
   return {
     channel: "dashboard",

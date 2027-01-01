@@ -34,7 +34,9 @@ export async function searchClientData(db: D1Database, slug: string, q: string, 
       ) ORDER BY started_at DESC LIMIT 20`).bind(slug, q, q, q, q).all<{
         id: string; selected_doctor: string | null; selected_slot: string | null; started_at: number;
       }>();
-    for (const r of rows.results) hits.push({ id: r.id, kind: "call", title: r.selected_doctor || "مكالمة مسجلة", detail: r.selected_slot || "عرض تفاصيل المكالمة من سجل المكالمات", timestamp: r.started_at });
+    // Display is generic ("مكالمة مسجلة") — the legacy selected_doctor column is still
+    // queried in SQL for match purposes but its value is never shown in the UI.
+    for (const r of rows.results) hits.push({ id: r.id, kind: "call", title: "مكالمة مسجلة", detail: r.selected_slot || "عرض تفاصيل المكالمة من سجل المكالمات", timestamp: r.started_at });
   }
   return hits.sort((a, b) => (b.timestamp ?? 0) - (a.timestamp ?? 0));
 }
@@ -51,7 +53,8 @@ export async function searchAdminData(db: D1Database, q: string): Promise<Search
     .bind(q, q, q).all<{ id: string; selected_doctor: string | null; started_at: number; tenant_name: string }>();
   const hits: SearchHit[] = [
     ...tenants.results.map(r => ({ id: r.slug, kind: "tenant" as const, title: r.name, detail: r.industry, timestamp: r.created_at })),
-    ...calls.results.map(r => ({ id: r.id, kind: "call" as const, title: r.tenant_name, detail: r.selected_doctor || "مكالمة مسجلة", timestamp: r.started_at }))
+    // Same generic display rule: selected_doctor stays in SQL only, never in UI text.
+    ...calls.results.map(r => ({ id: r.id, kind: "call" as const, title: r.tenant_name, detail: "مكالمة مسجلة", timestamp: r.started_at }))
   ];
   return hits.sort((a, b) => (b.timestamp ?? 0) - (a.timestamp ?? 0));
 }

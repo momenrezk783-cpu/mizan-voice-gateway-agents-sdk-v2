@@ -973,8 +973,8 @@ function callState(c) {
 function callActionLine(c) {
   // One plain-language line: what the agent actually did on this call.
   const slot = c.selected_slot ? String(c.selected_slot) : '';
-  const who = c.selected_doctor ? String(c.selected_doctor) : '';
-  if (c.booking_confirmed === 1) return 'تم تأكيد حجز موعد' + (slot ? ' بتوقيت ' + slot : '') + (who ? ' — ' + who : '');
+  // Display is generic — the legacy selected_doctor value is never shown to the client.
+  if (c.booking_confirmed === 1) return 'تم تأكيد حجز موعد' + (slot ? ' بتوقيت ' + slot : '');
   if (c.intent_resolved === 1) {
     const verbs = {
       business_request: 'طلب أعمال تم تسجيله ومتابعته',

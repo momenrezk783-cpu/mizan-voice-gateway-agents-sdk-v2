@@ -158,6 +158,7 @@ export async function resolveHubTenant(env: CentralAuthEnv, hubTenantId: unknown
 
 /** Hub membership role -> Voice role. Unknown roles get the least privilege. */
 export function voiceRole(hubRole: unknown): SessionUser["role"] {
+  // NOTE (legacy): returns the stored D1 role value 'clinic_admin' (rename needs a migration).
   if (hubRole === "owner" || hubRole === "billing_admin") return "clinic_admin";
   return "employee";
 }

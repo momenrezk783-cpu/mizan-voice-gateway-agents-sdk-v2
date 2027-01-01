@@ -61,6 +61,7 @@ export async function discoverCapabilities(env: CapabilityEnv, slug: string, rol
     Promise.resolve().then(() => env.DB.prepare(`SELECT 1 FROM telegram_operator_grants g
       JOIN telegram_links l ON l.chat_id=g.chat_id AND l.tenant_slug=g.tenant_slug
       JOIN portal_users u ON u.id=g.portal_user_id AND u.tenant_slug=g.tenant_slug
+      -- NOTE (legacy): 'clinic_admin' is the stored D1 role value — kept verbatim.
       WHERE g.tenant_slug=? AND u.role IN ('clinic_admin','super_admin')
       AND (?='dashboard' AND u.id=? OR ?='telegram' AND g.chat_id=?) LIMIT 1`)
       .bind(slug, channel, sender, channel, sender).first()),
