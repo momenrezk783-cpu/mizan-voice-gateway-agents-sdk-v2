@@ -41,6 +41,9 @@ export async function processClientQueueMessage(env: ClientEnv, body: Record<str
       storage: memoryStorage(),
       send: async (ch, recipient, text, secrets) =>
         ch === "messenger" ? sendMessengerMessage(secrets, recipient, text) : sendWhatsAppMessage(secrets, recipient, text),
+      // This path is reached only through a signature-verified live webhook —
+      // record real launch-gate evidence (never from self-tests).
+      evidence: true,
     },
   );
   return { replied: result.replied, replyReason: result.replyReason };

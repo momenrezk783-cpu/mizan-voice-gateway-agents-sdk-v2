@@ -98,13 +98,14 @@ export async function handleAdminRoutes(request: Request, env: RouteEnv, url: UR
   // --- AI configuration -----------------------------------------------------
   if (url.pathname === "/admin/ai/config" && request.method === "POST") {
     if (!(await verifyAdmin(request))) return unauthorized();
-    const body = (await request.json().catch(() => ({}))) as { provider?: string; apiKey?: string; dailyCap?: number; perConversationCap?: number };
+    const body = (await request.json().catch(() => ({}))) as { provider?: string; apiKey?: string; dailyCap?: number; perConversationCap?: number; baseUrl?: string };
     try {
       const result = await configureAiProvider(env, installation.installation_id, {
         provider: body.provider as never,
         apiKey: body.apiKey ?? "",
         dailyCap: body.dailyCap ?? 0,
         perConversationCap: body.perConversationCap ?? 0,
+        baseUrl: body.baseUrl,
       });
       return json({ stored: true, provider: result.provider, caps: result.caps }, 201);
     } catch (error) {

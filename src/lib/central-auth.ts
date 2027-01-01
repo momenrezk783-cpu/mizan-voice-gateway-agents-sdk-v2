@@ -265,7 +265,7 @@ export async function centralAuthCallback(
     return jsonResponse({ error: "This account needs to be linked to Voice by its owner", code: "account_link_required" }, 403, clearState);
   }
   const revision = typeof identity.revision === "string" ? identity.revision : null;
-  const session = await createSessionResponse(user, env, revision);
+  const session = await createSessionResponse(user, env, revision, "Lax");
   const headers = new Headers({ location: pending.next, "cache-control": "no-store" });
   headers.append("set-cookie", stateCookie("", 0));
   headers.append("set-cookie", session);

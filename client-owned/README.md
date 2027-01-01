@@ -158,6 +158,12 @@ never secrets.
 
 ```sh
 npx tsc --noEmit -p client-owned/tsconfig.json
-npm test                        # includes tests/client-owned-*.test.mjs
+npm run test:client-owned       # all three suites (35 tests)
+
+# Exact per-slice commands (slice 2 needs the TS loader — running it bare
+# fails with ERR_MODULE_NOT_FOUND):
+npm run test:client-owned:slice1   # node --test tests/client-owned.test.mjs
+npm run test:client-owned:slice2   # node --import ./tests/ts-register.mjs --test tests/slice2-client-owned.test.mjs
+npm run test:client-owned:slice3   # node --test tests/client-owned-slice3.test.mjs
 npx wrangler deploy -c client-owned/wrangler.client.toml   # in the CLIENT's account
 ```
