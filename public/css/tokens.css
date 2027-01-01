@@ -1,0 +1,118 @@
+/* ============================================================================
+   Mizan design tokens v1 (DRAFT — awaiting owner approval)
+   Single source of color/type/space/motion. No raw hex allowed outside this
+   file once a surface migrates. Includes a legacy mapping shim so existing
+   pages keep working unchanged until their slice migrates (S0 = zero visual
+   change; the shim maps old token names to these values).
+   Budget: this file must stay under ~6 KB.
+   ========================================================================== */
+
+:root{
+  color-scheme: light dark;
+
+  /* type */
+  --mz-font: "Segoe UI", Tahoma, system-ui, -apple-system, "Noto Sans Arabic", sans-serif;
+  --mz-fs-12: 12px; --mz-fs-13: 13px; --mz-fs-14: 14px; --mz-fs-15: 15px;
+  --mz-fs-17: 17px; --mz-fs-20: 20px; --mz-fs-24: 24px; --mz-fs-32: 32px; --mz-fs-44: 44px;
+
+  /* spacing (4px grid) */
+  --mz-s-1: 4px;  --mz-s-2: 8px;  --mz-s-3: 12px; --mz-s-4: 16px;
+  --mz-s-5: 24px; --mz-s-6: 32px; --mz-s-7: 48px;  --mz-s-8: 64px;
+
+  /* radius / motion */
+  --mz-r-sm: 8px; --mz-r: 14px; --mz-r-lg: 20px; --mz-r-pill: 999px;
+  --mz-t-fast: 150ms; --mz-t: 220ms; --mz-t-slow: 320ms;
+  --mz-ease: cubic-bezier(.2,.7,.3,1);
+
+  /* z-index scale */
+  --mz-z-sticky: 10; --mz-z-overlay: 20; --mz-z-drawer: 30; --mz-z-modal: 40; --mz-z-toast: 50;
+}
+
+:root{ /* light palette */
+  --mz-bg: #f4f6f9;
+  --mz-surface: #ffffff;
+  --mz-surface-2: #f7f9fc;
+  --mz-ink: #1b2733;
+  --mz-muted: #627d98;
+  --mz-border: #dfe6ee;
+  --mz-border-strong: #b9c8d8;
+  --mz-accent: #0f6e84;
+  --mz-accent-soft: #e8f7f9;
+  --mz-on-accent: #ffffff;
+  --mz-ok: #2f9e77;        --mz-ok-soft: #e7f7f1;
+  --mz-warn: #b7791f;      --mz-warn-soft: #fdf3e0;
+  --mz-danger: #c05656;    --mz-danger-soft: #fdeeee;
+  --mz-info: #245edb;      --mz-info-soft: #eef2fd;
+  --mz-focus: #245edb;
+  --mz-e1: 0 1px 2px rgb(27 39 51 / .06), 0 1px 4px rgb(27 39 51 / .06);
+  --mz-e2: 0 4px 12px rgb(27 39 51 / .12);
+  --mz-e3: 0 12px 32px rgb(27 39 51 / .20);
+}
+
+[data-theme="dark"]{ /* dark palette */
+  --mz-bg: #10161c;
+  --mz-surface: #18222b;
+  --mz-surface-2: #1e2a34;
+  --mz-ink: #e8eef4;
+  --mz-muted: #9fb3c8;
+  --mz-border: #2a3a46;
+  --mz-border-strong: #3a5062;
+  --mz-accent: #5fc4d6;
+  --mz-accent-soft: #1d3a44;
+  --mz-on-accent: #10161c;
+  --mz-ok: #6fd3a9;        --mz-ok-soft: #1d3d33;
+  --mz-warn: #ffda98;      --mz-warn-soft: #3d2f14;
+  --mz-danger: #ff8a8a;    --mz-danger-soft: #3d2323;
+  --mz-info: #7ce8f3;      --mz-info-soft: #16323c;
+  --mz-focus: #7ce8f3;
+  --mz-e1: 0 1px 2px rgb(0 0 0 / .4);
+  --mz-e2: 0 4px 12px rgb(0 0 0 / .5);
+  --mz-e3: 0 12px 32px rgb(0 0 0 / .6);
+}
+
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]):not([data-theme="dark"]){
+    /* OS-following default: same values as [data-theme="dark"] */
+    --mz-bg: #10161c; --mz-surface: #18222b; --mz-surface-2: #1e2a34;
+    --mz-ink: #e8eef4; --mz-muted: #9fb3c8; --mz-border: #2a3a46; --mz-border-strong: #3a5062;
+    --mz-accent: #5fc4d6; --mz-accent-soft: #1d3a44; --mz-on-accent: #10161c;
+    --mz-ok: #6fd3a9; --mz-ok-soft: #1d3d33; --mz-warn: #ffda98; --mz-warn-soft: #3d2f14;
+    --mz-danger: #ff8a8a; --mz-danger-soft: #3d2323; --mz-info: #7ce8f3; --mz-info-soft: #16323c;
+    --mz-focus: #7ce8f3;
+    --mz-e1: 0 1px 2px rgb(0 0 0 / .4); --mz-e2: 0 4px 12px rgb(0 0 0 / .5); --mz-e3: 0 12px 32px rgb(0 0 0 / .6);
+  }
+}
+
+/* Accessibility helpers */
+:focus-visible{ outline: 2px solid var(--mz-focus); outline-offset: 2px; }
+
+/* RTL direction-aware icons: apply .mz-icon-flip ONLY to directional icons
+   (arrows, chevrons, back/forward, send, external-link). Never to phone/mic/check. */
+[dir="rtl"] .mz-icon-flip{ transform: scaleX(-1); }
+
+@media (prefers-reduced-motion: reduce){
+  *, *::before, *::after{ animation-duration: 1ms !important; transition-duration: 1ms !important; }
+}
+
+/* ============================================================================
+   LEGACY SHIM (S0 compat — deleted slice by slice as pages migrate)
+   Maps the forked per-file token names to the values above.
+   ========================================================================== */
+:root{
+  --bg: var(--mz-bg); --surface: var(--mz-surface); --ink: var(--mz-ink);
+  --muted: var(--mz-muted); --border: var(--mz-border); --border-strong: var(--mz-border-strong);
+  --red: var(--mz-danger); --red-bg: var(--mz-danger-soft);
+  --accent: var(--mz-accent); --accent-soft: var(--mz-accent-soft);
+  --ok: var(--mz-ok); --warn: var(--mz-warn); --gold: var(--mz-warn);
+  --info: var(--mz-info); --neutral: var(--mz-muted); --faint: var(--mz-surface-2);
+  --ws-bg: var(--mz-bg); --ws-panel: var(--mz-surface); --ws-line: var(--mz-border);
+  --ws-line-strong: var(--mz-border-strong); --ws-ink: var(--mz-ink); --ws-muted: var(--mz-muted);
+  --ws-ok: var(--mz-ok); --ws-ok-soft: var(--mz-ok-soft); --ws-warn: var(--mz-warn);
+  --ws-warn-soft: var(--mz-warn-soft); --ws-danger: var(--mz-danger);
+  --ws-info: var(--mz-info); --ws-info-soft: var(--mz-info-soft); --ws-gold: var(--mz-warn);
+  --ws-gold-soft: var(--mz-warn-soft); --ws-neutral: var(--mz-muted);
+  --ws-neutral-soft: var(--mz-surface-2); --ws-focus: var(--mz-focus);
+  --ws-sidebar: var(--mz-surface-2); --ws-sidebar-ink: var(--mz-ink);
+  --ws-sidebar-muted: var(--mz-muted); --ws-sidebar-active: var(--mz-accent-soft);
+  --ws-sidebar-active-ink: var(--mz-accent);
+}

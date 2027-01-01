@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Specimen — نظام تصميم ميزان (staging only)</title>
+<link rel="stylesheet" href="/css/tokens.css">
+<style>
+  /* Specimen page: consumes ONLY tokens.css + this layout sheet. */
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--mz-bg);color:var(--mz-ink);font-family:var(--mz-font);font-size:var(--mz-fs-15);line-height:1.7}
+  .wrap{max-width:980px;margin:0 auto;padding:0 var(--mz-s-5)}
+  header.site{position:sticky;top:0;z-index:10;background:var(--mz-surface);border-bottom:1px solid var(--mz-border)}
+  header.site .wrap{display:flex;gap:var(--mz-s-4);align-items:center;height:56px}
+  h1{font-size:var(--mz-fs-24);margin:0}
+  .tag-draft{background:var(--mz-warn-soft);color:var(--mz-warn);border-radius:var(--mz-r-pill);padding:2px 12px;font-size:var(--mz-fs-12);font-weight:700}
+  section{padding:var(--mz-s-6) 0;border-top:1px solid var(--mz-border)}
+  h2{font-size:var(--mz-fs-20);margin:0 0 var(--mz-s-4)}
+  .row{display:flex;gap:var(--mz-s-4);flex-wrap:wrap;align-items:center}
+  .card{background:var(--mz-surface);border:1px solid var(--mz-border);border-radius:var(--mz-r);padding:var(--mz-s-5)}
+  .grid{display:grid;gap:var(--mz-s-4);grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+  .swatches{display:grid;gap:var(--mz-s-3);grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}
+  .sw{border:1px solid var(--mz-border);border-radius:var(--mz-r-sm);overflow:hidden;font-size:var(--mz-fs-12)}
+  .sw i{display:block;height:44px}
+  .sw span{display:block;padding:4px 8px;background:var(--mz-surface);color:var(--mz-muted);direction:ltr;text-align:left}
+  /* buttons */
+  .btn{display:inline-flex;align-items:center;gap:6px;font:inherit;font-weight:700;border-radius:var(--mz-r-pill);border:1px solid transparent;padding:8px 20px;cursor:pointer;text-decoration:none;color:var(--mz-ink);transition:background-color var(--mz-t-fast) var(--mz-ease),border-color var(--mz-t-fast) var(--mz-ease)}
+  .btn:focus-visible{outline:2px solid var(--mz-focus);outline-offset:2px}
+  .btn.p{background:var(--mz-accent);color:var(--mz-on-accent)}
+  .btn.p:hover{filter:brightness(1.08)}
+  .btn.p:active{transform:translateY(1px)}
+  .btn.o{border-color:var(--mz-accent);color:var(--mz-accent);background:transparent}
+  .btn.o:hover{background:var(--mz-accent-soft)}
+  .btn.g{background:transparent;color:var(--mz-muted)}
+  .btn.g:hover{color:var(--mz-ink)}
+  .btn.d{background:var(--mz-danger);color:var(--mz-on-accent)}
+  .btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+  .btn.loading{color:transparent;position:relative}
+  .btn.loading::after{content:"";position:absolute;inset:0;margin:auto;width:16px;height:16px;border-radius:50%;border:2px solid var(--mz-border-strong);border-top-color:var(--mz-accent);animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+  /* inputs */
+  .field{display:flex;flex-direction:column;gap:4px;max-width:280px}
+  .field label{font-size:var(--mz-fs-13);font-weight:600}
+  .field .hint{font-size:var(--mz-fs-12);color:var(--mz-muted)}
+  input,select,textarea{font:inherit;color:var(--mz-ink);background:var(--mz-surface);border:1px solid var(--mz-border-strong);border-radius:var(--mz-r-sm);padding:8px 12px;transition:border-color var(--mz-t-fast) var(--mz-ease)}
+  input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--mz-focus);outline-offset:1px;border-color:var(--mz-focus)}
+  input.err{border-color:var(--mz-danger)}
+  .err-msg{color:var(--mz-danger);font-size:var(--mz-fs-12)}
+  input:disabled,select:disabled,textarea:disabled{background:var(--mz-surface-2);opacity:.6;cursor:not-allowed}
+  /* badges */
+  .badge{display:inline-flex;align-items:center;gap:6px;border-radius:var(--mz-r-pill);padding:2px 12px;font-size:var(--mz-fs-12);font-weight:700}
+  .badge::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+  .badge.ok{background:var(--mz-ok-soft);color:var(--mz-ok)}
+  .badge.warn{background:var(--mz-warn-soft);color:var(--mz-warn)}
+  .badge.danger{background:var(--mz-danger-soft);color:var(--mz-danger)}
+  .badge.info{background:var(--mz-accent-soft);color:var(--mz-accent)}
+  .badge.neutral{background:var(--mz-surface-2);color:var(--mz-muted)}
+  /* alerts */
+  .alert{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--mz-border);border-inline-start:4px solid;border-radius:var(--mz-r-sm);background:var(--mz-surface);padding:12px 16px;max-width:560px}
+  .alert.ok{border-inline-start-color:var(--mz-ok)} .alert.warn{border-inline-start-color:var(--mz-warn)}
+  .alert.danger{border-inline-start-color:var(--mz-danger)} .alert.info{border-inline-start-color:var(--mz-accent)}
+  /* table */
+  table{width:100%;border-collapse:collapse;background:var(--mz-surface);border:1px solid var(--mz-border);border-radius:var(--mz-r);overflow:hidden}
+  th,td{padding:10px 14px;text-align:start;border-bottom:1px solid var(--mz-border);font-size:var(--mz-fs-14)}
+  th{background:var(--mz-surface-2);font-weight:700;font-size:var(--mz-fs-13)}
+  tr:last-child td{border-bottom:0}
+  td.num{font-variant-numeric:tabular-nums;direction:ltr}
+  /* skeleton */
+  .sk{background:linear-gradient(90deg,var(--mz-surface-2),var(--mz-border),var(--mz-surface-2));background-size:200% 100%;animation:sk 1.2s var(--mz-ease) infinite;border-radius:6px;height:14px}
+  @keyframes sk{to{background-position:-200% 0}}
+  .call-dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+  .call-dot.live{background:var(--mz-danger);animation:pulse 1.4s var(--mz-ease) infinite}
+  .call-dot.idle{background:var(--mz-muted)} .call-dot.connecting{background:var(--mz-warn)} .call-dot.ended{background:var(--mz-border-strong)}
+  @keyframes pulse{50%{opacity:.35}}
+  .ltr-demo{direction:ltr;text-align:left}
+</style>
+</head>
+<body>
+<header class="site"><div class="wrap">
+  <h1>Specimen</h1><span class="tag-draft">مسودة — لم يُعتمد</span>
+  <span style="flex:1"></span>
+  <a class="btn o" href="?lang=en" lang="en" hreflang="en">English</a>
+</div></header>
+
+<div class="wrap">
+  <section id="tokens">
+    <h2>1. الألوان الدلالية (tokens.css)</h2>
+    <div class="swatches">
+      <div class="sw"><i style="background:var(--mz-bg)"></i><span>--mz-bg</span></div>
+      <div class="sw"><i style="background:var(--mz-surface)"></i><span>--mz-surface</span></div>
+      <div class="sw"><i style="background:var(--mz-surface-2)"></i><span>--mz-surface-2</span></div>
+      <div class="sw"><i style="background:var(--mz-ink)"></i><span>--mz-ink</span></div>
+      <div class="sw"><i style="background:var(--mz-muted)"></i><span>--mz-muted</span></div>
+      <div class="sw"><i style="background:var(--mz-border)"></i><span>--mz-border</span></div>
+      <div class="sw"><i style="background:var(--mz-accent)"></i><span>--mz-accent</span></div>
+      <div class="sw"><i style="background:var(--mz-accent-soft)"></i><span>--mz-accent-soft</span></div>
+      <div class="sw"><i style="background:var(--mz-ok)"></i><span>--mz-ok</span></div>
+      <div class="sw"><i style="background:var(--mz-warn)"></i><span>--mz-warn</span></div>
+      <div class="sw"><i style="background:var(--mz-danger)"></i><span>--mz-danger</span></div>
+      <div class="sw"><i style="background:var(--mz-focus)"></i><span>--mz-focus</span></div>
+    </div>
+  </section>
+
+  <section id="type">
+    <h2>2. الخطوط والمقاسات</h2>
+    <p style="font-size:var(--mz-fs-44);font-weight:800;margin:0">عنوان 44</p>
+    <p style="font-size:var(--mz-fs-24);font-weight:700;margin:0">عنوان 24</p>
+    <p style="font-size:var(--mz-fs-17);margin:0">نص 17</p>
+    <p style="font-size:var(--mz-fs-15);margin:0">النص الأساسي 15 — مساعد ميزان الصوتي يرد على عملائك باللهجة المصرية <bdi>Mizan Voice AI</bdi>.</p>
+    <p style="font-size:var(--mz-fs-13);color:var(--mz-muted);margin:0">نص ثانوي 13 muted</p>
+    <p class="ltr-demo" style="font-size:var(--mz-fs-14)">LTR block: phone <bdi dir="ltr">+20 100 123 4567</bdi> · invoice <bdi dir="ltr">INV-2026-0041</bdi></p>
+  </section>
+
+  <section id="buttons">
+    <h2>3. الأزرار — كل الحالات</h2>
+    <div class="row">
+      <button class="btn p">أساسي</button>
+      <button class="btn o">محدد</button>
+      <button class="btn g">شفاف</button>
+      <button class="btn d">حذف</button>
+      <button class="btn p" disabled>معطّل</button>
+      <button class="btn p loading">تحميل</button>
+      <button class="btn p" style="border:2px solid var(--mz-focus)">Focus</button>
+    </div>
+  </section>
+
+  <section id="inputs">
+    <h2>4. الحقول — كل الحالات</h2>
+    <div class="row" style="align-items:flex-start">
+      <div class="field"><label for="i1">البريد الإلكتروني</label><input id="i1" type="email" placeholder="name@company.eg"><span class="hint">النص المساعد</span></div>
+      <div class="field"><label for="i2">رقم الهاتف</label><input id="i2" class="err" value="0101234"><span class="err-msg">⚠ رقم الهاتف غير مكتمل</span></div>
+      <div class="field"><label for="i3">معطّل</label><input id="i3" value="قيمة مقفولة" disabled></div>
+      <div class="field"><label for="s1">القناة</label><select id="s1"><option>WhatsApp</option><option>Messenger</option></select></div>
+      <div class="field"><label for="t1">ملاحظات</label><textarea id="t1" rows="2"></textarea></div>
+    </div>
+  </section>
+
+  <section id="status">
+    <h2>5. الحالات والشارات</h2>
+    <div class="row">
+      <span class="badge ok">resolved</span>
+      <span class="badge warn">waiting human</span>
+      <span class="badge danger">dedupe triggered</span>
+      <span class="badge info">active · DO</span>
+      <span class="badge neutral">archived</span>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <span class="call-dot idle"></span> idle
+      <span class="call-dot connecting"></span> connecting
+      <span class="call-dot live"></span> live
+      <span class="call-dot ended"></span> ended
+    </div>
+    <div class="row" style="margin-top:12px">
+      <div class="alert info">معلومة: تم حفظ الإعدادات.</div>
+      <div class="alert warn">تحذير: مفتاح القناة قارب على الانتهاء.</div>
+      <div class="alert danger">خطأ: فشل الاتصال بقاعدة البيانات. <button class="btn o" style="padding:2px 10px">إعادة المحاولة</button></div>
+      <div class="alert ok">نجاح: تم ربط القناة.</div>
+    </div>
+  </section>
+
+  <section id="table">
+    <h2>6. جدول + loading + empty</h2>
+    <table>
+      <thead><tr><th>المحادثة</th><th>القناة</th><th>الحالة</th><th>المدة</th></tr></thead>
+      <tbody>
+        <tr><td>#c-8f21</td><td>WhatsApp</td><td><span class="badge ok">resolved</span></td><td class="num">00:02:41</td></tr>
+        <tr><td>#c-8f1e</td><td>Web chat</td><td><span class="badge info">active · DO</span></td><td class="num">00:00:18</td></tr>
+        <tr><td>#c-8f19</td><td>WhatsApp</td><td><span class="badge warn">waiting human</span></td><td class="num">00:04:07</td></tr>
+      </tbody>
+    </table>
+    <div class="row" style="margin-top:16px">
+      <div class="card" style="width:220px"><div class="sk" style="width:60%"></div><div class="sk" style="width:90%;margin-top:8px"></div><div class="sk" style="width:40%;margin-top:8px"></div></div>
+      <div class="card" style="width:220px;text-align:center;color:var(--mz-muted)">لا توجد محادثات بعد<br><button class="btn o" style="margin-top:8px;padding:4px 14px">ابدأ أول محادثة</button></div>
+      <div class="card" style="width:220px;text-align:center;color:var(--mz-muted)">القناة غير متصلة<br><span class="badge danger">not connected</span></div>
+    </div>
+  </section>
+</div>
+</body>
+</html>
