@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f4f6f9">
+<meta name="theme-color" content="#0b0f14">
 <title>مساعدك — Mizan Workspace</title>
 <link rel="stylesheet" href="/css/tokens.css">
     <link rel="stylesheet" href="/css/site.css">
@@ -70,6 +70,57 @@
     .sp-head nav .ws-btn{padding:5px 8px}
   }
   @media(prefers-reduced-motion:reduce){.sp-log{scroll-behavior:auto}}
+
+  /* M4 dark theme (owner-approved charcoal + mint, docs/design-system-spec.md
+     + public/css/tokens.css). Page-scoped CSS only: dark charcoal+mint is the
+     default --ws-* palette here; /js/workspace.js keeps applying its stored or
+     system preference via data-workspace-theme (light restores warm paper).
+     No JS, ids, classes, or aria changed. */
+  body[data-workspace-surface="support"] {
+    --ws-bg: #0b0f14; --ws-bg-soft: #0e141b;
+    --ws-panel: #121821; --ws-panel-2: #171f2b; --ws-panel-3: #101720;
+    --ws-ink: #e8edf4; --ws-ink-2: #b7c2d0; --ws-muted: #8a97a8; --ws-faint: #5b6879;
+    --ws-line: #232d3c; --ws-line-strong: #2e3b4e;
+    --ws-brand: #3ddc97; --ws-brand-strong: #34c787; --ws-brand-soft: rgba(61,220,151,.12); --ws-brand-ink: #04120b;
+    --ws-accent: #3ddc97; --ws-accent-strong: #34c787; --ws-accent-ink: #04120b;
+    --ws-accent-soft: rgba(61,220,151,.12); --ws-accent-soft-ink: #3ddc97;
+    --ws-gold: #f0b429; --ws-gold-soft: rgba(240,180,41,.14);
+    --ws-ok: #3ddc97; --ws-ok-soft: rgba(61,220,151,.12);
+    --ws-warn: #f0b429; --ws-warn-soft: rgba(240,180,41,.14);
+    --ws-danger: #f0526a; --ws-danger-soft: rgba(240,82,106,.14);
+    --ws-info: #5aa7f0; --ws-info-soft: rgba(90,167,240,.14);
+    --ws-neutral: #8a97a8; --ws-neutral-soft: #171f2b;
+    --ws-focus: 0 0 0 3px rgba(61,220,151,.30);
+    --ws-shadow-1: 0 1px 3px rgb(0 0 0 / .25);
+    --ws-shadow-2: 0 8px 24px rgb(0 0 0 / .35);
+    --ws-shadow-3: 0 12px 32px rgb(0 0 0 / .6);
+    color-scheme: dark;
+  }
+  body[data-workspace-surface="support"] .sp-brand-mark { color: #04120b; }
+  body[data-workspace-surface="support"] .sp-msg.tenant { color: var(--ws-ink); }
+  body[data-workspace-surface="support"] .sp-msg.tenant .sp-msg-meta { color: var(--ws-muted); }
+  body[data-workspace-surface="support"][data-workspace-theme="light"] {
+    --ws-bg: #f6f4ef; --ws-bg-soft: #f0ede6;
+    --ws-panel: #ffffff; --ws-panel-2: #f0ede6; --ws-panel-3: #f6f4ef;
+    --ws-ink: #1c2430; --ws-ink-2: #5c6b7d; --ws-muted: #5c6b7d; --ws-faint: #9aa5b1;
+    --ws-line: #e3ded4; --ws-line-strong: #d0c9ba;
+    --ws-brand: #149e6a; --ws-brand-strong: #149e6a; --ws-brand-soft: rgba(20,158,106,.10); --ws-brand-ink: #ffffff;
+    --ws-accent: #149e6a; --ws-accent-strong: #149e6a; --ws-accent-ink: #ffffff;
+    --ws-accent-soft: rgba(20,158,106,.10); --ws-accent-soft-ink: #149e6a;
+    --ws-gold: #b77b0a; --ws-gold-soft: rgba(183,123,10,.12);
+    --ws-ok: #149e6a; --ws-ok-soft: rgba(20,158,106,.10);
+    --ws-warn: #b77b0a; --ws-warn-soft: rgba(183,123,10,.12);
+    --ws-danger: #d0334e; --ws-danger-soft: rgba(208,51,78,.10);
+    --ws-info: #2b6cb0; --ws-info-soft: rgba(43,108,176,.10);
+    --ws-neutral: #5c6b7d; --ws-neutral-soft: #f0ede6;
+    --ws-focus: 0 0 0 3px rgba(20,158,106,.30);
+    --ws-shadow-1: 0 1px 3px rgb(30 40 60 / .08);
+    --ws-shadow-2: 0 8px 24px rgb(30 40 60 / .14);
+    --ws-shadow-3: 0 12px 32px rgb(30 40 60 / .20);
+    color-scheme: light;
+  }
+  body[data-workspace-surface="support"][data-workspace-theme="light"] .sp-brand-mark { color: #ffffff; }
+  body[data-workspace-surface="support"][data-workspace-theme="light"] .sp-msg.tenant { color: #ffffff; }
 </style>
 </head>
 <body data-workspace-surface="support">

@@ -108,7 +108,10 @@ img, svg { max-width: 100%; }
 code, .mono { font-family: var(--mono); font-size: 0.86em; direction: ltr; unicode-bidi: isolate; display: inline-block; }
 .ltr { direction: ltr; unicode-bidi: isolate; }
 [hidden] { display: none !important; }
-:focus-visible { outline: 3px solid rgba(31, 107, 87, 0.32); outline-offset: 3px; border-radius: 8px; }
+/* M4 token alignment with public/css/tokens.css (landing keeps its approved
+   light warm-paper theme): focus rings read from the shared mint focus token. */
+:focus-visible { outline: 3px solid rgba(20, 158, 106, 0.4); outline-offset: 3px; border-radius: 8px; }
+body.landing .voice-call-button:focus-visible { outline: 3px solid rgba(20, 158, 106, 0.4); outline-offset: 3px; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
 .skip-link { position: fixed; inset-block-start: -80px; inset-inline-start: 16px; z-index: 999; background: var(--brand); color: #fff; padding: 10px 16px; border-radius: 10px; font-weight: 700; transition: inset-block-start .2s; }
 .skip-link:focus { inset-block-start: 12px; color: #fff; }
@@ -395,7 +398,7 @@ body.landing .voice-call-button {
   transition: background .16s var(--ease), border-color .16s var(--ease), transform .12s var(--ease);
 }
 body.landing .voice-call-button:hover { background: var(--brand-dark); border-color: var(--brand-dark); }
-body.landing .voice-call-button:focus-visible { outline: 3px solid rgba(31, 107, 87, .32); outline-offset: 3px; }
+body.landing .voice-call-button:focus-visible { outline: 3px solid rgba(20, 158, 106, .32); outline-offset: 3px; }
 body.landing #home-voice-demo.outline { background: var(--surface); color: var(--ink-2); border-color: var(--border-strong); }
 body.landing .hero-ctas .voice-call-button { min-height: 48px; padding: 12px 20px; border-radius: 12px; font-size: 15px; }
 body.landing .hero h1 { margin: 0 0 14px; }
