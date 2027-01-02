@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>تواصل معنا | ميزان</title>
+  <link rel="stylesheet" href="/css/tokens.css">
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--mz-bg);color:var(--mz-ink);font-family:var(--mz-font);line-height:1.7}
+    .wrap{max-width:60rem;margin-inline:auto;padding:var(--mz-s-6) var(--mz-s-4) var(--mz-s-8)}
+    .hero{padding-block:var(--mz-s-8) var(--mz-s-6)}
+    .eyebrow{color:var(--mz-accent);font-size:var(--mz-fs-13);font-weight:600;letter-spacing:.06em}
+    h1{font-size:clamp(var(--mz-fs-32),5vw,var(--mz-fs-44));margin:var(--mz-s-2) 0}
+    .lede{color:var(--mz-muted);font-size:var(--mz-fs-17);max-width:42rem}
+    .cards{display:grid;gap:var(--mz-s-4);grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+    .card{background:var(--mz-surface);border:1px solid var(--mz-border);border-radius:var(--mz-r);padding:var(--mz-s-5)}
+    .card h2{font-size:var(--mz-fs-17);margin:0 0 var(--mz-s-2)}
+    .card p{margin:0;color:var(--mz-muted);font-size:var(--mz-fs-14)}
+    .value{color:var(--mz-ink);direction:ltr;unicode-bidi:isolate;display:inline-block;font-size:var(--mz-fs-15)}
+    .pill{display:inline-block;background:var(--mz-accent-soft);color:var(--mz-accent);border-radius:var(--mz-r-pill);padding:2px var(--mz-s-3);font-size:var(--mz-fs-12);font-weight:600}
+    .form-card{background:var(--mz-surface);border:1px solid var(--mz-border);border-radius:var(--mz-r-lg);padding:var(--mz-s-6);margin-top:var(--mz-s-7)}
+    .form-card h2{font-size:var(--mz-fs-24);margin:0 0 var(--mz-s-2)}
+    .field{margin-block:var(--mz-s-4)}
+    label{display:block;font-size:var(--mz-fs-14);font-weight:600;margin-bottom:var(--mz-s-2)}
+    input,textarea{width:100%;background:var(--mz-surface-2);color:var(--mz-ink);border:1px solid var(--mz-border);border-radius:var(--mz-r-sm);padding:var(--mz-s-3);font:inherit;font-size:var(--mz-fs-15)}
+    input:focus-visible,textarea:focus-visible{outline:2px solid var(--mz-focus);outline-offset:1px;border-color:var(--mz-focus)}
+    .err{color:var(--mz-danger);font-size:var(--mz-fs-13);min-height:1.2em;display:block;margin-top:var(--mz-s-1)}
+    .btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:var(--mz-s-3) var(--mz-s-6);background:var(--mz-accent);color:var(--mz-on-accent);border:0;border-radius:var(--mz-r-pill);font:inherit;font-weight:700;cursor:pointer}
+    .btn:hover{filter:brightness(1.08)}
+    .pending{margin-top:var(--mz-s-4);color:var(--mz-warn);background:var(--mz-warn-soft);border:1px solid var(--mz-warn);border-radius:var(--mz-r-sm);padding:var(--mz-s-3);font-size:var(--mz-fs-14)}
+    .hours{margin-top:var(--mz-s-7)}
+    .hours table{width:100%;border-collapse:collapse;font-size:var(--mz-fs-14)}
+    .hours td,.hours th{padding:var(--mz-s-2) var(--mz-s-3);border-bottom:1px solid var(--mz-border);text-align:start}
+    .hours th{color:var(--mz-muted);font-weight:600}
+    footer{border-top:1px solid var(--mz-border);margin-top:var(--mz-s-8);padding:var(--mz-s-5) 0;text-align:center;color:var(--mz-muted);font-size:var(--mz-fs-14)}
+    footer a{color:var(--mz-accent)}
+    a:focus-visible{outline:2px solid var(--mz-focus);outline-offset:2px;border-radius:2px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <span class="eyebrow">ميزان — الاستشارات الصوتية الذكية</span>
+      <h1>تواصل معنا</h1>
+      <p class="lede">نحن هنا للإجابة على أسئلتك حول خدمات ميزان. اختر الوسيلة المناسبة لك، أو أرسل لنا رسالة عبر النموذج أدناه.</p>
+    </header>
+
+    <section aria-labelledby="methods-h">
+      <h2 id="methods-h" class="eyebrow">وسائل التواصل</h2>
+      <div class="cards">
+        <article class="card">
+          <h2>البريد الإلكتروني</h2>
+          <p><span class="value">hello@example-consult.com</span></p>
+          <p>نرد عادةً خلال يوم عمل واحد.</p>
+        </article>
+        <article class="card">
+          <h2>الهاتف</h2>
+          <p><span class="value">+00 000 000 0000</span></p>
+          <p>اتصال مباشر خلال ساعات العمل.</p>
+        </article>
+        <article class="card">
+          <h2>واتساب</h2>
+          <p><span class="value">+00 000 000 0000</span></p>
+          <p>مراسلة نصية فقط — يُفعَّل لاحقًا.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="form-card" aria-labelledby="form-h">
+      <h2 id="form-h">أرسل رسالة</h2>
+      <p class="lede">اكتب احتياجك وسنتواصل معك لترتيب استشارة مجانية.</p>
+      <form id="contact-form" novalidate>
+        <div class="field">
+          <label for="cf-name">الاسم</label>
+          <input id="cf-name" name="name" type="text" required autocomplete="name" dir="auto">
+          <span class="err" id="cf-name-err" aria-live="polite"></span>
+        </div>
+        <div class="field">
+          <label for="cf-email">البريد الإلكتروني</label>
+          <input id="cf-email" name="email" type="email" required autocomplete="email" dir="ltr" style="unicode-bidi:isolate">
+          <span class="err" id="cf-email-err" aria-live="polite"></span>
+        </div>
+        <div class="field">
+          <label for="cf-msg">الرسالة</label>
+          <textarea id="cf-msg" name="message" rows="5" required dir="auto"></textarea>
+          <span class="err" id="cf-msg-err" aria-live="polite"></span>
+        </div>
+        <button class="btn" type="submit">إرسال الرسالة</button>
+        <p class="pending" role="note">يتم تفعيل الإرسال في مرحلة الربط — هذا النموذج يعمل حاليًا بواجهة التحقق فقط ولا يرسل أي بيانات.</p>
+      </form>
+    </section>
+
+    <section class="hours" aria-labelledby="hours-h">
+      <h2 id="hours-h" class="eyebrow">ساعات العمل</h2>
+      <div class="card">
+        <table>
+          <tr><th>الأحد — الخميس</th><td>9:00 ص — 6:00 م</td></tr>
+          <tr><th>الخميس (نصف يوم)</th><td>9:00 ص — 2:00 م</td></tr>
+          <tr><th>الجمعة — السبت</th><td>مغلق</td></tr>
+        </table>
+        <p style="margin-top:var(--mz-s-3)">التوقيت: القاهرة (UTC+2).</p>
+      </div>
+    </section>
+
+    <footer>
+      <p><a href="/">← العودة إلى الصفحة الرئيسية | ميزان</a></p>
+    </footer>
+  </div>
+  <script>
+    // Validation only — no submission endpoint exists yet.
+    var form = document.getElementById('contact-form');
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var ok = true;
+      [['cf-name','أدخل اسمك.'],['cf-email','أدخل بريدًا إلكترونيًا صحيحًا.'],['cf-msg','اكتب رسالتك.']].forEach(function (p) {
+        var el = document.getElementById(p[0]), err = document.getElementById(p[0] + '-err');
+        var valid = el.checkValidity();
+        err.textContent = valid ? '' : p[1];
+        if (!valid) ok = false;
+      });
+      form.classList.toggle('has-errors', !ok);
+    });
+  </script>
+</body>
+</html>

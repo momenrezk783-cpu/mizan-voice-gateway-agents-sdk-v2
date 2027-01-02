@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>تسجيل الدخول — Mizan Voice AI</title>
+<link rel="stylesheet" href="/css/tokens.css">
 <style>
 :root {
   --primary: #0B2D4B;
@@ -237,11 +238,26 @@ input:focus {
   .pn { padding: 44px 24px; }
 }
 
-/* Acoustic Intelligence authentication theme; preserve existing login behavior. */
-:root { --primary:#0b2d4b;--primary-2:#071f35;--secondary:#006875;--secondary-2:#7ce8f3;--bg:#f7f9fc;--border:#d1dfee;--text-sec:#334e68;--text-muted:#536b7c;}
-body {background:#f7f9fc;color:#001d33;}
-.lm {background:linear-gradient(150deg,#0c355a,#071f35);}
-input:focus-visible,button:focus-visible,a:focus-visible {outline:3px solid #087e8b;outline-offset:3px;}
+/* M4 dark theme: owner-approved charcoal + mint specimen
+   (docs/design-system-spec.md + public/css/tokens.css). Page-scoped CSS only;
+   preserves existing login behavior, ids, classes, and aria labels. */
+:root { --primary:#e8edf4;--primary-2:#121821;--secondary:#3ddc97;--secondary-2:#34c787;--bg:#0b0f14;--border:#232d3c;--text-sec:#b7c2d0;--text-muted:#8a97a8; }
+body {background:#0b0f14;color:#e8edf4;}
+.fm {background:#121821;}
+.lm {background:linear-gradient(150deg,#3ddc97,#149e6a);}
+input {border-color:#2e3b4e;background:#171f2b;}
+input:focus {background:#121821;border-color:#3ddc97;box-shadow:0 0 0 3.5px rgba(61,220,151,.16);}
+.btn {background:linear-gradient(135deg,#3ddc97 0%,#149e6a 100%);color:#04120b;box-shadow:0 10px 24px rgba(0,0,0,.35);}
+.btn:hover {background:linear-gradient(135deg,#3ddc97 0%,#149e6a 100%);filter:brightness(1.06);box-shadow:0 10px 26px rgba(61,220,151,.22);}
+.btn[href="/auth/central/start"] {background:transparent;border-color:#2e3b4e;color:#3ddc97;}
+.login-error {background:rgba(240,82,106,.14);border-color:rgba(240,82,106,.4);}
+.pn {background:
+  radial-gradient(circle at 25% 20%, rgba(61,220,151,.14) 0%, transparent 48%),
+  linear-gradient(155deg,#0e141b 0%,#0b0f14 55%,#080c11 100%);}
+.pn-badge {background:rgba(61,220,151,.12);border-color:rgba(61,220,151,.38);color:#bde9d3;}
+.lm span {background:#04120b;}
+.lm span:nth-child(2),.lm span:nth-child(4) {background:#ffffff;}
+input:focus-visible,button:focus-visible,a:focus-visible {outline:3px solid #3ddc97;outline-offset:3px;}
 @media(prefers-reduced-motion:reduce) {*,*::before,*::after {transition:none!important;animation:none!important;}}
 </style>
 </head>

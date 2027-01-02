@@ -1,11 +1,74 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>محرك البحث الداخلي — Mizan Voice AI</title>
 <link rel="stylesheet" href="/css/tokens.css">
     <link rel="stylesheet" href="/css/dashboard.css">
+    <!--
+      M4 dark theme (owner-approved charcoal + mint, docs/design-system-spec.md
+      + public/css/tokens.css). Page-scoped CSS only: remaps the legacy
+      dashboard palette onto the approved --mz-* tokens and overrides the few
+      raw-hex rules in dashboard.css. No JS, ids, classes, or aria changed.
+    -->
+    <style>
+      html[data-theme="dark"] {
+        --primary: var(--mz-ink);
+        --primary-hover: var(--mz-surface);
+        --primary-deep: var(--mz-bg);
+        --secondary: var(--mz-accent);
+        --secondary-light: var(--mz-accent);
+        --secondary-tint: var(--mz-accent-soft);
+        --secondary-border: var(--mz-border-strong);
+        --bg: var(--mz-bg);
+        --surface: var(--mz-surface);
+        --surface-subtle: var(--mz-surface-2);
+        --navy: var(--mz-surface);
+        --text: var(--mz-ink);
+        --text-sec: var(--mz-ink);
+        --text-muted: var(--mz-muted);
+        --accent: var(--mz-accent);
+        --accent-hover: var(--mz-accent);
+        --accent-tint: var(--mz-accent-soft);
+        --border: var(--mz-border);
+        --border-strong: var(--mz-border-strong);
+        --green: var(--mz-ok);   --green-bg: var(--mz-ok-soft);
+        --yellow: var(--mz-warn); --yellow-bg: var(--mz-warn-soft);
+        --red: var(--mz-danger); --red-bg: var(--mz-danger-soft);
+        --ai-canvas: var(--mz-bg); --ai-border: var(--mz-border); --ai-ink: var(--mz-ink);
+        --ai-ice: var(--mz-accent-soft); --ai-teal: var(--mz-accent); --ai-aqua: var(--mz-accent);
+        --ai-navy: var(--mz-ink); --ai-slate: var(--mz-muted); --ai-abyss: var(--mz-bg);
+        --shadow-xs: 0 1px 2px rgb(0 0 0 / .25);
+        --shadow-sm: 0 2px 8px rgb(0 0 0 / .3), 0 8px 24px rgb(0 0 0 / .3);
+        --shadow-md: 0 6px 16px rgb(0 0 0 / .35), 0 16px 36px rgb(0 0 0 / .4);
+        --shadow-teal: 0 8px 20px rgba(61, 220, 151, .18);
+        --shadow-navy: 0 8px 22px rgb(0 0 0 / .5);
+        color-scheme: dark;
+      }
+      /* Raw-hex rules in dashboard.css that the token remap cannot reach. */
+      body { color: var(--mz-ink); }
+      .sb { background: linear-gradient(180deg, var(--mz-surface) 0%, var(--mz-bg) 100%); }
+      .card, .chip, input[type=text], input[type=search], input[type=email],
+      input[type=password], input[type=number], select, textarea {
+        background: var(--mz-surface);
+        color: var(--mz-ink);
+      }
+      input[type=search], select { background: var(--mz-surface-2); }
+      .card:hover { border-color: var(--mz-border-strong); }
+      .chip.on { background: var(--mz-accent); border-color: var(--mz-accent); color: var(--mz-on-accent); }
+      .btn { background: var(--mz-accent); color: var(--mz-on-accent); }
+      .btn:hover { background: var(--mz-accent); filter: brightness(1.06); color: var(--mz-on-accent); }
+      .btn.o { background: transparent; color: var(--mz-ink); }
+      .btn.o:hover { background: var(--mz-accent-soft); color: var(--mz-accent); }
+      .nv.on { background: var(--mz-accent-soft); color: var(--mz-accent); }
+      .nv.on svg { color: var(--mz-accent); filter: none; }
+      .nv.on::before { background: var(--mz-accent); box-shadow: none; }
+      #standalone-search-results { background: var(--mz-surface-2) !important; }
+      .search-hit { border-color: var(--mz-border) !important; background: var(--mz-surface) !important; }
+      :focus-visible { outline: 3px solid var(--mz-focus); outline-offset: 3px; }
+    </style>
+
 </head>
 <body>
 <div class="app">
