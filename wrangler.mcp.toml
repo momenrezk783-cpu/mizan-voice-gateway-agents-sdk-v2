@@ -17,6 +17,10 @@ pattern = "mizanconsult.com/mcp"
 zone_name = "mizanconsult.com"
 
 [[routes]]
+pattern = "mizanconsult.com/.well-known/oauth-protected-resource"
+zone_name = "mizanconsult.com"
+
+[[routes]]
 pattern = "mizanconsult.com/mcp/public"
 zone_name = "mizanconsult.com"
 
