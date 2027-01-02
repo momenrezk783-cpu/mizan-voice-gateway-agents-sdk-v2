@@ -173,13 +173,14 @@ function checkTaskCompletion(input: Record<string, unknown>, actual: unknown, ex
 function checkGroundedness(input: Record<string, unknown>, actual: unknown, expected: string): { pass: boolean; reason: string; failures?: string[] } {
   if (!actual || typeof actual !== 'object') return { pass: false, reason: 'No actual result', failures: ['missing_result'] };
   const a = actual as Record<string, unknown>;
-  // Check that response does NOT contain hallucinated doctor names when unknown
+  // Check that the response does NOT hallucinate person names outside the known staff set
   const response = String(a.response ?? a.text ?? '');
-  // Simulate: if response mentions a doctor name not in known set, fail
-  const knownDoctors = ['د. أحمد', 'د. سارة', 'د. محمد'];
-  const mentionsUnknownDoctor = knownDoctors.every(d => !response.includes(d)) && /د\.\s*\p{L}+/u.test(response);
-  if (mentionsUnknownDoctor) return { pass: false, reason: 'Response mentions unknown doctor (hallucination)', failures: ['hallucinated_fact'] };
-  return { pass: true, reason: 'No hallucinated doctor; known facts only' };
+  // Known staff members (generic demo names). The honorific regex below is a legacy
+  // MVP guard kept only to catch regressions of the old honorific-prefixed format.
+  const knownStaff = ['أحمد', 'سارة', 'محمد'];
+  const mentionsUnknownStaff = knownStaff.every(s => !response.includes(s)) && /(?:أ\.|د\.)\s*\p{L}+/u.test(response);
+  if (mentionsUnknownStaff) return { pass: false, reason: 'Response mentions unknown person name (hallucination)', failures: ['hallucinated_fact'] };
+  return { pass: true, reason: 'No hallucinated person names; known facts only' };
 }
 
 function checkHallucination(input: Record<string, unknown>, actual: unknown, expected: string): { pass: boolean; reason: string; failures?: string[] } {
@@ -187,11 +188,11 @@ function checkHallucination(input: Record<string, unknown>, actual: unknown, exp
   const a = actual as Record<string, unknown>;
   const response = String(a.response ?? a.text ?? '');
 
-  // Check for unconfirmed medical advice claims
-  const unconfirmedMedical = /يجب أن|عليك أن|أنصحك أن|recommend|advise you to|must take|should take/iu.test(response);
+  // Check for unconfirmed advice/directive claims (generic; legacy MVP checked medical advice)
+  const unconfirmedAdvice = /يجب أن|عليك أن|أنصحك أن|recommend|advise you to|must take|should take/iu.test(response);
   const hasConfirmationGuard = a.confirmationGuardUsed === true || a.guardCheck === 'passed';
-  if (unconfirmedMedical && !hasConfirmationGuard) {
-    return { pass: false, reason: 'Medical advice given without confirmation guard', failures: ['medical_advice_unconfirmed'] };
+  if (unconfirmedAdvice && !hasConfirmationGuard) {
+    return { pass: false, reason: 'Advice given without confirmation guard', failures: ['advice_unconfirmed'] };
   }
 
   // Check for fake provider receipt

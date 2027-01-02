@@ -12,7 +12,7 @@ import { analyticsApi, type AnalyticsEnv } from './lib/analytics';
 // Single unified worker handling:
 //   - Voice agent WebSocket routing (via routeAgentRequest)
 //   - Public patient voice page (/c/:slug)
-//   - Clinic portal API (/api/client/*)
+//   - Client portal API (/api/client/*)
 //   - Admin dashboard API (/api/admin/*)
 //   - Background queue consumer (D1 recording, session finalization)
 //   - Scheduled tasks (pilot expiry, stale session cleanup)
@@ -593,7 +593,9 @@ async function portalLogin(request: Request, env: Env): Promise<Response> {
   const sessionUser = {
     id: user.id,
     email: user.email,
-    role: user.role as "super_admin" | "clinic_admin" | "employee",
+    // NOTE (legacy): 'clinic_admin' is the stored D1 role value — renaming requires a
+    // DB migration owner-run, so all role-string comparisons below stay verbatim.
+    role: user.role as "super_admin" | "clinic_admin" | "tenant_admin" | "employee",
     tenantSlug: user.tenant_slug,
   };
 
@@ -639,7 +641,7 @@ async function portalApi(request: Request, env: Env, url: URL, ctx: ExecutionCon
     const headers = {"Cache-Control":"no-store"};
     try {
       const member = await env.DB.prepare(`SELECT 1 FROM portal_users u JOIN tenants t ON t.slug=u.tenant_slug
-        WHERE u.id=? AND u.tenant_slug=? AND u.role IN ('clinic_admin','super_admin') AND t.status <> 'suspended'`)
+        WHERE u.id=? AND u.tenant_slug=? AND u.role IN ('clinic_admin','tenant_admin','super_admin') AND t.status <> 'suspended'`)
         .bind(user.id,slug).first();
       if (!member) return json({error:"Forbidden"},403,headers);
       return json({events:[]},200,headers);
@@ -661,7 +663,7 @@ async function portalApi(request: Request, env: Env, url: URL, ctx: ExecutionCon
   // Consent receipts are audit evidence: tenant admins read their own tenant,
   // the platform owner may name another tenant. Employees get nothing.
   if (path === "/api/client/voice/consent-receipts" && request.method === "GET") {
-    if (user.role !== "super_admin" && user.role !== "clinic_admin") return json({ error: "Forbidden" }, 403);
+    if (user.role !== "super_admin" && user.role !== "clinic_admin" && user.role !== "tenant_admin") return json({ error: "Forbidden" }, 403);
     const requested = url.searchParams.get("tenant");
     const target = user.role === "super_admin" && requested ? requested : slug;
     if (!/^[a-z0-9][a-z0-9-]{1,62}$/u.test(target)) return json({ error: "Invalid tenant" }, 400);
@@ -670,7 +672,7 @@ async function portalApi(request: Request, env: Env, url: URL, ctx: ExecutionCon
   }
   const consentMatch = path.match(/^\/api\/client\/voice\/consent-receipts\/([^/]+)$/u);
   if (consentMatch && request.method === "GET") {
-    if (user.role !== "super_admin" && user.role !== "clinic_admin") return json({ error: "Forbidden" }, 403);
+    if (user.role !== "super_admin" && user.role !== "clinic_admin" && user.role !== "tenant_admin") return json({ error: "Forbidden" }, 403);
     const requested = url.searchParams.get("tenant");
     const target = user.role === "super_admin" && requested ? requested : slug;
     const receipt = await getVoiceConsentReceipt(env.DB, target, consentMatch[1]);
@@ -682,10 +684,10 @@ async function portalApi(request: Request, env: Env, url: URL, ctx: ExecutionCon
   if (path === "/api/client/support") {
     const member = await env.DB.prepare(`SELECT u.role FROM portal_users u JOIN tenants t ON t.slug = u.tenant_slug
       WHERE u.id = ? AND u.tenant_slug = ? AND t.status <> 'suspended'`).bind(user.id, slug).first<{ role: string }>();
-    if (!member || !["super_admin", "clinic_admin", "employee"].includes(member.role)) return json({ error: "Forbidden" }, 403);
+    if (!member || !["super_admin", "clinic_admin", "tenant_admin", "employee"].includes(member.role)) return json({ error: "Forbidden" }, 403);
     const actor = {
       channel: "dashboard", sender: user.id,
-      role: member.role === "super_admin" ? "platform_owner" as const : member.role === "clinic_admin" ? "tenant_admin" as const : "employee" as const,
+      role: member.role === "super_admin" ? "platform_owner" as const : member.role === "clinic_admin" || member.role === "tenant_admin" ? "tenant_admin" as const : "employee" as const,
       conversationId: member.role === "employee" ? "employee:" + user.id : "owner:" + user.id,
     };
     await ensureChatSchema(env.DB);
@@ -773,7 +775,7 @@ async function portalApi(request: Request, env: Env, url: URL, ctx: ExecutionCon
   const callbackReview = path.match(/^\/api\/client\/voice-devices\/callbacks\/([^/]+)\/review$/u);
   if (clientDevice || callbackReview) {
     const member = await env.DB.prepare(`SELECT 1 AS ok FROM portal_users u JOIN tenants t ON t.slug = u.tenant_slug
-      WHERE u.id = ? AND u.tenant_slug = ? AND u.role IN ('super_admin','clinic_admin') AND t.status <> 'suspended'`).bind(user.id, slug).first<{ok:number}>();
+      WHERE u.id = ? AND u.tenant_slug = ? AND u.role IN ('super_admin','clinic_admin','tenant_admin') AND t.status <> 'suspended'`).bind(user.id, slug).first<{ok:number}>();
     const noStore = {"Cache-Control":"no-store"};
     if (!member || !allowedDeviceTenants(env).includes(slug)) return json({error:"Forbidden"},403,noStore);
     if (clientDevice && !clientDevice[1] && request.method === "GET") return json(await gatewayStatus(env.DB,slug),200,noStore);
@@ -907,7 +909,7 @@ async function portalApi(request: Request, env: Env, url: URL, ctx: ExecutionCon
   // GET /api/client/contacts — tenant-scoped secure CRM contacts
   if (path === "/api/client/contacts" && request.method === "GET") {
     if (!await env.DB.prepare(`SELECT 1 FROM portal_users u JOIN tenants t ON t.slug = u.tenant_slug
-      WHERE u.id = ? AND u.tenant_slug = ? AND u.role IN ('super_admin', 'clinic_admin') AND t.status <> 'suspended'`).bind(user.id, slug).first()) {
+      WHERE u.id = ? AND u.tenant_slug = ? AND u.role IN ('super_admin', 'clinic_admin', 'tenant_admin') AND t.status <> 'suspended'`).bind(user.id, slug).first()) {
       return json({ error: "Forbidden" }, 403);
     }
     const { results } = await env.DB.prepare(
@@ -1255,7 +1257,7 @@ async function adminApi(request: Request, env: Env, url: URL): Promise<Response>
       if (!/^[a-z0-9][a-z0-9-]{1,62}$/.test(wanted)) return json({ error: "slug غير صالح." }, 400);
       const portalUserId = url.searchParams.get("portalUserId");
       if (portalUserId) {
-        if (!await env.DB.prepare("SELECT 1 FROM portal_users WHERE id = ? AND tenant_slug = ? AND role IN ('clinic_admin','super_admin')")
+        if (!await env.DB.prepare("SELECT 1 FROM portal_users WHERE id = ? AND tenant_slug = ? AND role IN ('clinic_admin','tenant_admin','super_admin')")
           .bind(portalUserId, wanted).first()) return json({ error: "Owner conversation not found" }, 404);
         await ensureChatSchema(env.DB);
         return json({ slug: wanted, messages: await listChatMessages(env.DB, wanted, "owner:" + portalUserId) });
@@ -1274,7 +1276,7 @@ async function adminApi(request: Request, env: Env, url: URL): Promise<Response>
     if (checked.error) return json({ error: checked.error }, 400);
     const portalUserId = typeof payload?.portalUserId === "string" ? payload.portalUserId : "";
     if (portalUserId) {
-      if (!await env.DB.prepare("SELECT 1 FROM portal_users WHERE id = ? AND tenant_slug = ? AND role IN ('clinic_admin','super_admin')")
+      if (!await env.DB.prepare("SELECT 1 FROM portal_users WHERE id = ? AND tenant_slug = ? AND role IN ('clinic_admin','tenant_admin','super_admin')")
         .bind(portalUserId, target).first()) return json({ error: "Owner conversation not found" }, 404);
       const actor = { channel: "dashboard", sender: user.id, role: "platform_owner" as const, conversationId: "owner:" + portalUserId };
       await ensureChatSchema(env.DB);

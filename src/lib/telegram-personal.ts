@@ -36,7 +36,7 @@ const codeHash = (env: PersonalTelegramEnv, code: string) =>
   privateVoiceKey(env.SESSION_SECRET, 'personal-telegram-pair:' + code.toLowerCase());
 const json = (data: unknown, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
 const eligibility = `EXISTS(SELECT 1 FROM portal_users u JOIN tenants t ON t.slug=u.tenant_slug
-  WHERE u.tenant_slug=? AND u.id=? AND u.role IN ('super_admin','clinic_admin','employee') AND ${CUSTOMER_ENTITLED})`;
+  WHERE u.tenant_slug=? AND u.id=? AND u.role IN ('super_admin','clinic_admin','tenant_admin','employee') AND ${CUSTOMER_ENTITLED})`;
 const currentLink = `EXISTS(SELECT 1 FROM personal_telegram_links l
   JOIN customer_channels c ON c.id=l.channel_id AND c.tenant_slug=l.tenant_slug
   WHERE l.id=personal_telegram_turns.link_id AND l.tenant_slug=personal_telegram_turns.tenant_slug
@@ -202,7 +202,7 @@ export async function personalTelegramApi(request: Request, env: PersonalTelegra
     const membership = await env.DB.prepare(`SELECT (${CUSTOMER_ENTITLED}) AS entitled
       FROM portal_users u JOIN tenants t ON t.slug=u.tenant_slug
       WHERE u.tenant_slug=? AND u.id=? AND t.status<>'suspended'
-      AND u.role IN ('super_admin','clinic_admin','employee')`).bind(...scope).first<{entitled:number}>();
+      AND u.role IN ('super_admin','clinic_admin','tenant_admin','employee')`).bind(...scope).first<{entitled:number}>();
     if (!membership) return json({error:'الحساب غير مصرح له.'},403);
     const url = new URL(request.url);
     if (request.method === 'GET') {

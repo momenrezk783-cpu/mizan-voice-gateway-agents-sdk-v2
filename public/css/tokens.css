@@ -1,0 +1,122 @@
+/* ============================================================================
+   Mizan design tokens v1 (APPROVED by owner 2027-01-02 — palette = approved
+   specimen: mint/charcoal dark + warm paper light).
+   Single source of color/type/space/motion. No raw hex allowed outside this
+   file once a surface migrates. Includes a legacy mapping shim so existing
+   pages keep working unchanged until their slice migrates.
+   Budget: this file must stay under ~6 KB.
+   ========================================================================== */
+
+:root{
+  color-scheme: light dark;
+
+  /* type */
+  --mz-font: "Segoe UI", Tahoma, system-ui, -apple-system, "Noto Sans Arabic", sans-serif;
+  --mz-fs-12: 12px; --mz-fs-13: 13px; --mz-fs-14: 14px; --mz-fs-15: 15px;
+  --mz-fs-17: 17px; --mz-fs-20: 20px; --mz-fs-24: 24px; --mz-fs-32: 32px; --mz-fs-44: 44px;
+
+  /* spacing (4px grid) */
+  --mz-s-1: 4px;  --mz-s-2: 8px;  --mz-s-3: 12px; --mz-s-4: 16px;
+  --mz-s-5: 24px; --mz-s-6: 32px; --mz-s-7: 48px;  --mz-s-8: 64px;
+
+  /* radius / motion */
+  --mz-r-sm: 8px; --mz-r: 14px; --mz-r-lg: 20px; --mz-r-pill: 999px;
+  --mz-t-fast: 150ms; --mz-t: 220ms; --mz-t-slow: 320ms;
+  --mz-ease: cubic-bezier(.2,.7,.3,1);
+
+  /* z-index scale */
+  --mz-z-sticky: 10; --mz-z-overlay: 20; --mz-z-drawer: 30; --mz-z-modal: 40; --mz-z-toast: 50;
+}
+
+:root{ /* light palette — OWNER-APPROVED (warm paper + deep mint) */
+  --mz-bg: #f6f4ef;
+  --mz-surface: #ffffff;
+  --mz-surface-2: #f0ede6;
+  --mz-ink: #1c2430;
+  --mz-muted: #5c6b7d;
+  --mz-faint: #9aa5b1;
+  --mz-border: #e3ded4;
+  --mz-border-strong: #d0c9ba;
+  --mz-accent: #149e6a;
+  --mz-accent-soft: rgba(20,158,106,.10);
+  --mz-on-accent: #ffffff;
+  --mz-ok: #149e6a;        --mz-ok-soft: rgba(20,158,106,.10);
+  --mz-warn: #b77b0a;      --mz-warn-soft: rgba(183,123,10,.12);
+  --mz-danger: #d0334e;    --mz-danger-soft: rgba(208,51,78,.10);
+  --mz-info: #2b6cb0;      --mz-info-soft: rgba(43,108,176,.10);
+  --mz-focus: #149e6a;
+  --mz-e1: 0 1px 3px rgb(30 40 60 / .08);
+  --mz-e2: 0 8px 24px rgb(30 40 60 / .14);
+  --mz-e3: 0 12px 32px rgb(30 40 60 / .20);
+}
+
+[data-theme="dark"]{ /* dark palette — OWNER-APPROVED (charcoal + mint) */
+  --mz-bg: #0b0f14;
+  --mz-surface: #121821;
+  --mz-surface-2: #171f2b;
+  --mz-ink: #e8edf4;
+  --mz-muted: #8a97a8;
+  --mz-faint: #5b6879;
+  --mz-border: #232d3c;
+  --mz-border-strong: #2e3b4e;
+  --mz-accent: #3ddc97;
+  --mz-accent-soft: rgba(61,220,151,.12);
+  --mz-on-accent: #04120b;
+  --mz-ok: #3ddc97;        --mz-ok-soft: rgba(61,220,151,.12);
+  --mz-warn: #f0b429;      --mz-warn-soft: rgba(240,180,41,.14);
+  --mz-danger: #f0526a;    --mz-danger-soft: rgba(240,82,106,.14);
+  --mz-info: #5aa7f0;      --mz-info-soft: rgba(90,167,240,.14);
+  --mz-focus: #3ddc97;
+  --mz-e1: 0 1px 3px rgb(0 0 0 / .25);
+  --mz-e2: 0 8px 24px rgb(0 0 0 / .35);
+  --mz-e3: 0 12px 32px rgb(0 0 0 / .6);
+}
+
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]):not([data-theme="dark"]){
+    --mz-bg: #0b0f14; --mz-surface: #121821; --mz-surface-2: #171f2b;
+    --mz-ink: #e8edf4; --mz-muted: #8a97a8; --mz-faint: #5b6879;
+    --mz-border: #232d3c; --mz-border-strong: #2e3b4e;
+    --mz-accent: #3ddc97; --mz-accent-soft: rgba(61,220,151,.12);
+    --mz-on-accent: #04120b;
+    --mz-ok: #3ddc97; --mz-ok-soft: rgba(61,220,151,.12); --mz-warn: #f0b429; --mz-warn-soft: rgba(240,180,41,.14);
+    --mz-danger: #f0526a; --mz-danger-soft: rgba(240,82,106,.14); --mz-info: #5aa7f0; --mz-info-soft: rgba(90,167,240,.14);
+    --mz-focus: #3ddc97;
+    --mz-e1: 0 1px 3px rgb(0 0 0 / .25); --mz-e2: 0 8px 24px rgb(0 0 0 / .35); --mz-e3: 0 12px 32px rgb(0 0 0 / .6);
+  }
+}
+
+/* alias layer — components.css consumes these spec names; single definitions */
+:root{
+  --mz-line: var(--mz-border);
+  --mz-line-strong: var(--mz-border-strong);
+  --mz-ink-dim: var(--mz-muted);
+  --mz-ink-faint: var(--mz-faint);
+  --mz-accent-ink: var(--mz-on-accent);
+  --mz-bad: var(--mz-danger);
+  --mz-bad-soft: var(--mz-danger-soft);
+  --mz-shadow-1: var(--mz-e1);
+  --mz-shadow-2: var(--mz-e2);
+  --mz-dur-1: var(--mz-t-fast);
+  --mz-dur-2: var(--mz-t);
+  --mz-dur-3: var(--mz-t-slow);
+}
+
+/* legacy shim — old token names keep working until each surface migrates */
+:root{
+  --primary: var(--mz-accent);
+  --secondary: var(--mz-info);
+  --bg: var(--mz-bg);
+  --surface: var(--mz-surface);
+  --surface-2: var(--mz-surface-2);
+  --border-c: var(--mz-border);
+  --text: var(--mz-ink);
+  --text-dim: var(--mz-muted);
+  --ok: var(--mz-ok);
+  --warn: var(--mz-warn);
+  --danger: var(--mz-danger);
+}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:0ms!important;transition-duration:0ms!important}
+}

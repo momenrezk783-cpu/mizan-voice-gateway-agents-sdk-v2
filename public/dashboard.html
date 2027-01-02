@@ -310,7 +310,8 @@ function renderCalls(calls) {
     return `<tr>
       <td>${new Date(c.started_at * 1000).toLocaleString('ar-EG')}</td>
       <td><b>${escapeHtml(c.tenant_name || c.tenant_slug)}</b></td>
-      <td>${escapeHtml(c.selected_doctor || 'استفسار عام')}</td>
+      <!-- Display is generic: legacy selected_doctor value is never shown. -->
+      <td>استفسار عام</td>
       <td>${badge}</td>
       <td class="num">${dur}</td>
     </tr>`;

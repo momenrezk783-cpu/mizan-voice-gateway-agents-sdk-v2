@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mizan Specimen — Design System</title>
+<style>
+:root{
+  --mz-bg:#0b0f14;--mz-surface:#121821;--mz-surface-2:#171f2b;--mz-line:#232d3c;--mz-line-strong:#2e3b4e;
+  --mz-ink:#e8edf4;--mz-ink-dim:#8a97a8;--mz-ink-faint:#5b6879;
+  --mz-accent:#3ddc97;--mz-accent-ink:#04120b;--mz-accent-soft:rgba(61,220,151,.12);
+  --mz-info:#5aa7f0;--mz-warn:#f0b429;--mz-bad:#f0526a;
+  --mz-shadow-1:0 1px 3px rgba(0,0,0,.25);--mz-shadow-2:0 8px 24px rgba(0,0,0,.35);
+}
+html[data-theme="light"]{
+  --mz-bg:#f6f4ef;--mz-surface:#ffffff;--mz-surface-2:#f0ede6;--mz-line:#e3ded4;--mz-line-strong:#d0c9ba;
+  --mz-ink:#1c2430;--mz-ink-dim:#5c6b7d;--mz-ink-faint:#9aa5b1;
+  --mz-accent:#149e6a;--mz-accent-ink:#ffffff;--mz-accent-soft:rgba(20,158,106,.10);
+  --mz-info:#2b6cb0;--mz-warn:#b77b0a;--mz-bad:#d0334e;
+  --mz-shadow-1:0 1px 3px rgba(30,40,60,.08);--mz-shadow-2:0 8px 24px rgba(30,40,60,.14);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--mz-bg);color:var(--mz-ink);font:14px/1.6 Inter,"Segoe UI","Noto Sans Arabic",Tahoma,sans-serif;-webkit-font-smoothing:antialiased;padding-bottom:60px}
+html[dir="rtl"] body{font-family:"Noto Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif}
+.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-size:12px;color:var(--mz-ink-dim);direction:ltr;unicode-bidi:isolate;display:inline-block}
+.wrap{max-width:1060px;margin:0 auto;padding:0 22px}
+header{position:sticky;top:0;z-index:10;background:var(--mz-bg);border-bottom:1px solid var(--mz-line);padding:12px 0;display:flex;gap:10px;align-items:center}
+.logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--mz-accent),#0d7a52);display:grid;place-items:center;font-weight:800;color:var(--mz-accent-ink)}
+.brand{font-weight:700;margin-inline-end:auto}
+.btn{padding:8px 16px;border-radius:10px;border:1px solid var(--mz-line);background:var(--mz-surface);color:var(--mz-ink);font-weight:600;font-size:13px;cursor:pointer;font-family:inherit;transition:all .15s cubic-bezier(.2,.7,.3,1)}
+.btn:hover{border-color:var(--mz-accent);color:var(--mz-accent)}
+.btn:focus-visible{outline:2px solid var(--mz-accent);outline-offset:2px}
+.btn.primary{background:var(--mz-accent);border-color:transparent;color:var(--mz-accent-ink)}
+.btn.danger{background:var(--mz-bad);border-color:transparent;color:#fff}
+.btn:disabled{opacity:.45;pointer-events:none}
+.btn.iconbtn{width:36px;height:36px;padding:0;display:grid;place-items:center}
+h2{font-size:20px;font-weight:700;margin:44px 0 6px;padding-top:20px;border-top:1px solid var(--mz-line)}
+.note{color:var(--mz-ink-dim);font-size:13px;margin-bottom:18px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.card{background:var(--mz-surface);border:1px solid var(--mz-line);border-radius:14px;padding:16px 18px;box-shadow:var(--mz-shadow-1)}
+.card h3{font-size:14px;font-weight:600;margin-bottom:6px}
+.card p{color:var(--mz-ink-dim);font-size:13px}
+/* tokens */
+.sw{display:flex;flex-direction:column;gap:6px}
+.sw i{height:44px;border-radius:10px;border:1px solid var(--mz-line)}
+.sw span{font-size:11px;color:var(--mz-ink-dim)}
+/* inputs */
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px;max-width:340px}
+.field label{font-size:12px;font-weight:600;color:var(--mz-ink-dim)}
+input,select,textarea{background:var(--mz-surface-2);border:1px solid var(--mz-line);border-radius:10px;padding:10px 12px;color:var(--mz-ink);font:inherit;outline:none;transition:border-color .15s}
+input:focus,select:focus,textarea:focus{border-color:var(--mz-accent)}
+input.err{border-color:var(--mz-bad)}
+.err-msg{color:var(--mz-bad);font-size:13px}
+input:disabled{opacity:.5}
+/* badges */
+.tag{display:inline-flex;align-items:center;gap:6px;padding:3px 12px;border-radius:99px;font-size:11px;font-weight:600}
+.tag.ok{background:var(--mz-accent-soft);color:var(--mz-accent)}
+.tag.warn{background:rgba(240,180,41,.14);color:var(--mz-warn)}
+.tag.bad{background:rgba(240,82,106,.14);color:var(--mz-bad)}
+.tag.info{background:rgba(90,167,240,.14);color:var(--mz-info)}
+html[data-theme="light"] .tag.warn{background:rgba(183,123,10,.12)}
+html[data-theme="light"] .tag.bad{background:rgba(208,51,78,.10)}
+html[data-theme="light"] .tag.info{background:rgba(43,108,176,.10)}
+/* alerts */
+.alert{display:flex;gap:12px;padding:12px 14px;border-radius:10px;background:var(--mz-surface);border:1px solid var(--mz-line);border-inline-start:3px solid var(--mz-info);margin-bottom:10px;font-size:13px;max-width:480px}
+.alert.warn{border-inline-start-color:var(--mz-warn)}
+.alert.bad{border-inline-start-color:var(--mz-bad)}
+.alert.ok{border-inline-start-color:var(--mz-accent)}
+/* table */
+table{width:100%;border-collapse:collapse;font-size:13px;background:var(--mz-surface);border:1px solid var(--mz-line);border-radius:14px;overflow:hidden}
+th{text-align:start;color:var(--mz-ink-faint);font-weight:500;font-size:11px;text-transform:uppercase;letter-spacing:.5px;padding:10px 12px;border-bottom:1px solid var(--mz-line)}
+td{padding:11px 12px;border-bottom:1px solid var(--mz-line)}
+tr:last-child td{border-bottom:none}
+tbody tr:hover{background:var(--mz-surface-2)}
+/* tabs */
+.tabs{display:flex;gap:2px;border-bottom:2px solid var(--mz-line);margin-bottom:14px}
+.tab{padding:9px 16px;font-weight:600;font-size:13px;color:var(--mz-ink-dim);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px}
+.tab.on{color:var(--mz-accent);border-bottom-color:var(--mz-accent)}
+/* modal */
+.backdrop{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:50;display:none;place-items:center}
+.backdrop.open{display:grid}
+.modal{background:var(--mz-surface);border:1px solid var(--mz-line);border-radius:14px;box-shadow:var(--mz-shadow-2);padding:22px;width:min(420px,92vw)}
+.modal h3{margin-bottom:8px}.modal p{color:var(--mz-ink-dim);font-size:13px;margin-bottom:16px}
+/* states */
+.state{padding:22px;text-align:center;border:1px dashed var(--mz-line-strong);border-radius:14px;color:var(--mz-ink-dim);font-size:13px}
+.state b{display:block;color:var(--mz-ink);font-size:14px;margin-bottom:4px}
+.skel{height:12px;border-radius:6px;background:var(--mz-surface-2);margin-bottom:10px;animation:sh 1.2s infinite}
+@keyframes sh{50%{opacity:.5}}
+@media(prefers-reduced-motion:reduce){.skel{animation:none}.pulse{animation:none}}
+.pulse{width:8px;height:8px;border-radius:50%;background:var(--mz-accent);box-shadow:0 0 0 3px var(--mz-accent-soft);animation:p 2s infinite;display:inline-block}
+@keyframes p{50%{opacity:.4}}
+/* toggle */
+.toggle{position:relative;width:42px;height:24px;background:var(--mz-surface-2);border:1px solid var(--mz-line);border-radius:99px;cursor:pointer;flex:none}
+.toggle::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--mz-ink-faint);transition:.15s}
+.toggle.on{background:var(--mz-accent-soft);border-color:var(--mz-accent)}
+.toggle.on::after{left:20px;background:var(--mz-accent)}
+html[dir="rtl"] .toggle::after{left:auto;right:2px}
+html[dir="rtl"] .toggle.on::after{right:20px}
+.setrow{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 14px;background:var(--mz-surface);border:1px solid var(--mz-line);border-radius:10px;margin-bottom:10px;max-width:420px}
+.toast{position:fixed;bottom:20px;inset-inline-start:20px;background:var(--mz-surface);border:1px solid var(--mz-line);border-inline-start:3px solid var(--mz-accent);border-radius:10px;padding:12px 18px;font-size:13px;box-shadow:var(--mz-shadow-2);z-index:40;display:none}
+.toast.show{display:block;animation:fade .2s cubic-bezier(.2,.7,.3,1)}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<header class="wrap"><div class="logo">M</div><div class="brand">Mizan Specimen</div>
+  <button class="btn iconbtn" id="langBtn">EN</button>
+  <button class="btn iconbtn" id="themeBtn">🌙</button>
+</header>
+<div class="wrap">
+
+<h2>1 — Semantic tokens</h2>
+<p class="note">كل لون في النظام بيمر من توكن — ممنوع hex مبعثر في أي صفحة.</p>
+<div class="grid" id="tokens"></div>
+
+<h2>2 — Buttons (كل الحالات)</h2>
+<div class="row">
+  <button class="btn primary">Primary</button>
+  <button class="btn">Secondary</button>
+  <button class="btn danger">Danger</button>
+  <button class="btn" disabled>Disabled</button>
+  <button class="btn primary" aria-busy="true" id="btnLoad">Loading…</button>
+</div>
+<div class="row">
+  <button class="btn primary">احفظ ← أيقونة تتبع الاتجاه</button>
+  <button class="btn primary">Save →</button>
+</div>
+
+<h2>3 — Inputs</h2>
+<div class="grid">
+  <div class="card">
+    <div class="field"><label>عادي — عربي</label><input placeholder="اكتب هنا"></div>
+    <div class="field"><label>Focus</label><input value="أنا مركّز" id="focusMe"></div>
+    <div class="field"><label>Error</label><input class="err" value="خاطئ"><span class="err-msg">القيمة غير صحيحة — جرّب تاني</span></div>
+    <div class="field"><label>Disabled</label><input disabled value="مقفول"></div>
+    <div class="field"><label>رقم هاتف (bidi isolate)</label><input class="mono" value="+20 100 123 4567"></div>
+  </div>
+  <div class="card">
+    <div class="field"><label>Textarea</label><textarea rows="3">نص متعدد السطور…</textarea></div>
+    <div class="field"><label>Select</label><select><option>WhatsApp Cloud API</option><option>Messenger</option></select></div>
+    <div class="setrow"><div><b style="font-size:13px">الردود التلقائية</b><p style="font-size:12px;color:var(--mz-ink-dim)">Toggle — RTL صحيح</p></div><div class="toggle on" id="tg1"></div></div>
+    <div class="setrow"><div><b style="font-size:13px">مقفول بالتصميم</b><p style="font-size:12px;color:var(--mz-ink-faint)">مثال حالة معطّلة</p></div><div class="toggle" style="opacity:.5"></div></div>
+  </div>
+</div>
+
+<h2>4 — Badges / Status pills</h2>
+<div class="row">
+  <span class="tag ok" role="status">✓ مكتملة</span>
+  <span class="tag info" role="status">active · DO</span>
+  <span class="tag warn" role="status">بانتظار موظف</span>
+  <span class="tag bad" role="status">فشل</span>
+  <span class="tag warn">dedupe triggered</span>
+  <span class="tag ok"><span class="pulse"></span> live</span>
+</div>
+
+<h2>5 — Alerts / Toast</h2>
+<div class="alert ok"><b style="color:var(--mz-accent)">✓</b><div><b>تم الحفظ</b><div style="color:var(--mz-ink-dim);font-size:12px">الإعدادات اتحدثت بنجاح</div></div></div>
+<div class="alert warn"><b style="color:var(--mz-warn)">!</b><div><b>الطابور متراكم</b><div style="color:var(--mz-ink-dim);font-size:12px">consumer lag — إعادة المحاولة تلقائي</div></div></div>
+<div class="alert bad"><b style="color:var(--mz-bad)">✕</b><div><b>فشل الاتصال بالمزود</b><div style="color:var(--mz-ink-dim);font-size:12px"><button class="btn" style="padding:4px 12px;font-size:12px;margin-top:6px">إعادة المحاولة</button></div></div></div>
+<div class="row"><button class="btn" id="toastBtn">اعرض Toast مثال</button></div>
+
+<h2>6 — Table + Tabs + Pagination</h2>
+<div class="tabs" role="tablist">
+  <div class="tab on" role="tab" aria-selected="true">الكل</div>
+  <div class="tab" role="tab">مفتوحة</div>
+  <div class="tab" role="tab">مكتملة</div>
+</div>
+<table>
+  <thead><tr><th>ID</th><th>القناة</th><th>الحالة</th><th>آخر نشاط</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">#c-8f21</td><td>WhatsApp</td><td><span class="tag ok">مكتملة</span></td><td class="mono">2 min ago</td></tr>
+    <tr><td class="mono">#c-8f1e</td><td>Web chat</td><td><span class="tag info">active · DO</span></td><td class="mono">just now</td></tr>
+    <tr><td class="mono">#c-8f19</td><td>WhatsApp</td><td><span class="tag warn">بانتظار موظف</span></td><td class="mono">4 min ago</td></tr>
+    <tr><td class="mono">#c-8f12</td><td>WhatsApp</td><td><span class="tag bad">dedupe</span></td><td class="mono">15 min ago</td></tr>
+  </tbody>
+</table>
+
+<h2>7 — Modal / Dialog</h2>
+<div class="row"><button class="btn primary" id="modalBtn">افتح Modal</button></div>
+<div class="backdrop" id="backdrop"><div class="modal" role="dialog" aria-modal="true">
+  <h3>تأكيد العملية</h3><p>ده مثال modal بـ focus trap و Esc للإغلاق — نفس عقد المكونات في الـ Spec.</p>
+  <div class="row" style="justify-content:flex-end"><button class="btn" id="mCancel">إلغاء</button><button class="btn primary" id="mOk">تأكيد</button></div>
+</div></div>
+
+<h2>8 — Empty / Loading / Error / Not-connected states</h2>
+<div class="grid">
+  <div class="state"><b>مفيش محادثات لسه</b>أول رسالة هتظهر هنا فورًا</div>
+  <div class="state"><b>جاري التحميل (skeleton)</b><div style="margin-top:10px"><div class="skel" style="width:80%"></div><div class="skel" style="width:60%"></div><div class="skel" style="width:70%"></div></div></div>
+  <div class="state"><b>حصل خطأ ⚠️</b>تعذر تحميل البيانات <button class="btn" style="margin-top:8px">إعادة المحاولة</button></div>
+  <div class="state"><b>القناة غير متصلة</b>اربط القناة علشان تبعت رسايل <button class="btn primary" style="margin-top:8px">ربط الآن</button></div>
+</div>
+
+<h2>9 — Cards</h2>
+<div class="grid">
+  <div class="card"><h3>KPI card</h3><p style="font-size:26px;font-weight:700;color:var(--mz-ink)">1,284</p><p style="color:var(--mz-accent)">▲ 12%</p></div>
+  <div class="card"><h3>Tool card — connected</h3><p>WhatsApp Cloud API</p><span class="tag ok" style="margin-top:8px">connected</span></div>
+  <div class="card"><h3>Tool card — not connected</h3><p>Messenger</p><span class="tag info" style="margin-top:8px">ربط الآن →</span></div>
+</div>
+
+<footer style="margin-top:50px;color:var(--mz-ink-faint);font-size:12px">Mizan Design System v1.0 — Specimen (staging-only) · صفر dependencies</footer>
+</div>
+<div class="toast" id="toast" aria-live="polite">✓ تم الحفظ بنجاح</div>
+<script>
+const T={en:{dir:"ltr",brand:"Mizan Specimen"},ar:{dir:"rtl",brand:"Mizan Specimen"}};
+document.getElementById("langBtn").onclick=e=>{
+  const ar=document.documentElement.dir==="rtl";
+  document.documentElement.lang=ar?"en":"ar";document.documentElement.dir=ar?"ltr":"rtl";
+  e.target.textContent=ar?"ع":"EN";localStorage.setItem("mz_spec_lang",ar?"en":"ar");
+};
+const themeBtn=document.getElementById("themeBtn");
+function setTheme(t){document.documentElement.setAttribute("data-theme",t);themeBtn.textContent=t==="light"?"☀️":"🌙";localStorage.setItem("mz_spec_theme",t);}
+themeBtn.onclick=()=>setTheme(document.documentElement.getAttribute("data-theme")==="light"?"dark":"light");
+setTheme(localStorage.getItem("mz_spec_theme")||"dark");
+/* tokens grid */
+const tk=[["--mz-bg","bg"],["--mz-surface","surface"],["--mz-surface-2","surface-2"],["--mz-line","line"],["--mz-ink","ink"],["--mz-ink-dim","ink-dim"],["--mz-accent","accent"],["--mz-info","info"],["--mz-warn","warn"],["--mz-bad","bad"]];
+document.getElementById("tokens").innerHTML=tk.map(([v,n])=>`<div class="sw"><i style="background:var(${v})"></i><span>${n} <span class="mono">${v}</span></span></div>`).join("");
+/* modal focus trap */
+const bd=document.getElementById("backdrop");
+function openM(){bd.classList.add("open");document.getElementById("mOk").focus();}
+function closeM(){bd.classList.remove("open");}
+document.getElementById("modalBtn").onclick=openM;
+document.getElementById("mCancel").onclick=closeM;document.getElementById("mOk").onclick=closeM;
+bd.addEventListener("click",e=>{if(e.target===bd)closeM();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeM();});
+/* toast */
+let tt;document.getElementById("toastBtn").onclick=()=>{
+  const t=document.getElementById("toast");t.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("show"),5000);
+};
+/* toggles + tabs + focus demo */
+document.querySelectorAll(".toggle").forEach(t=>t.onclick=()=>t.classList.toggle("on"));
+document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>{x.classList.remove("on");x.setAttribute("aria-selected","false")});t.classList.add("on");t.setAttribute("aria-selected","true");});
+setTimeout(()=>document.getElementById("focusMe").focus(),600);
+</script>
+</body>
+</html>

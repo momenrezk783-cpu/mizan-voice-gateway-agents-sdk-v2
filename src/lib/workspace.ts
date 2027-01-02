@@ -44,7 +44,7 @@ const MAX_EVENTS = 200;
 type SourceState = "available" | "unavailable";
 interface Cursor { ts: number; id: string }
 
-const isAdmin = (user: SessionUser) => user.role === "super_admin" || user.role === "clinic_admin";
+const isAdmin = (user: SessionUser) => user.role === "super_admin" || user.role === "clinic_admin" || user.role === "tenant_admin";
 
 /** Recheck the live membership, role and tenant state; the session alone is not enough. */
 async function workspaceMember(db: D1Database, user: SessionUser): Promise<boolean> {

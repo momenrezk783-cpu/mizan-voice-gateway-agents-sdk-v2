@@ -437,7 +437,7 @@ export function safeToolEvidence(value: unknown, depth = 0): Record<string, stri
 }
 
 export function ownerRole(role: string): OwnerRole {
-  return role === "super_admin" ? "platform_owner" : role === "clinic_admin" ? "tenant_admin" : role === "employee" ? "employee" : "public_customer";
+  return role === "super_admin" ? "platform_owner" : role === "clinic_admin" || role === "tenant_admin" ? "tenant_admin" : role === "employee" ? "employee" : "public_customer";
 }
 
 async function nextSeq(db: D1Database, runId: string): Promise<number> {
