@@ -1,0 +1,1403 @@
+{
+ "generated_from": "schema.sql + 50 migrations (sorted)",
+ "tables": {
+  "_portal_assets": {
+   "columns": [
+    "html"
+   ]
+  },
+  "account_enrollments": {
+   "columns": [
+    "email",
+    "expires_at",
+    "session_hash"
+   ]
+  },
+  "account_link_tokens": {
+   "columns": [
+    "consumed_at",
+    "email",
+    "expires_at",
+    "purpose",
+    "token_hash",
+    "user_id"
+   ]
+  },
+  "account_registrations": {
+   "columns": [
+    "consumed_at",
+    "created_at",
+    "display_name",
+    "email",
+    "expires_at",
+    "organization",
+    "password_hash",
+    "token_hash"
+   ]
+  },
+  "account_session_revisions": {
+   "columns": [
+    "revision",
+    "user_id"
+   ]
+  },
+  "agent_quality_evaluations": {
+   "columns": [
+    "average_latency_ms",
+    "average_score",
+    "created_at",
+    "dimension",
+    "failed",
+    "failure_categories",
+    "id",
+    "pass_rate",
+    "passed",
+    "run_id",
+    "skipped",
+    "source",
+    "tenant_slug",
+    "total"
+   ]
+  },
+  "analytics_cost_closures": {
+   "columns": [
+    "cost_piasters",
+    "day",
+    "evidence_ref",
+    "verified_at"
+   ]
+  },
+  "auth_login_attempts": {
+   "columns": [
+    "attempt_key",
+    "failures",
+    "reset_at"
+   ]
+  },
+  "background_events": {
+   "columns": [
+    "event_id",
+    "processed_at"
+   ]
+  },
+  "booking_operations": {
+   "columns": [
+    "created_at",
+    "external_id",
+    "idempotency_key",
+    "session_id",
+    "status",
+    "tenant_slug"
+   ]
+  },
+  "booking_operations_rebuilt": {
+   "columns": [
+    "attempt_count",
+    "created_at",
+    "external_id",
+    "idempotency_key",
+    "last_attempt_at",
+    "resolution_evidence",
+    "resolved_by",
+    "session_id",
+    "status",
+    "tenant_slug",
+    "updated_at"
+   ]
+  },
+  "business_customers": {
+   "columns": [
+    "created_at",
+    "display_name_enc",
+    "first_seen_at",
+    "last_seen_at",
+    "organization",
+    "phone_key",
+    "source",
+    "tenant_slug",
+    "updated_at"
+   ]
+  },
+  "business_documents": {
+   "columns": [
+    "created_at",
+    "id",
+    "kind",
+    "phone_key",
+    "reference",
+    "session_id",
+    "tenant_slug",
+    "title"
+   ]
+  },
+  "business_opportunities": {
+   "columns": [
+    "created_at",
+    "id",
+    "phone_key",
+    "session_id",
+    "source_id",
+    "source_kind",
+    "stage",
+    "status",
+    "tenant_slug",
+    "title",
+    "updated_at",
+    "value_egp"
+   ]
+  },
+  "business_tasks": {
+   "columns": [
+    "assignee",
+    "created_at",
+    "details",
+    "due_at",
+    "id",
+    "phone_key",
+    "session_id",
+    "source_id",
+    "source_kind",
+    "status",
+    "tenant_slug",
+    "title",
+    "updated_at"
+   ]
+  },
+  "calendar_integrations": {
+   "columns": [
+    "config_json",
+    "enabled",
+    "provider",
+    "secret_enc",
+    "tenant_slug",
+    "updated_at"
+   ]
+  },
+  "call_contact_details": {
+   "columns": [
+    "details_enc",
+    "session_id",
+    "tenant_slug",
+    "updated_at"
+   ]
+  },
+  "call_handoff_events": {
+   "columns": [
+    "id",
+    "occurred_at",
+    "reason",
+    "session_id",
+    "stage",
+    "target",
+    "tenant_slug"
+   ]
+  },
+  "call_operations": {
+   "columns": [
+    "ai_paused",
+    "escalation_target",
+    "evaluation_json",
+    "revision",
+    "session_id",
+    "tenant_slug"
+   ]
+  },
+  "call_sessions": {
+   "columns": [
+    "booking_confirmed",
+    "call_status",
+    "caller_name_enc",
+    "caller_phone_enc",
+    "direction",
+    "end_reason",
+    "ended_at",
+    "evaluation_score",
+    "handed_off",
+    "honorific_hits",
+    "id",
+    "intent_id",
+    "intent_resolved",
+    "llm_errors",
+    "msa_hits",
+    "selected_doctor",
+    "selected_slot",
+    "started_at",
+    "summary_ar",
+    "tenant_slug",
+    "total_turns"
+   ]
+  },
+  "call_turns": {
+   "columns": [
+    "created_at",
+    "id",
+    "latency_ms",
+    "session_id",
+    "speaker",
+    "tenant_slug",
+    "transcript_redacted",
+    "turn_index"
+   ]
+  },
+  "client_queries": {
+   "columns": [
+    "client_email",
+    "client_name",
+    "client_phone",
+    "created_at",
+    "id",
+    "kind",
+    "message",
+    "phone_key",
+    "session_id",
+    "status",
+    "subject",
+    "tenant_id",
+    "updated_at"
+   ]
+  },
+  "company_audit": {
+   "columns": [
+    "actor",
+    "at",
+    "seq",
+    "state",
+    "task_id",
+    "tenant_slug"
+   ]
+  },
+  "company_manual_versions": {
+   "columns": [
+    "author",
+    "body",
+    "created_at",
+    "name",
+    "revision",
+    "tenant_slug"
+   ]
+  },
+  "company_settings": {
+   "columns": [
+    "page_id",
+    "page_name",
+    "scheduled",
+    "tenant_slug",
+    "token_enc"
+   ]
+  },
+  "company_tasks": {
+   "columns": [
+    "brief",
+    "created_at",
+    "delivery_id",
+    "failure_code",
+    "failure_detail",
+    "id",
+    "parent_id",
+    "result",
+    "reviewed_by",
+    "role",
+    "state",
+    "tenant_slug",
+    "touched",
+    "workspace_id"
+   ]
+  },
+  "company_tasks_rebuilt": {
+   "columns": [
+    "brief",
+    "created_at",
+    "delivery_id",
+    "failure_code",
+    "id",
+    "parent_id",
+    "result",
+    "reviewed_by",
+    "role",
+    "state",
+    "tenant_slug",
+    "touched",
+    "workspace_id"
+   ]
+  },
+  "concurrency_events": {
+   "columns": [
+    "concurrent_calls",
+    "created_at",
+    "id",
+    "limit_calls",
+    "saturated",
+    "tenant_slug"
+   ]
+  },
+  "crm_autopilot_activities": {
+   "columns": [
+    "created_at",
+    "created_by",
+    "id",
+    "idempotency_key",
+    "kind",
+    "occurred_at",
+    "opportunity_id",
+    "source_id",
+    "source_kind",
+    "summary",
+    "tenant_slug"
+   ]
+  },
+  "crm_contacts": {
+   "columns": [
+    "gender",
+    "last_call_at",
+    "last_call_summary",
+    "name",
+    "phone",
+    "preferences_json",
+    "tenant_id",
+    "title",
+    "total_calls",
+    "updated_at"
+   ]
+  },
+  "crm_contacts_secure": {
+   "columns": [
+    "contact_enc",
+    "last_call_at",
+    "phone_key",
+    "tenant_id",
+    "total_calls",
+    "updated_at"
+   ]
+  },
+  "customer_channels": {
+   "columns": [
+    "credential_enc",
+    "external_id",
+    "id",
+    "label",
+    "provider",
+    "revision",
+    "state",
+    "tenant_slug",
+    "updated_at",
+    "webhook_hash"
+   ]
+  },
+  "customer_message_outcomes": {
+   "columns": [
+    "channel_id",
+    "event_id",
+    "message_id",
+    "outcome",
+    "reason",
+    "recorded_at",
+    "tenant_slug"
+   ]
+  },
+  "customer_messages": {
+   "columns": [
+    "body_enc",
+    "channel_id",
+    "channel_revision",
+    "event_id",
+    "id",
+    "period_start",
+    "receipt_id",
+    "received_at",
+    "reply_enc",
+    "state",
+    "tenant_slug",
+    "thread_id",
+    "updated_at",
+    "work_id"
+   ]
+  },
+  "customer_threads": {
+   "columns": [
+    "channel_id",
+    "id",
+    "manual",
+    "tenant_slug",
+    "updated_at"
+   ]
+  },
+  "dead_letter_events": {
+   "columns": [
+    "created_at",
+    "id",
+    "job_type",
+    "last_error_code",
+    "reason",
+    "tenant_slug",
+    "total_attempts"
+   ]
+  },
+  "external_action_attempts": {
+   "columns": [
+    "actor",
+    "attempt",
+    "created_at",
+    "error_code",
+    "evidence",
+    "operation_key",
+    "provider",
+    "provider_ref",
+    "source",
+    "state",
+    "tenant_slug"
+   ]
+  },
+  "glassbox_operation_events": {
+   "columns": [
+    "category",
+    "event_id",
+    "interaction_id",
+    "occurred_at",
+    "operation_id",
+    "outcome_code",
+    "payload",
+    "product",
+    "state",
+    "tenant_slug"
+   ]
+  },
+  "glassbox_tts_clips": {
+   "columns": [
+    "created_at",
+    "expires_at",
+    "id",
+    "mime",
+    "sequence",
+    "session_id",
+    "state",
+    "tenant_slug"
+   ]
+  },
+  "glassbox_tts_policy": {
+   "columns": [
+    "enabled",
+    "tenant_slug"
+   ]
+  },
+  "global_voice_config": {
+   "columns": [
+    "id",
+    "system_prompt",
+    "updated_at",
+    "voice_id"
+   ]
+  },
+  "hq_browser_jobs": {
+   "columns": [
+    "actor_id",
+    "created_at",
+    "id",
+    "result",
+    "state",
+    "updated_at",
+    "url"
+   ]
+  },
+  "hq_browser_node": {
+   "columns": [
+    "id",
+    "seen_at",
+    "version"
+   ]
+  },
+  "hub_account_links": {
+   "columns": [
+    "created_at",
+    "hub_account_id",
+    "user_id"
+   ]
+  },
+  "hub_tenant_links": {
+   "columns": [
+    "created_at",
+    "hub_tenant_id",
+    "tenant_slug"
+   ]
+  },
+  "industry_guards": {
+   "columns": [
+    "enabled",
+    "guard_text",
+    "industry"
+   ]
+  },
+  "integration_actions": {
+   "columns": [
+    "connection_revision",
+    "created_at",
+    "error_code",
+    "external_id",
+    "idempotency_key",
+    "operation",
+    "provider",
+    "request_hash",
+    "state",
+    "tenant_slug",
+    "updated_at"
+   ]
+  },
+  "integration_actions_rebuilt": {
+   "columns": [
+    "attempt_count",
+    "connection_revision",
+    "created_at",
+    "error_code",
+    "external_id",
+    "finalized_at",
+    "idempotency_key",
+    "last_attempt_at",
+    "lease_expires_at",
+    "operation",
+    "provider",
+    "request_hash",
+    "resolution_evidence",
+    "resolved_by",
+    "state",
+    "tenant_slug",
+    "updated_at"
+   ]
+  },
+  "integration_connections": {
+   "columns": [
+    "account_id",
+    "account_label",
+    "auth_kind",
+    "config_json",
+    "provider",
+    "revision",
+    "scopes_json",
+    "secret_enc",
+    "state",
+    "tenant_slug",
+    "updated_at",
+    "verified_at"
+   ]
+  },
+  "inventory_vendor_terms": {
+   "columns": [
+    "lead_time_days",
+    "moq_amount_egp",
+    "moq_units",
+    "pack_size",
+    "tenant_slug",
+    "updated_at",
+    "vendor_key",
+    "vendor_name"
+   ]
+  },
+  "knowledge_gaps": {
+   "columns": [
+    "created_at",
+    "id",
+    "question",
+    "recommendation",
+    "session_id",
+    "status",
+    "tenant_slug",
+    "turn_index"
+   ]
+  },
+  "knowledge_versions": {
+   "columns": [
+    "category",
+    "created_at",
+    "faq_text",
+    "knowledge_id",
+    "operation",
+    "tenant_slug",
+    "version_id"
+   ]
+  },
+  "learning_observation_candidates": {
+   "columns": [
+    "category",
+    "evaluator_version",
+    "evidence_count",
+    "fingerprint",
+    "first_seen_at",
+    "last_seen_at",
+    "max_confidence",
+    "rule_ar",
+    "state",
+    "tenant_slug"
+   ]
+  },
+  "learning_observation_events": {
+   "columns": [
+    "created_at",
+    "evaluator_version",
+    "processed_at",
+    "session_id",
+    "signals_json",
+    "tenant_slug"
+   ]
+  },
+  "learning_observation_reviews": {
+   "columns": [
+    "evaluator_version",
+    "fingerprint",
+    "reviewed_at",
+    "reviewer_id",
+    "reviewer_role",
+    "revision",
+    "state",
+    "tenant_slug"
+   ]
+  },
+  "learnings": {
+   "columns": [
+    "active",
+    "applied_count",
+    "confidence",
+    "created_at",
+    "id",
+    "source",
+    "source_call_id",
+    "tenant_id",
+    "text"
+   ]
+  },
+  "llm_rate_log": {
+   "columns": [
+    "created_at",
+    "id",
+    "tenant_slug"
+   ]
+  },
+  "owner_business_actions": {
+   "columns": [
+    "actor_channel",
+    "actor_sender",
+    "connection_revision",
+    "conversation_id",
+    "created_at",
+    "expires_at",
+    "external_id",
+    "id",
+    "service",
+    "session_id",
+    "state",
+    "tenant_slug",
+    "updated_at"
+   ]
+  },
+  "owner_outbound_messages": {
+   "columns": [
+    "actor_id",
+    "channel",
+    "created_at",
+    "id",
+    "payload_enc",
+    "provider_receipt",
+    "state",
+    "tenant_slug",
+    "updated_at"
+   ]
+  },
+  "payroll_employees": {
+   "columns": [
+    "active",
+    "allowances_minor",
+    "bonus_minor",
+    "employee_id",
+    "hourly_rate_minor",
+    "insurable_wage_minor",
+    "monthly_salary_minor",
+    "name",
+    "other_deductions_minor",
+    "tenant_slug",
+    "updated_at"
+   ]
+  },
+  "payroll_rate_tables": {
+   "columns": [
+    "created_at",
+    "effective_from",
+    "effective_to",
+    "source_url",
+    "table_json",
+    "tenant_slug",
+    "version"
+   ]
+  },
+  "payroll_run_lines": {
+   "columns": [
+    "employee_id",
+    "employee_si_minor",
+    "employer_si_minor",
+    "flags_json",
+    "gross_minor",
+    "name",
+    "net_minor",
+    "other_deductions_minor",
+    "run_id",
+    "tax_minor",
+    "tenant_slug"
+   ]
+  },
+  "payroll_runs": {
+   "columns": [
+    "created_at",
+    "created_by",
+    "currency",
+    "decided_at",
+    "decided_by",
+    "decision_note",
+    "id",
+    "pay_date",
+    "period_end",
+    "period_start",
+    "rate_table_version",
+    "run_json",
+    "state",
+    "tenant_slug",
+    "totals_json"
+   ]
+  },
+  "payroll_shifts": {
+   "columns": [
+    "break_minutes",
+    "clock_in",
+    "clock_out",
+    "employee_id",
+    "id",
+    "tenant_slug",
+    "work_date"
+   ]
+  },
+  "pii_redaction_events": {
+   "columns": [
+    "category",
+    "context",
+    "count",
+    "created_at",
+    "id",
+    "tenant_slug"
+   ]
+  },
+  "portal_users": {
+   "columns": [
+    "created_at",
+    "email",
+    "id",
+    "password_hash",
+    "role",
+    "tenant_slug"
+   ]
+  },
+  "provider_health_events": {
+   "columns": [
+    "created_at",
+    "error_code",
+    "id",
+    "latency_ms",
+    "operation",
+    "provider",
+    "success",
+    "tenant_slug"
+   ]
+  },
+  "quote_intake_limits": {
+   "columns": [
+    "hits",
+    "last_request",
+    "rate_key",
+    "reset_at"
+   ]
+  },
+  "quote_requests": {
+   "columns": [
+    "client_query_id",
+    "created_at",
+    "details_enc",
+    "email_key",
+    "id",
+    "phone_key",
+    "request_key",
+    "status",
+    "tenant_slug",
+    "updated_at"
+   ]
+  },
+  "rate_limit_events": {
+   "columns": [
+    "blocked",
+    "created_at",
+    "endpoint",
+    "id",
+    "limit_type",
+    "tenant_slug"
+   ]
+  },
+  "rate_limit_log": {
+   "columns": [
+    "blocked",
+    "created_at",
+    "endpoint",
+    "id",
+    "tenant_slug"
+   ]
+  },
+  "report_definitions": {
+   "columns": [
+    "created_at",
+    "definition",
+    "id",
+    "name",
+    "tenant_slug",
+    "updated_at"
+   ]
+  },
+  "retry_events": {
+   "columns": [
+    "attempt",
+    "created_at",
+    "error_code",
+    "exhausted",
+    "id",
+    "job_type",
+    "max_attempts",
+    "tenant_slug"
+   ]
+  },
+  "subscription_checkouts": {
+   "columns": [
+    "activation_id",
+    "amount_piasters",
+    "card_integration",
+    "checked_at",
+    "checkout_url_enc",
+    "concurrency",
+    "created_at",
+    "email",
+    "expires_at",
+    "id",
+    "messages",
+    "mode",
+    "order_id",
+    "organization",
+    "password_hash",
+    "plan_id",
+    "recurring_integration",
+    "state",
+    "tenant_slug",
+    "terms_version",
+    "voice_seconds"
+   ]
+  },
+  "subscription_receipts": {
+   "columns": [
+    "amount_piasters",
+    "applied_id",
+    "paid_at",
+    "reversed_at",
+    "subscription_id",
+    "tenant_slug",
+    "transaction_id"
+   ]
+  },
+  "support_messages": {
+   "columns": [
+    "body",
+    "created_at",
+    "id",
+    "role",
+    "tenant_slug"
+   ]
+  },
+  "telegram_links": {
+   "columns": [
+    "chat_id",
+    "linked_at",
+    "tenant_slug"
+   ]
+  },
+  "telegram_operator_grants": {
+   "columns": [
+    "chat_id",
+    "portal_user_id",
+    "tenant_slug"
+   ]
+  },
+  "tenant_api_keys": {
+   "columns": [
+    "created_at",
+    "id",
+    "key_hash",
+    "label",
+    "last_used_at",
+    "revoked",
+    "tenant_slug"
+   ]
+  },
+  "tenant_billing": {
+   "columns": [
+    "currency",
+    "max_call_seconds",
+    "monthly_seconds",
+    "rate_piasters_per_minute",
+    "tenant_slug"
+   ]
+  },
+  "tenant_entitlements": {
+   "columns": [
+    "entitlement_json",
+    "features_json",
+    "limits_json",
+    "plan_id",
+    "product",
+    "revision",
+    "state",
+    "tenant_id",
+    "tenant_slug",
+    "updated_at",
+    "valid_from",
+    "valid_until"
+   ]
+  },
+  "tenant_knowledge": {
+   "columns": [
+    "category",
+    "faq_text",
+    "id",
+    "tenant_slug",
+    "updated_at"
+   ]
+  },
+  "tenant_learning_policy": {
+   "columns": [
+    "application_enabled",
+    "min_evidence",
+    "observation_enabled",
+    "tenant_slug",
+    "updated_at",
+    "updated_by"
+   ]
+  },
+  "tenant_subscriptions": {
+   "columns": [
+    "checked_at",
+    "checkout_id",
+    "paid_start",
+    "paid_until",
+    "provider_id",
+    "renewal",
+    "renewal_failed",
+    "tenant_slug"
+   ]
+  },
+  "tenant_tools": {
+   "columns": [
+    "channel",
+    "enabled",
+    "tenant_slug",
+    "tool_name"
+   ]
+  },
+  "tenant_usage": {
+   "columns": [
+    "id",
+    "metric",
+    "recorded_at",
+    "tenant_slug",
+    "value"
+   ]
+  },
+  "tenant_voice_config": {
+   "columns": [
+    "allow_medical_advice",
+    "escalation_phone",
+    "system_prompt",
+    "tenant_customization",
+    "tenant_slug",
+    "ttl_seconds",
+    "updated_at",
+    "voice_id"
+   ]
+  },
+  "tenants": {
+   "columns": [
+    "created_at",
+    "domain",
+    "id",
+    "industry",
+    "logo_url",
+    "max_concurrent_sessions",
+    "name",
+    "plan_tier",
+    "slug",
+    "status",
+    "theme_color",
+    "updated_at"
+   ]
+  },
+  "tool_execution_events": {
+   "columns": [
+    "created_at",
+    "error_code",
+    "id",
+    "success",
+    "tenant_slug",
+    "tool_name"
+   ]
+  },
+  "tool_rate_log": {
+   "columns": [
+    "created_at",
+    "id",
+    "tenant_slug"
+   ]
+  },
+  "usage_reservations": {
+   "columns": [
+    "admitted_at",
+    "expires_at",
+    "period",
+    "rate_piasters",
+    "reserved_seconds",
+    "session_id",
+    "settled_at",
+    "started_at",
+    "tenant_slug",
+    "used_seconds"
+   ]
+  },
+  "voice_admissions": {
+   "columns": [
+    "created_at",
+    "expires_at",
+    "ip_key",
+    "session_id",
+    "state",
+    "tenant_slug"
+   ]
+  },
+  "voice_audio_measurements": {
+   "columns": [
+    "created_at",
+    "latency_ms",
+    "llm_ms",
+    "tenant_slug",
+    "turn_id"
+   ]
+  },
+  "voice_background_outbox": {
+   "columns": [
+    "created_at",
+    "event_id",
+    "event_type",
+    "next_attempt_at",
+    "payload_enc",
+    "recovery_attempts",
+    "session_id",
+    "tenant_slug"
+   ]
+  },
+  "voice_chat_messages": {
+   "columns": [
+    "body",
+    "channel",
+    "conversation_id",
+    "created_at",
+    "id",
+    "role",
+    "sender",
+    "tenant_slug"
+   ]
+  },
+  "voice_consent_receipts": {
+   "columns": [
+    "accepted_at",
+    "id",
+    "locale",
+    "notice_sha256",
+    "notice_version",
+    "privacy_url",
+    "session_id",
+    "source",
+    "tenant_slug",
+    "terms_url"
+   ]
+  },
+  "voice_device_events": {
+   "columns": [
+    "created_at",
+    "detail",
+    "device_id",
+    "event_id",
+    "id",
+    "outcome",
+    "session_id",
+    "tenant_slug",
+    "type"
+   ]
+  },
+  "voice_device_nonces": {
+   "columns": [
+    "device_id",
+    "expires_at",
+    "nonce"
+   ]
+  },
+  "voice_devices": {
+   "columns": [
+    "active_call_started_at",
+    "active_session_id",
+    "android_sdk",
+    "app_version",
+    "audio_ready",
+    "battery_optimized",
+    "capabilities_json",
+    "created_at",
+    "id",
+    "label",
+    "last_heartbeat_at",
+    "last_seen_at",
+    "network_quality",
+    "revoked_at",
+    "rotated_at",
+    "secret_hash",
+    "shizuku_state",
+    "status",
+    "tenant_slug"
+   ]
+  },
+  "weekly_reports": {
+   "columns": [
+    "created_at",
+    "stats_json",
+    "tenant_slug",
+    "week_end",
+    "week_start"
+   ]
+  },
+  "workspace_conversations": {
+   "columns": [
+    "agent",
+    "created_at",
+    "id",
+    "last_message_at",
+    "owner_user_id",
+    "state",
+    "tenant_slug",
+    "title",
+    "updated_at"
+   ]
+  },
+  "workspace_memory": {
+   "columns": [
+    "conflict_group",
+    "content",
+    "conversation_id",
+    "created_at",
+    "expires_at",
+    "id",
+    "kind",
+    "last_verified_at",
+    "memory_class",
+    "memory_key",
+    "owner_user_id",
+    "retention_class",
+    "revision",
+    "scope",
+    "source",
+    "status",
+    "subject_id",
+    "superseded_by",
+    "supersedes_id",
+    "tenant_slug",
+    "updated_at"
+   ]
+  },
+  "workspace_memory_deletion_receipts": {
+   "columns": [
+    "actor_user_id",
+    "backup_expiry_at",
+    "backup_status",
+    "completed_at",
+    "deleted_count",
+    "entries_json",
+    "filter_json",
+    "id",
+    "propagation_status",
+    "tenant_slug"
+   ]
+  },
+  "workspace_memory_revisions": {
+   "columns": [
+    "action",
+    "actor_user_id",
+    "content_sha256",
+    "created_at",
+    "id",
+    "memory_class",
+    "memory_id",
+    "revision",
+    "scope",
+    "source",
+    "tenant_slug"
+   ]
+  },
+  "workspace_messages": {
+   "columns": [
+    "body",
+    "client_message_id",
+    "conversation_id",
+    "created_at",
+    "id",
+    "role",
+    "run_id",
+    "state",
+    "tenant_slug",
+    "updated_at"
+   ]
+  },
+  "workspace_run_events": {
+   "columns": [
+    "created_at",
+    "payload",
+    "run_id",
+    "seq",
+    "tenant_slug",
+    "type"
+   ]
+  },
+  "workspace_runs": {
+   "columns": [
+    "cancel_requested",
+    "conversation_id",
+    "created_at",
+    "error_code",
+    "finished_at",
+    "heartbeat_at",
+    "id",
+    "idempotency_key",
+    "started_at",
+    "state",
+    "tenant_slug",
+    "updated_at",
+    "user_id"
+   ]
+  },
+  "xpay_events": {
+   "columns": [
+    "event_id",
+    "received_at",
+    "type"
+   ]
+  },
+  "xpay_invoices": {
+   "columns": [
+    "amount_piasters",
+    "checkout_session_id",
+    "checkout_url_enc",
+    "concurrency",
+    "created_at",
+    "currency",
+    "expires_at",
+    "id",
+    "messages",
+    "paid_at",
+    "payment_intent_id",
+    "period_end",
+    "period_start",
+    "plan_id",
+    "status",
+    "tenant_slug",
+    "voice_seconds"
+   ]
+  },
+  "zoho_billing_customer_scopes": {
+   "columns": [
+    "connection_revision",
+    "customer_id",
+    "organization_id",
+    "region",
+    "tenant_slug"
+   ]
+  },
+  "zoho_billing_exports": {
+   "columns": [
+    "connection_revision",
+    "created_at",
+    "external_id",
+    "invoice_json",
+    "reviewed_at",
+    "reviewed_by",
+    "session_id",
+    "status",
+    "tenant_slug",
+    "updated_at"
+   ]
+  },
+  "zoho_billing_item_scopes": {
+   "columns": [
+    "connection_revision",
+    "item_code",
+    "organization_id",
+    "region",
+    "tenant_slug"
+   ]
+  },
+  "zoho_calendar_backup": {
+   "columns": [
+    "config_json",
+    "enabled",
+    "provider",
+    "secret_enc",
+    "tenant_slug"
+   ]
+  },
+  "zoho_exports": {
+   "columns": [
+    "connection_revision",
+    "created_at",
+    "external_id",
+    "service",
+    "session_id",
+    "status",
+    "tenant_slug",
+    "updated_at"
+   ]
+  },
+  "zoho_integrations": {
+   "columns": [
+    "config_json",
+    "enabled",
+    "region",
+    "revision",
+    "secret_enc",
+    "service",
+    "tenant_slug",
+    "updated_at"
+   ]
+  },
+  "zoho_oauth_states_v2": {
+   "columns": [
+    "actor_id",
+    "client_hash",
+    "expires_at",
+    "session_hash",
+    "state_hash",
+    "tenant_slug"
+   ]
+  },
+  "zoho_owner_scopes": {
+   "columns": [
+    "connection_revision",
+    "organization_id",
+    "region",
+    "service",
+    "tenant_slug",
+    "verified_at",
+    "verified_by"
+   ]
+  }
+ },
+ "errors": []
+}
