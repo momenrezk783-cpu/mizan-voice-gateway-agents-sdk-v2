@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>فريق العمل | ميزان</title>
+  <link rel="stylesheet" href="/css/tokens.css">
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--mz-bg);color:var(--mz-ink);font-family:var(--mz-font);line-height:1.7}
+    .wrap{max-width:66rem;margin-inline:auto;padding:var(--mz-s-6) var(--mz-s-4) var(--mz-s-8)}
+    .hero{padding-block:var(--mz-s-8) var(--mz-s-6)}
+    .eyebrow{color:var(--mz-accent);font-size:var(--mz-fs-13);font-weight:600;letter-spacing:.06em}
+    h1{font-size:clamp(var(--mz-fs-32),5vw,var(--mz-fs-44));margin:var(--mz-s-2) 0}
+    .lede{color:var(--mz-muted);font-size:var(--mz-fs-17);max-width:44rem}
+    .team-grid{display:grid;gap:var(--mz-s-5);grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+    .member{background:var(--mz-surface);border:1px solid var(--mz-border);border-radius:var(--mz-r-lg);padding:var(--mz-s-5);display:flex;flex-direction:column;gap:var(--mz-s-3);transition:transform var(--mz-t) var(--mz-ease),border-color var(--mz-t)}
+    .member:hover{transform:translateY(-2px);border-color:var(--mz-border-strong)}
+    .avatar{width:72px;height:72px;border-radius:50%;background:var(--mz-accent-soft);color:var(--mz-accent);display:flex;align-items:center;justify-content:center;font-size:var(--mz-fs-24);font-weight:800}
+    .member h2{font-size:var(--mz-fs-20);margin:0}
+    .role{color:var(--mz-accent);font-size:var(--mz-fs-13);font-weight:700;margin:0}
+    .bio{color:var(--mz-muted);font-size:var(--mz-fs-14);margin:0}
+    .cta{margin-top:var(--mz-s-8);background:var(--mz-surface);border:1px solid var(--mz-border-strong);border-radius:var(--mz-r-lg);padding:var(--mz-s-7) var(--mz-s-5);text-align:center}
+    .cta h2{font-size:var(--mz-fs-24);margin:0 0 var(--mz-s-2)}
+    .cta p{color:var(--mz-muted);margin:0 auto var(--mz-s-5);max-width:36rem}
+    .btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:var(--mz-s-3) var(--mz-s-6);background:var(--mz-accent);color:var(--mz-on-accent);border:0;border-radius:var(--mz-r-pill);font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
+    .btn:hover{filter:brightness(1.08)}
+    footer{border-top:1px solid var(--mz-border);margin-top:var(--mz-s-8);padding:var(--mz-s-5) 0;text-align:center;color:var(--mz-muted);font-size:var(--mz-fs-14)}
+    footer a{color:var(--mz-accent)}
+    a:focus-visible{outline:2px solid var(--mz-focus);outline-offset:2px;border-radius:2px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <span class="eyebrow">ميزان — الاستشارات الصوتية الذكية</span>
+      <h1>فريق العمل</h1>
+      <p class="lede">نخبة من المستشارين والمهندسين يعملون معًا لبناء مساعد صوتي يخدم أعمالكم بلغة التواصل الطبيعية.</p>
+    </header>
+
+    <section aria-labelledby="team-h">
+      <h2 id="team-h" class="eyebrow">أعضاء الفريق</h2>
+      <div class="team-grid">
+        <article class="member">
+          <div class="avatar" aria-hidden="true">أح</div>
+          <h2 dir="auto">أحمد محمد</h2>
+          <p class="role">المؤسس والمدير التنفيذي</p>
+          <p class="bio" dir="auto">يقود رؤية ميزان وحلولها الصوتية للمنشآت الصغيرة والمتوسطة.</p>
+        </article>
+        <article class="member">
+          <div class="avatar" aria-hidden="true">سع</div>
+          <h2 dir="auto">سعاد إبراهيم</h2>
+          <p class="role">مديرة الاستشارات</p>
+          <p class="bio" dir="auto">ترافق العملاء من أول استشارة وحتى تشغيل الحل في أعمالهم اليومية.</p>
+        </article>
+        <article class="member">
+          <div class="avatar" aria-hidden="true">يو</div>
+          <h2 dir="auto">يوسف عبد الرحمن</h2>
+          <p class="role">مهندس أنظمة صوتية</p>
+          <p class="bio" dir="auto">يبني خط المعالجة الصوتية ويحسّن جودة المكالمات والدروس المسجلة.</p>
+        </article>
+        <article class="member">
+          <div class="avatar" aria-hidden="true">لي</div>
+          <h2 dir="auto">ليلى حسن</h2>
+          <p class="role">مصممة تجربة المستخدم</p>
+          <p class="bio" dir="auto">تصمم واجهات عربية مبسطة تصلح لكل الأجهزة وبإتاحة كاملة.</p>
+        </article>
+        <article class="member">
+          <div class="avatar" aria-hidden="true">عط</div>
+          <h2 dir="auto">عمر طارق</h2>
+          <p class="role">مهندس خلفية</p>
+          <p class="bio" dir="auto">يربط الأنظمة ويحفظ أمان البيانات في كل مرحلة من مراحل التشغيل.</p>
+        </article>
+        <article class="member">
+          <div class="avatar" aria-hidden="true">ند</div>
+          <h2 dir="auto">ندى سمير</h2>
+          <p class="role">مدربة نماذج المحادثة</p>
+          <p class="bio" dir="auto">تدرّب المساعد الصوتي على الفصحى والعامية المصرية لتعطي إجابات دقيقة.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="cta" aria-labelledby="join-h">
+      <h2 id="join-h">انضم إلى فريقنا</h2>
+      <p>نبحث دائمًا عن مواهب في الذكاء الاصطناعي وهندسة الصوت وتجربة المستخدم. إن أعجبك ما نبنيه، راسلنا وسنعود إليك.</p>
+      <a class="btn" href="/contact">تواصل معنا الآن</a>
+    </section>
+
+    <footer>
+      <p><a href="/">← العودة إلى الصفحة الرئيسية | ميزان</a></p>
+    </footer>
+  </div>
+</body>
+</html>
