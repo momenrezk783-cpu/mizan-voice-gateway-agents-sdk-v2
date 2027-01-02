@@ -273,6 +273,11 @@ export default {
     const normalizedPath = url.pathname.length > 1 && url.pathname.endsWith("/")
       ? url.pathname.slice(0, -1)
       : url.pathname;
+    // Canonicalize .html deep links to their bare route (single embedded copy)
+    const CANONICAL_HTML_ROUTES = ["/learning.html", "/about.html", "/login.html", "/support.html", "/client.html", "/dashboard.html", "/search.html", "/workspace.html"];
+    if (CANONICAL_HTML_ROUTES.includes(normalizedPath)) {
+      return Response.redirect(new URL(normalizedPath.slice(0, -5) + url.search, url).toString(), 308);
+    }
     const embeddedAsset = EMBEDDED_UI_ASSETS[normalizedPath];
     if (embeddedAsset && (request.method === "GET" || request.method === "HEAD")) {
       const glassboxPortal = ["/client","/client.html"].includes(normalizedPath) ? "client" : ["/dashboard","/dashboard.html"].includes(normalizedPath) ? "admin" : null;
