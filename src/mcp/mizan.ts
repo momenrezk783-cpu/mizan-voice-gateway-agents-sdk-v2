@@ -6,16 +6,14 @@ import { listTenantRequests } from "../lib/crm";
 import { redactPII } from "../lib/crypto";
 import { TenantRateLimiter } from "../lib/rate-limit";
 import { searchClientData } from "../lib/search";
-import { timingSafeEqual } from "../lib/secure-compare";
+import { authenticateMcp, resourceMetadata, wwwAuthenticateValue, type MizanMcpEnv as OAuthEnv } from "./oauth";
 import { createPublicServer, registerPublicTools } from "./public";
 
-export interface MizanMcpEnv {
+export interface MizanMcpEnv extends OAuthEnv {
   DB: D1Database;
   CONTACT_ENC_KEY?: string;
   AI?: Ai;
   PRIMARY_LLM?: string;
-  MIZAN_MCP_TOKEN?: string;
-  MIZAN_MCP_TENANT?: string;
   INTEGRATION_ALLOWED_HOSTS?: string;
 }
 
@@ -190,11 +188,6 @@ function createServer(env: MizanMcpEnv, tenant: string): McpServer {
   return server;
 }
 
-function bearer(request: Request): string | null {
-  const match = /^Bearer\s+(\S+)$/iu.exec((request.headers.get("Authorization") ?? "").trim());
-  return match?.[1] ?? null;
-}
-
 function jsonError(status: number, message: string, extra: Record<string, string> = {}): Response {
   return new Response(JSON.stringify({ error: message }), {
     status,
@@ -209,21 +202,26 @@ function jsonError(status: number, message: string, extra: Record<string, string
 
 export async function mcpApi(request: Request, env: MizanMcpEnv): Promise<Response | null> {
   const url = new URL(request.url);
+  // RFC 9728 protected-resource metadata: static, config-driven, no external calls.
+  if (url.pathname === "/.well-known/oauth-protected-resource") {
+    return resourceMetadata(request, env);
+  }
   if (url.pathname !== "/mcp") return null;
 
-  const expected = env.MIZAN_MCP_TOKEN ?? "";
-  const supplied = bearer(request);
-  // Fail-closed: the private surface requires a bearer token on every request.
-  // Without one the request must be rejected (401), never downgraded to the
-  // public toolset — missing auth is never accepted, and a missing/mis-sized
-  // MIZAN_MCP_TOKEN denies access even when a token is supplied.
-  if (!supplied) return jsonError(401, "Unauthorized", { "WWW-Authenticate": 'Bearer realm="mizan"' });
-  if (expected.length < 32 || !timingSafeEqual(supplied, expected)) {
-    return jsonError(401, "Unauthorized", { "WWW-Authenticate": 'Bearer realm="mizan"' });
-  }
+  const deny = (status: number, message: string, extra: Record<string, string> = {}): Response =>
+    jsonError(status, message, {
+      ...extra,
+      ...(status === 401 ? { "WWW-Authenticate": wwwAuthenticateValue(request, env) } : {}),
+    });
+
+  // OAuth 2.1 resource-server gate: kill switch (503), revocation list (401),
+  // opaque bearer (legacy, full access) or JWT (issuer+audience, tenantSlug
+  // claim, mizan:read scope). Fails closed on every error path.
+  const decision = await authenticateMcp(request, env);
+  if (!decision.ok) return decision.response;
   const authorized = true;
-  const tenant = (env.MIZAN_MCP_TENANT || "mizan-hq").trim();
-  if (authorized && !TENANT_SLUG.test(tenant)) return jsonError(503, "MCP tenant is not configured");
+  const tenant = decision.tenant;
+  if (authorized && !TENANT_SLUG.test(tenant)) return deny(503, "MCP tenant is not configured");
 
   const handler = createMcpHandler(() => authorized ? createServer(env, tenant) : createPublicServer(), {
     route: "/mcp",
