@@ -213,10 +213,15 @@ export async function mcpApi(request: Request, env: MizanMcpEnv): Promise<Respon
 
   const expected = env.MIZAN_MCP_TOKEN ?? "";
   const supplied = bearer(request);
-  if (supplied && (expected.length < 32 || !timingSafeEqual(supplied, expected))) {
+  // Fail-closed: the private surface requires a bearer token on every request.
+  // Without one the request must be rejected (401), never downgraded to the
+  // public toolset — missing auth is never accepted, and a missing/mis-sized
+  // MIZAN_MCP_TOKEN denies access even when a token is supplied.
+  if (!supplied) return jsonError(401, "Unauthorized", { "WWW-Authenticate": 'Bearer realm="mizan"' });
+  if (expected.length < 32 || !timingSafeEqual(supplied, expected)) {
     return jsonError(401, "Unauthorized", { "WWW-Authenticate": 'Bearer realm="mizan"' });
   }
-  const authorized = supplied !== null;
+  const authorized = true;
   const tenant = (env.MIZAN_MCP_TENANT || "mizan-hq").trim();
   if (authorized && !TENANT_SLUG.test(tenant)) return jsonError(503, "MCP tenant is not configured");
 
